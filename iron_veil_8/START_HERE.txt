@@ -1,0 +1,9 @@
+IRON VEIL 8.0
+
+1. Install Node.js 18 or newer.
+2. Extract this ZIP.
+3. Open a terminal in this folder and run: npm install
+4. Run: npm start
+5. Open http://localhost:8787
+
+This is a browser prototype. For Android wrapper steps see ANDROID_RELEASE_CHECKLIST.md. PostgreSQL/Redis are scaffolds and are not connected to the live server yet.

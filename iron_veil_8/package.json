@@ -1,0 +1,27 @@
+{
+  "name": "iron-veil-8",
+  "version": "8.0.0",
+  "private": true,
+  "description": "IRON VEIL 8.0 commercial-transition prototype and infrastructure scaffold",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "check:all": "node --check server.js",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "pg": "^8.13.1",
+    "ioredis": "^5.4.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: iron-veil-5
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8787
+      - key: DATA_DIR
+        value: /data
+# Configure a persistent disk mounted at /data in your host dashboard before launch.
+# This JSON-backed prototype must run as a single service instance.

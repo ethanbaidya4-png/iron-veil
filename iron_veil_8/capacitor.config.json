@@ -1,0 +1,8 @@
+{
+  "appId": "com.ironveil.mobile",
+  "appName": "IRON VEIL",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
