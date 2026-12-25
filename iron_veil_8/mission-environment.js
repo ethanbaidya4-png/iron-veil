@@ -434,8 +434,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   function resetSquad() {
     for (const actor of squadActors) {
-      if (actor.mixer && actor.assetRoot) actor.mixer.uncacheRoot(actor.assetRoot);
       actor.mixer?.stopAllAction();
+      if (actor.mixer && actor.assetRoot) actor.mixer.uncacheRoot(actor.assetRoot);
       root.remove(actor.group);
       disposeSquadObject(actor.group);
     }
