@@ -478,7 +478,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.62), helmetMat);
     helmet.position.set(0, 1.91, 0.01); helmet.scale.set(1, 0.86, 1.08); fallback.add(helmet);
     addBox(fallback, 0, 1.75, -0.205, 0.32, 0.08, 0.035, darkSteel);
-    addBox(fallback, 0, 1.08, 0.25, 0.46, 0.56, fabricMat);
+    addBox(fallback, 0, 1.08, 0.25, 0.46, 0.56, 0.24, fabricMat);
     if (medic) {
       addBox(fallback, 0, 1.18, -0.27, 0.2, 0.2, 0.04, new THREE.MeshStandardMaterial({ color: 0xe2e8df, emissive: 0x252d2a }));
       addBox(fallback, 0, 1.18, -0.3, 0.055, 0.14, 0.025, accentMat);
