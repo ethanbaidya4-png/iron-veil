@@ -602,9 +602,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const hand = actor.bones.handR?.bone || null;
       actor.weaponHandBone = hand;
       actor.group.add(actor.weaponProp);
-      actor.weaponProp.position.set(0.32, 1.1, -0.28);
-      actor.weaponProp.rotation.set(0, Math.PI, 0);
+      actor.weaponProp.position.set(0.32, 1.13, 0.32);
+      actor.weaponProp.rotation.set(-0.035, Math.PI, 0.025);
       actor.weaponAttached = !!hand;
+      actor.weaponGripMode = 'ready-pose';
       actor.fallback.visible = false;
       actor.assetStatus = 'ready';
       actor.assetSource = source;
@@ -885,15 +886,34 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
 
   function updateRifleGrip(actor) {
-    if (!actor.weaponProp || !actor.weaponHandBone || !actor.assetRoot) return;
-    actor.group.updateMatrixWorld(true);
-    actor.assetRoot.updateMatrixWorld(true);
-    const handPosition = actor.weaponHandBone.getWorldPosition(new THREE.Vector3());
-    actor.group.worldToLocal(handPosition);
-    actor.weaponProp.position.copy(handPosition);
-    actor.weaponProp.position.x += 0.015;
-    actor.weaponProp.position.y -= 0.035;
-    actor.weaponProp.position.z += 0.04;
+    if (!actor.weaponProp) return;
+    let handGripValid = false;
+    if (actor.weaponHandBone && actor.assetRoot) {
+      actor.group.updateMatrixWorld(true);
+      actor.assetRoot.updateMatrixWorld(true);
+      const handPosition = actor.weaponHandBone.getWorldPosition(new THREE.Vector3());
+      actor.group.worldToLocal(handPosition);
+      // Imported locomotion clips can contain unusual joint transforms. Do not let a
+      // malformed wrist position send the rifle above the operator's head.
+      handGripValid = Number.isFinite(handPosition.x) &&
+        Number.isFinite(handPosition.y) &&
+        Number.isFinite(handPosition.z) &&
+        handPosition.x > 0.08 && handPosition.x < 0.82 &&
+        handPosition.y > 0.68 && handPosition.y < 1.72 &&
+        handPosition.z > -0.12 && handPosition.z < 0.82;
+      if (handGripValid) {
+        actor.weaponProp.position.copy(handPosition);
+        actor.weaponProp.position.x += 0.015;
+        actor.weaponProp.position.y -= 0.025;
+        actor.weaponProp.position.z += 0.04;
+      }
+    }
+    if (!handGripValid) {
+      // Human-scale low-ready fallback, in front of the chest and aligned with the
+      // operator's forward axis; this stays visible even if a vendor wrist rig differs.
+      actor.weaponProp.position.set(0.32, 1.13, 0.32);
+    }
+    actor.weaponGripMode = handGripValid ? 'right-hand' : 'ready-pose';
     actor.weaponProp.rotation.set(-0.035, Math.PI, 0.025);
   }
 
@@ -942,7 +962,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
       const state = moving ? (targetDistance > 6 ? 'run' : 'walk') : 'idle';
       setSquadAnimation(actor, state);
-      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0;
+      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0.42;
       actor.poseTargets.crouch = target && (threatDistance < 8.5 || (actor.name === 'ELENA' && player.health < 58)) ? 1 : 0;
       actor.poseTargets.hit = Math.max(0, actor.poseTargets.hit - dt * 2.8);
       actor.poseTargets.reload = actor.reloadTimer > 0 ? 1 : 0;
@@ -1078,6 +1098,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
         modelHeight: actor.modelHeight || null, weaponVisible: !!actor.weaponProp?.visible,
+        weaponGripMode: actor.weaponGripMode || 'unknown',
         weaponPosition: actor.weaponProp ? actor.weaponProp.position.toArray().map(value => Number(value.toFixed(2))) : null,
         ammo: actor.ammo, targeting: !!actor.combatTarget,
         aiming: actor.poseWeights.aim > 0.5, crouching: actor.poseWeights.crouch > 0.5,
