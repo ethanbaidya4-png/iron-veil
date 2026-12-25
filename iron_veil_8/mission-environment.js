@@ -493,7 +493,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     flash.position.set(0, 0.018, -1.08);
     flash.visible = false;
     group.add(flash);
-    group.scale.setScalar(1.18);
+    group.scale.setScalar(1.0);
     group.traverse(node => { if (node.isMesh) node.castShadow = true; });
     return { group, flash };
   }
@@ -602,8 +602,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const hand = actor.bones.handR?.bone || null;
       actor.weaponHandBone = hand;
       actor.group.add(actor.weaponProp);
-      actor.weaponProp.position.set(0.08, 1.14, 0.52);
-      actor.weaponProp.rotation.set(-0.08, Math.PI * 0.72, 0.12);
+      actor.weaponProp.position.set(0.02, 1.08, 0.48);
+      actor.weaponProp.rotation.set(0, Math.PI / 2, 0);
       actor.weaponAttached = !!hand;
       actor.weaponGripMode = 'ready-pose';
       actor.fallback.visible = false;
@@ -881,10 +881,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       // dangling at the operator's side while the squad is moving.
       entry.bone.quaternion.slerp(pose, Math.max(0.96, weights.aim));
     };
-    weaponArm('upperArmR', -0.64, 0.02, -0.18);
-    weaponArm('upperArmL', -0.52, -0.02, 0.19);
-    weaponArm('lowerArmR', -0.42, 0, -0.03);
-    weaponArm('lowerArmL', -0.34, 0, 0.05);
+    weaponArm('upperArmR', -0.52, 0.02, -0.82);
+    weaponArm('upperArmL', -0.48, -0.02, 0.82);
+    weaponArm('lowerArmR', -0.92, 0, -0.08);
+    weaponArm('lowerArmL', -0.88, 0, 0.08);
     weaponArm('handR', -0.12, 0, 0.03);
     weaponArm('handL', -0.1, 0, -0.03);
     rotate('chest', 0.08 + weights.hit * 0.32, 0, weights.hit * 0.25);
@@ -921,10 +921,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     if (!handGripValid) {
       // Human-scale low-ready fallback, in front of the chest and aligned with the
       // operator's forward axis; this stays visible even if a vendor wrist rig differs.
-      actor.weaponProp.position.set(0.08, 1.14, 0.52);
+      actor.weaponProp.position.set(0.02, 1.08, 0.48);
     }
     actor.weaponGripMode = handGripValid ? 'right-hand' : 'ready-pose';
-    actor.weaponProp.rotation.set(-0.08, Math.PI * 0.72, 0.12);
+    actor.weaponProp.rotation.set(0, Math.PI / 2, 0);
   }
 
   function updateSquad(dt) {
