@@ -454,8 +454,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   function createSquadRifle() {
     const group = new THREE.Group();
-    const rifleMetal = material(0x343d3e, 0.56, 0.56, { map: metalTexture });
-    const riflePolymer = material(0x171f20, 0.78, 0.18);
+    const rifleMetal = material(0x65716d, 0.54, 0.55, { map: metalTexture, emissive: 0x080d0c });
+    const riflePolymer = material(0x293332, 0.76, 0.2, { emissive: 0x050909 });
     const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 0.43), rifleMetal);
     receiver.position.z = -0.1;
     group.add(receiver);
@@ -871,12 +871,22 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       ));
       entry.bone.quaternion.multiply(q);
     };
-    rotate('upperArmR', -0.64, 0.02, -0.18);
-    rotate('upperArmL', -0.52, -0.02, 0.19);
-    rotate('lowerArmR', -0.42, 0, -0.03);
-    rotate('lowerArmL', -0.34, 0, 0.05);
-    rotate('handR', -0.12, 0, 0.03);
-    rotate('handL', -0.1, 0, -0.03);
+    const weaponArm = (key, x, y = 0, z = 0) => {
+      const entry = actor.bones[key];
+      if (!entry) return;
+      const pose = entry.bindQuaternion.clone().multiply(
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z))
+      );
+      // Blend toward a rifle-ready pose to stop locomotion clips leaving the weapon
+      // dangling at the operator's side while the squad is moving.
+      entry.bone.quaternion.slerp(pose, Math.max(0.78, weights.aim));
+    };
+    weaponArm('upperArmR', -0.64, 0.02, -0.18);
+    weaponArm('upperArmL', -0.52, -0.02, 0.19);
+    weaponArm('lowerArmR', -0.42, 0, -0.03);
+    weaponArm('lowerArmL', -0.34, 0, 0.05);
+    weaponArm('handR', -0.12, 0, 0.03);
+    weaponArm('handL', -0.1, 0, -0.03);
     rotate('chest', 0.08 + weights.hit * 0.32, 0, weights.hit * 0.25);
     rotate('spine', -0.1, 0, 0);
     const crouch = weights.crouch;
@@ -962,7 +972,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
       const state = moving ? (targetDistance > 6 ? 'run' : 'walk') : 'idle';
       setSquadAnimation(actor, state);
-      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0.42;
+      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0.82;
       actor.poseTargets.crouch = target && (threatDistance < 8.5 || (actor.name === 'ELENA' && player.health < 58)) ? 1 : 0;
       actor.poseTargets.hit = Math.max(0, actor.poseTargets.hit - dt * 2.8);
       actor.poseTargets.reload = actor.reloadTimer > 0 ? 1 : 0;
