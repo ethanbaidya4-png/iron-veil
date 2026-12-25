@@ -130,7 +130,8 @@ try {
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle at the right-hand position.');
-  assert.ok(postInsertionState.squad.every(actor => actor.modelHeight && actor.modelHeight <= 1.7), 'Squad models must be normalized to human-scale heights.');
+  assert.ok(postInsertionState.squad.every(actor => actor.modelHeight && actor.modelHeight <= 1.62), 'Squad models must use the reduced in-game heights.');
+  assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
 
   const aimControlState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.testAimHold());
   assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
@@ -174,7 +175,7 @@ try {
     landedHelicopterVisible: insertionHandoff.helicopterVisible,
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
-    localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible })),
+    localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponPosition: actor.weaponPosition })),
     combatEncounter: { aliveEnemies: finalState.aliveEnemies, squadSupportShots: finalState.squadSupportShots, squadAmmo: finalState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
     campaignActive: finalState.campaignActive,
     screenshot: 'artifacts/iron-veil-8.1.4-browser-smoke.png'
