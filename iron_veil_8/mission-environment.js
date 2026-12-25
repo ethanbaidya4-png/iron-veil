@@ -50,7 +50,7 @@ export function createMissionEnvironment({ THREE, scene, player, onThunder = nul
   terrainGeometry.computeVertexNormals();
   const terrain = new THREE.Mesh(terrainGeometry, material(0x343e40, 0.48, 0.22));
   terrain.rotation.x = -Math.PI / 2;
-  terrain.position.y = -0.075;
+  terrain.position.y = -0.02;
   terrain.receiveShadow = true;
   root.add(terrain);
 
@@ -307,7 +307,16 @@ export function createMissionEnvironment({ THREE, scene, player, onThunder = nul
   }
 
   function resetSquad() {
-    for (const actor of squadActors) root.remove(actor.group);
+    for (const actor of squadActors) {
+      root.remove(actor.group);
+      actor.group.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(mat => { if (mat.map) mat.map.dispose(); mat.dispose(); });
+        }
+      });
+    }
     squadActors.length = 0;
     squadActors.push(makeSquadActor('ROOK', 'SCOUT', 0x354943, 0x6f9a83));
     squadActors.push(makeSquadActor('ELENA', 'MEDIC', 0x485448, 0xc3d0c0, true));
