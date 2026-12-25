@@ -29,7 +29,7 @@ This remains a lightweight companion and enemy system. It is not a full tactical
 ## Cinematic insertion and browser test
 - The 8.1.2 establishing camera move and helicopter approach/landing are retained.
 - A browser debug snapshot reports insertion state, campaign dialogue and squad asset status.
-- `npm run test:browser` launches the server and headless Chromium, deploys First Contact, waits through the helicopter insertion, verifies the dialogue handoff, checks that both squad GLBs load from local files, and saves a screenshot under `artifacts/`.
+- `npm run test:browser` launches the server and headless Chromium, deploys First Contact, waits through the helicopter insertion, verifies pointer-lock release for dialogue input, checks both squad GLBs and their rifle-hand attachments, triggers the ambush, confirms squad support fire, and saves a screenshot under `artifacts/`.
 - GitHub Actions runs the syntax checks, vendors the assets, installs Chromium and performs this browser smoke test on the 8.1.3 branch/PR.
 
 ## Run locally

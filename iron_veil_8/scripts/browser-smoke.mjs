@@ -90,6 +90,7 @@ try {
 
   const insertionHandoff = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');
+  assert.equal(insertionHandoff.pointerLocked, false, 'The insertion dialogue must release pointer lock so its controls can be clicked.');
 
   const continueButton = page.locator('#campaign-continue');
   await continueButton.waitFor({ state: 'visible' });

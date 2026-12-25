@@ -974,6 +974,7 @@
         if(!browserSmokeTest)return false;
         const target=campaignTargets[2];
         player.x=target.x;player.z=target.z;player.health=100;campaign.stage=2;campaignInteract();
+        player.x=3;player.z=3;camera.position.set(player.x,1.7,player.z);
         return true;
       },
       getState:()=>({
@@ -981,6 +982,7 @@
         insertionActive:missionEnvironment.arrivalActive,insertionProgress:missionEnvironment.arrivalProgress,
         dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
         dialogueLine:campaign.lineIndex,dialogueLineCount:campaign.lines.length,
+        pointerLocked:document.pointerLockElement===canvas,
         aliveEnemies:enemies.filter(enemy=>enemy.alive).length,squadSupportShots,
         squad:missionEnvironment.debugSnapshot()
       })
