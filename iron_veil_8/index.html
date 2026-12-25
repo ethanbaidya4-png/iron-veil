@@ -518,7 +518,7 @@
       muzzleFlash.position.set(.22,1.02,-.68);muzzleFlash.visible=false;group.add(muzzleFlash);
       const muzzleLight=new THREE.PointLight(0xffa24d,0,3,2);muzzleLight.position.copy(muzzleFlash.position);group.add(muzzleLight);
       group.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,armL,armR,legL,legR,torso,head,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:Math.random()<.34?'flanker':'rifle',coverTarget:null,state:'search'};
+      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,deadTimer:0,deathDuration:.85,hitTimer:0,ammo:24,reloadTimer:0,armL,armR,legL,legR,torso,head,gun,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:Math.random()<.34?'flanker':'rifle',coverTarget:null,state:'search'};
       enemies.push(enemy); return enemy;
     }
     function spawnWave(){
@@ -628,14 +628,36 @@
     }
     function connectSquad(quick=false,ranked=false){matchRanked=!!ranked;const state=document.getElementById('connection-state');if(!authToken||!account){document.getElementById('auth-status').textContent='Sign in or create an operator account before joining online matches.';showToast('ONLINE PLAY REQUIRES AN ACCOUNT');return;}if(netSocket&&netSocket.readyState===WebSocket.OPEN){netSocket.close();return;}currentMap=document.getElementById('map-select').value;currentMode=document.getElementById('mode-select').value;const room=(document.getElementById('room-code').value||'VEIL24').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'VEIL24';profile.name=(account?.callsign||document.getElementById('callsign').value||'OPERATOR').trim().slice(0,16)||'OPERATOR';const scheme=location.protocol==='https:'?'wss:':'ws:';const params=quick?`queue=1&ranked=${ranked?1:0}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`:`room=${encodeURIComponent(room)}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`;const url=`${scheme}//${location.host}/squad?${params}&token=${encodeURIComponent(authToken)}`;state.textContent=quick?(ranked?'RANKED QUEUE':'MATCHMAKING'):'CONNECTING';matchBanner(quick?(ranked?'SEARCHING RANKED · SEASON 01':'SEARCHING FOR OPERATORS'):'CONNECTING TO PRIVATE LOBBY',true);showToast(quick?(ranked?'SEARCHING RANKED MATCH':'SEARCHING FOR MATCH'):'CONNECTING TO SQUAD');try{netSocket=new WebSocket(url);}catch(err){state.textContent='OFFLINE';showToast('MATCH SERVER UNAVAILABLE');return;}netSocket.addEventListener('open',()=>{state.textContent='CONNECTED';document.getElementById('connect-squad').textContent='DISCONNECT';document.getElementById('quick-match').textContent='MATCHMAKING LINKED';showToast('MATCH SERVER CONNECTED');});netSocket.addEventListener('message',ev=>{let m;try{m=JSON.parse(ev.data);}catch{return;}handleNetMessage(m);});netSocket.addEventListener('close',()=>{state.textContent='OFFLINE';document.getElementById('connect-squad').textContent='JOIN';document.getElementById('quick-match').textContent='⌁  FIND QUICK MATCH';netId=null;netTeam=null;netPeers.forEach((r,id)=>removeRemote(id));updateSquadHud();matchBanner('MATCH LINK DISCONNECTED',false);});netSocket.addEventListener('error',()=>{state.textContent='SERVER ERROR';showToast('CHECK HOST SERVER / WI-FI');});}
     function teamSpawn(team){return team==='RED'?{x:26,z:22,yaw:Math.PI/2}:{x:-26,z:22,yaw:-Math.PI/2};}
-        function throwFrag(){if(!player.active||player.paused||player.isDead||player.frags<=0||player.fragCooldown>0)return;player.frags--;player.fragCooldown=1.1;if(isOnlineMatch())netSend({type:'grenade'});document.getElementById('grenade').textContent=`FRAG · ${player.frags}`;tone(370,.07,'sine',.035,160);const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);const grenade=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),materials.black);grenade.position.copy(origin).addScaledVector(dir,.7);scene.add(grenade);let life=.72;const velocity=dir.multiplyScalar(13).add(new THREE.Vector3(0,4.8,0));const tick=()=>{if(!grenade.parent)return;const dt=.016;velocity.y-=12*dt;grenade.position.addScaledVector(velocity,dt);grenade.rotation.x+=.14;grenade.rotation.z+=.12;life-=dt;if(life<=0||grenade.position.y<.15){const at=grenade.position.clone();scene.remove(grenade);const burst=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),new THREE.MeshBasicMaterial({color:0xffc06b,transparent:true,opacity:.9}));burst.position.copy(at);scene.add(burst);const light=new THREE.PointLight(0xff963d,5,11);light.position.copy(at);scene.add(light);for(const e of enemies){if(!e.alive)continue;const d=e.group.position.distanceTo(at);if(d<7){e.hp-=Math.round(105*(1-d/8));if(e.hp<=0){e.alive=false;player.kills++;profile.kills++;awardXP(10);scene.remove(e.group);showToast('FRAG ELIMINATION · +10 XP');setTimeout(()=>{if(!campaign.active&&player.active&&!player.ended&&player.kills<15)spawnWave();},850);}}}setTimeout(()=>{scene.remove(burst);scene.remove(light);burst.geometry.dispose();burst.material.dispose();},430);tone(52,.35,'sawtooth',.11,-20);updateHud();if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All hostile units neutralized. District secured.');return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+        function throwFrag(){if(!player.active||player.paused||player.isDead||player.frags<=0||player.fragCooldown>0)return;player.frags--;player.fragCooldown=1.1;if(isOnlineMatch())netSend({type:'grenade'});document.getElementById('grenade').textContent=`FRAG · ${player.frags}`;tone(370,.07,'sine',.035,160);const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);const grenade=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),materials.black);grenade.position.copy(origin).addScaledVector(dir,.7);scene.add(grenade);let life=.72;const velocity=dir.multiplyScalar(13).add(new THREE.Vector3(0,4.8,0));const tick=()=>{if(!grenade.parent)return;const dt=.016;velocity.y-=12*dt;grenade.position.addScaledVector(velocity,dt);grenade.rotation.x+=.14;grenade.rotation.z+=.12;life-=dt;if(life<=0||grenade.position.y<.15){const at=grenade.position.clone();scene.remove(grenade);const burst=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),new THREE.MeshBasicMaterial({color:0xffc06b,transparent:true,opacity:.9}));burst.position.copy(at);scene.add(burst);const light=new THREE.PointLight(0xff963d,5,11);light.position.copy(at);scene.add(light);for(const e of enemies){if(!e.alive)continue;const d=e.group.position.distanceTo(at);if(d<7){e.hp-=Math.round(105*(1-d/8));if(e.hp<=0)defeatEnemy(e,'GRENADE');}}setTimeout(()=>{scene.remove(burst);scene.remove(light);burst.geometry.dispose();burst.material.dispose();},430);tone(52,.35,'sawtooth',.11,-20);updateHud();if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All hostile units neutralized. District secured.');return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
     function cycleWeapon(){if(isOnlineMatch()&&matchStatus==='playing'&&player.active&&!player.isDead){showToast('LOADOUT LOCKED · CHANGE AFTER ELIMINATION');return;}const ids=Object.keys(weaponDefs),i=ids.indexOf(currentWeapon);setLoadout(ids[(i+1)%ids.length]);showToast(`${currentWeapon.toUpperCase()} LOADOUT`);}
     function showToast(message){ui.toast.textContent=message;ui.toast.classList.add('show');toastTimer=.95;}
     function showHit(){ui.hit.classList.add('show');hitTimer=.14;}
+    function defeatEnemy(enemy,source='PLAYER'){
+      if(!enemy||!enemy.alive)return false;
+      enemy.alive=false;enemy.state='death';enemy.deadTimer=enemy.deathDuration;
+      enemy.hitTimer=0;enemy.coverTarget=null;
+      player.kills++;profile.kills++;awardXP(10);
+      showToast(source==='PLAYER'?'HOSTILE ELIMINATED · +10 XP':source==='GRENADE'?'FRAG ELIMINATION · +10 XP':'SQUAD ELIMINATION · +10 XP');
+      setTimeout(()=>{if(!campaign.active&&player.active&&!player.ended&&player.kills<15)spawnWave();},850);
+      if(campaign.active)campaignCombatCheck();
+      else if(player.kills>=15)endGame(true,'All priority hostiles neutralized. The Dust District is secure.');
+      return true;
+    }
 
     const campaign={active:false,lastMission:false,stage:0,lines:[],lineIndex:0,afterDialogue:null};
     const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:0,z:24,r:4.6,label:'CALL EXTRACTION'}};
-    const missionEnvironment=createMissionEnvironment({THREE,scene,player,camera,onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);}});
+    const missionEnvironment=createMissionEnvironment({
+      THREE, scene, player, camera,
+      onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);},
+      getThreats:()=>enemies,
+      getCombatActive:()=>campaign.active&&campaign.stage===3,
+      onSquadFire:(actorName,target)=>{
+        if(!campaign.active||campaign.stage!==3||!target?.alive)return;
+        target.hp-=actorName==='ROOK'?12:8;
+        target.hitTimer=.2;
+        if(target.hp<=0)defeatEnemy(target,'SQUAD SUPPORT');
+      }
+    });
     const baseLighting={hemi:hemi.intensity,sun:sun.intensity,fill:fill.intensity};
     function setLegacyArenaVisible(visible){
       legacyArenaItems.forEach(item=>{item.visible=visible;});
@@ -718,7 +740,7 @@
       if(!player.active||player.paused||player.ended||player.isDead||player.reloading)return;
       if(player.ammo<=0){showToast('MAGAZINE EMPTY · RELOAD');return;}
       if(player.fireCooldown>0)return;
-      const w=weaponDefs[currentWeapon];player.ammo--;player.shots++;player.fireCooldown=w.rate;const gripMod=document.getElementById('grip-select').value==='vertical'?.78:1;const muzzleMod=document.getElementById('muzzle-select').value==='comp'?.88:1;player.recoil=Math.min(player.recoil+(player.ads?.034:.067)*gripMod*muzzleMod,.22);flash.visible=true;flashLight.intensity=3.5;soundShot();
+      const w=weaponDefs[currentWeapon];player.ammo--;player.shots++;player.fireCooldown=w.rate;player.firePose=.12;const gripMod=document.getElementById('grip-select').value==='vertical'?.78:1;const muzzleMod=document.getElementById('muzzle-select').value==='comp'?.88:1;player.recoil=Math.min(player.recoil+(player.ads?.034:.067)*gripMod*muzzleMod,.22);flash.visible=true;flashLight.intensity=3.5;soundShot();
       const origin=camera.position.clone();const dir=new THREE.Vector3();camera.getWorldDirection(dir);
       if(isOnlineMatch()){addTracer(origin.clone().add(dir.clone().multiplyScalar(.65)),origin.clone().add(dir.clone().multiplyScalar(28)),0xffc36b);netSend({type:'shoot'});updateHud();return;}
       const spreadBase=player.ads?(document.getElementById('optic-select').value==='4x'?.0015:.0035):.012;
@@ -726,7 +748,7 @@
       dir.x+=(Math.random()-.5)*spreadBase*gripSpread;dir.y+=(Math.random()-.5)*spreadBase*gripSpread;dir.normalize();
       let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=currentMap==='signal'?[]:ray.intersectObjects(solidMeshes,false);const blockT=currentMap==='signal'?missionEnvironment.firstBlockDistance(origin,dir,55):(blockerHits.length?blockerHits[0].distance:55);
       for(const e of enemies){if(!e.alive)continue;const body=e.group.position.clone().add(new THREE.Vector3(0,1.18,0));const head=e.group.position.clone().add(new THREE.Vector3(0,1.73,0));for(const [point,isHead,radius] of [[head,true,.27],[body,false,.53]]){const to=point.clone().sub(origin);const t=to.dot(dir);if(t<=0||t>bestT||t>blockT)continue;const closest=origin.clone().addScaledVector(dir,t);const miss=closest.distanceTo(point);if(miss<radius){bestT=t;target=e;headshot=isHead;}}}
-      if(target){target.hp-=w.damage*(headshot?1.7:1);player.hits++;showHit();if(headshot)showToast('HEADSHOT');if(target.hp<=0){target.alive=false;player.kills++;profile.kills++;awardXP(10);scene.remove(target.group);showToast('HOSTILE ELIMINATED · +10 XP');setTimeout(()=>{if(!campaign.active&&player.active&&!player.ended&&player.kills<15)spawnWave();},850);if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All priority hostiles neutralized. The Dust District is secure.');}}
+      if(target){target.hp-=w.damage*(headshot?1.7:1);target.hitTimer=.22;player.hits++;showHit();if(headshot)showToast('HEADSHOT');if(target.hp<=0)defeatEnemy(target,'PLAYER');}
       const kick = new THREE.Vector3((Math.random()-.5)*.012,(Math.random()-.5)*.012,-.025).applyQuaternion(camera.quaternion);addTracer(origin.clone().add(dir.clone().multiplyScalar(.65)),origin.clone().add(dir.clone().multiplyScalar(30)).add(kick),0xffc36b);netSend({type:'shot',x:player.x,z:player.z,yaw:player.yaw});
       updateHud();
     }
@@ -821,10 +843,21 @@
     function updateEnemies(dt){
       if(isOnlineMatch())return;
       for(const e of enemies){
-        if(!e.alive)continue;
+        if(!e.alive){
+          if(e.deadTimer>0){
+            e.deadTimer=Math.max(0,e.deadTimer-dt);
+            const fallen=1-e.deadTimer/e.deathDuration;
+            e.group.rotation.x=-1.12*fallen;
+            e.group.position.y=-.34*fallen;
+          }else if(e.group.parent)scene.remove(e.group);
+          continue;
+        }
         const p=e.group.position,dx=player.x-p.x,dz=player.z-p.z,dist=Math.hypot(dx,dz)||.001;
         const sees=dist<25&&enemyHasSight(p.x,p.z);
         e.alert=sees?Math.min(1,(e.alert||0)+dt*1.8):Math.max(0,(e.alert||0)-dt*.45);
+        e.hitTimer=Math.max(0,e.hitTimer-dt);
+        e.reloadTimer=Math.max(0,e.reloadTimer-dt);
+        if(e.reloadTimer===0&&e.ammo<=0)e.ammo=24;
         if(e.hp<46&&!e.coverTarget)e.coverTarget=chooseEnemyCover(e);
         let vx=0,vz=0,moving=false;
         if(e.coverTarget){
@@ -855,28 +888,38 @@
         e.group.rotation.y+=yawDelta*Math.min(1,dt*7);
         e.phase+=dt*(moving?9.2:2.3);
         const gait=moving?Math.sin(e.phase)*.46:Math.sin(e.phase)*.025;
-        e.legL.rotation.x=gait;e.legR.rotation.x=-gait;
-        e.armL.rotation.x=-.48+gait*.12;e.armR.rotation.x=-.56-gait*.1;
-        e.torso.rotation.x=sees?-.045:0;e.torso.rotation.z=Math.sin(e.phase*.5)*.018;
+        const coverBlend=e.state==='cover'?.42:0;
+        const aimBlend=sees?.62:0;
+        e.legL.rotation.x=gait+coverBlend*.42;e.legR.rotation.x=-gait+coverBlend*.42;
+        e.armL.rotation.x=-.48-aimBlend*.48+gait*.12+(e.reloadTimer>0?-.55:0);
+        e.armR.rotation.x=-.56-aimBlend*.42-gait*.1+(e.reloadTimer>0?.28:0);
+        e.torso.rotation.x=(sees?-.045:0)+coverBlend*.12;
+        e.torso.rotation.z=Math.sin(e.phase*.5)*.018+Math.sin(e.phase*3)*.045*(e.hitTimer>0?e.hitTimer/.22:0);
         e.head.rotation.x=sees?-.06:Math.sin(e.phase*.4)*.025;
-        e.group.position.y=Math.abs(Math.sin(e.phase*1.25))*(moving?.035:.008);
+        e.torso.position.y=1.14-coverBlend*.16;
+        e.head.position.y=1.73-coverBlend*.1;
+        e.group.position.y=Math.abs(Math.sin(e.phase*1.25))*(moving?.035:.008)-coverBlend*.08;
+        e.gun.rotation.x=e.reloadTimer>0?-.48:aimBlend*.06;
         e.flashTimer=Math.max(0,e.flashTimer-dt);e.muzzleFlash.visible=e.flashTimer>0;e.muzzleLight.intensity=e.flashTimer>0?1.8:0;
         if(sees)e.aimTimer=Math.min(.9,e.aimTimer+dt);else e.aimTimer=Math.max(0,e.aimTimer-dt*.8);
         e.fire-=dt;
-        if(sees&&e.aimTimer>.48&&e.fire<=0){
-          e.fire=(e.role==='flanker'?1.15:1.45)+Math.random()*.55;e.flashTimer=.075;
-          const start=p.clone().add(new THREE.Vector3(.22,1.04,-.72)),end=camera.position.clone();
-          addTracer(start,end,0xe68a63);
-          const hitChance=dist>17?.27:dist>10?.39:.52;
-          if(Math.random()<hitChance)damagePlayer(dist>17?4:dist>10?6:8);
-          if(Math.random()<.14)e.strafeDir*=-1;
+        if(sees&&e.aimTimer>.48&&e.fire<=0&&e.reloadTimer<=0){
+          if(e.ammo<=0){e.reloadTimer=1.45;e.state='reload';e.fire=.2;}
+          else{
+            e.ammo--;e.fire=(e.role==='flanker'?1.15:1.45)+Math.random()*.55;e.flashTimer=.075;
+            const start=p.clone().add(new THREE.Vector3(.22,1.04,-.72)),end=camera.position.clone();
+            addTracer(start,end,0xe68a63);
+            const hitChance=dist>17?.27:dist>10?.39:.52;
+            if(Math.random()<hitChance)damagePlayer(dist>17?4:dist>10?6:8);
+            if(Math.random()<.14)e.strafeDir*=-1;
+          }
         }
       }
     }
     function update(dt){
       if(!player.active||player.paused)return;
       if(!isOnlineMatch()){player.time-=dt;if(player.time<=0){player.time=0;endGame(false,'The operation window expired before the district could be secured.');return;}}
-      player.fireCooldown=Math.max(0,player.fireCooldown-dt);player.damageCooldown=Math.max(0,player.damageCooldown-dt);player.fragCooldown=Math.max(0,player.fragCooldown-dt);
+      player.fireCooldown=Math.max(0,player.fireCooldown-dt);player.damageCooldown=Math.max(0,player.damageCooldown-dt);player.fragCooldown=Math.max(0,player.fragCooldown-dt);player.firePose=Math.max(0,(player.firePose||0)-dt*2.8);
       if(player.reloading){player.reloadTimer-=dt;if(player.reloadTimer<=0)finishReload();}
       if(weaponAction==='inspect'){weaponActionTimer-=dt;if(weaponActionTimer<=0)weaponAction='idle';}
       if(fireHeld)shoot();
@@ -893,7 +936,13 @@
       const stanceY=sliding?1.02:crouched?1.22:1.68;camera.position.set(player.x,stanceY+(moving?Math.sin(player.bob)*.035:Math.sin(player.bob)*.008),player.z);
       camera.rotation.set(player.pitch-player.recoil,player.yaw,0,'YXZ');player.recoil=Math.max(0,player.recoil-dt*.48);
       const inspectPhase=weaponAction==='inspect'?1-weaponActionTimer/1.55:0;const inspectBlend=weaponAction==='inspect'?Math.sin(Math.max(0,Math.min(1,inspectPhase))*Math.PI):0;const reloadProgress=player.reloading?Math.max(0,Math.min(1,1-player.reloadTimer/weaponDefs[currentWeapon].reload)):0;
-      weapon.visible=!player.ads;weapon.position.x=(moving?Math.sin(player.bob*.5)*.012:Math.sin(performance.now()*.0012)*.0025)+inspectBlend*.13;weapon.position.y=-.012+(moving?Math.sin(player.bob)*.012:Math.sin(performance.now()*.0017)*.003)+inspectBlend*.045;weapon.rotation.x=player.reloading?-.22+Math.sin(reloadProgress*Math.PI)*.12:player.recoil*.82-inspectBlend*.16;weapon.rotation.z=(moving?Math.sin(player.bob*.5)*.018:0)+(sprint?.06:0)+(sliding?-.18:0)+inspectBlend*.28;weapon.rotation.y=player.recoil*.18+inspectBlend*.62;
+      const adsBlend=player.ads?1:0;const fireKick=player.firePose||0;weapon.visible=true;
+      weapon.position.x=(moving?Math.sin(player.bob*.5)*.012:Math.sin(performance.now()*.0012)*.0025)+inspectBlend*.13-adsBlend*.17;
+      weapon.position.y=-.012+(moving?Math.sin(player.bob)*.012:Math.sin(performance.now()*.0017)*.003)+inspectBlend*.045+adsBlend*.075+fireKick*.045;
+      weapon.position.z=-adsBlend*.1+fireKick*.035;
+      weapon.rotation.x=player.reloading?-.22+Math.sin(reloadProgress*Math.PI)*.12:player.recoil*.82-inspectBlend*.16-fireKick*.1;
+      weapon.rotation.z=(moving?Math.sin(player.bob*.5)*.018:0)+(sprint?.06:0)+(sliding?-.18:0)+inspectBlend*.28;
+      weapon.rotation.y=player.recoil*.18+inspectBlend*.62+adsBlend*.025;
       if(player.reloading){const detach=reloadProgress>.2&&reloadProgress<.62;magazine.visible=!detach;magazine.position.set(.28,-.39-Math.sin(reloadProgress*Math.PI)*.19,-.52);magazine.rotation.x=Math.sin(reloadProgress*Math.PI)*-.38;spareMagazine.visible=reloadProgress>.38&&reloadProgress<.9;const insert=Math.max(0,Math.min(1,(reloadProgress-.38)/.48));spareMagazine.position.set(.07+insert*.21,-.68+insert*.29,-.9+insert*.38);leftGlove.position.set(.12+insert*.19,-.34+insert*.12,-.94+insert*.34);leftSleeve.position.set(.025+insert*.11,-.405+insert*.04,-.66+insert*.14);}else{magazine.visible=true;magazine.position.set(.28,-.39,-.52);magazine.rotation.set(0,0,0);spareMagazine.visible=false;leftGlove.position.set(.12,-.31,-.94);leftSleeve.position.set(.025,-.405,-.66);}
       updateEnemies(dt);campaignUpdate();dust.rotation.y+=dt*.006;
       for(const r of netPeers.values()){const oldX=r.group.position.x,oldZ=r.group.position.z;r.group.position.x+=(r.x-r.group.position.x)*Math.min(1,dt*12);r.group.position.z+=(r.z-r.group.position.z)*Math.min(1,dt*12);r.group.rotation.y=r.yaw;r.group.visible=r.alive!==false;const moved=Math.hypot(r.group.position.x-oldX,r.group.position.z-oldZ)>.002;r.walk+=(moved?dt*10:dt*2);const gait=moved?Math.sin(r.walk)*.58:0;r.legL.rotation.x=gait;r.legR.rotation.x=-gait;r.armL.rotation.x=-.25-gait*.55;r.armR.rotation.x=-.3+gait*.55;r.group.position.y=Math.abs(Math.sin(r.walk*2))*(moved?.045:.006);r.group.rotation.z=moved?Math.sin(r.walk)*.025:0;}
@@ -913,6 +962,16 @@
     window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<800?1.25:1.7));});
     applyAttachments();
     updateHud();
+    window.__IRON_VEIL_DEBUG__={
+      startCampaign:startCampaignMission,
+      continueDialogue:campaignContinue,
+      getState:()=>({
+        active:player.active,paused:player.paused,campaignActive:campaign.active,campaignStage:campaign.stage,
+        insertionActive:missionEnvironment.arrivalActive,
+        dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
+        squad:missionEnvironment.debugSnapshot()
+      })
+    };
   </script>
 </body>
 </html>
