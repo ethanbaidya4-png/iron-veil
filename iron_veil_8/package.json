@@ -1,8 +1,8 @@
 {
   "name": "iron-veil-8",
-  "version": "8.1.2",
+  "version": "8.1.3",
   "private": true,
-  "description": "IRON VEIL 8.1.2 rigged squad characters, movement animation and cinematic insertion prototype",
+  "description": "IRON VEIL 8.1.3 character completion, local rigged assets, combat posing and browser-tested insertion",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
@@ -10,7 +10,9 @@
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
     "check:all": "node --check server.js && node scripts/check-browser.mjs",
-    "infra:up": "docker compose -f infra/docker-compose.yml up -d"
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "assets:vendor": "node scripts/vendor-character-assets.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs"
   },
   "engines": {
     "node": ">=18"
@@ -22,6 +24,7 @@
     "ioredis": "^5.4.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0"
+    "@capacitor/cli": "^7.0.0",
+    "playwright": "^1.66.1"
   }
 }

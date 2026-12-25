@@ -1,0 +1,92 @@
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const projectRoot = resolve(import.meta.dirname || new URL('..', import.meta.url).pathname);
+const port = Number(process.env.IRON_VEIL_TEST_PORT || 17878);
+const origin = 'http://127.0.0.1:' + port;
+const dataDir = await mkdtemp(join(tmpdir(), 'iron-veil-813-data-'));
+const artifacts = resolve(projectRoot, 'artifacts');
+await mkdir(artifacts, { recursive: true });
+const server = spawn(process.execPath, ['server.js'], {
+  cwd: projectRoot,
+  env: { ...process.env, PORT: String(port), DATA_DIR: dataDir },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+let serverOutput = '';
+server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+let browser;
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try {
+      const response = await fetch(origin + '/health');
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await delay(200);
+  }
+  assert.equal(ready, true, 'Game server did not start. ' + serverOutput);
+
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
+  });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 768 }, deviceScaleFactor: 1 });
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') pageErrors.push(message.text());
+  });
+
+  await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, { timeout: 90000 });
+  await page.locator('#campaign-deploy').click();
+  await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().insertionActive === true, { timeout: 10000 });
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state && state.insertionActive === false && state.dialogueVisible === true;
+  }, { timeout: 25000 });
+
+  const insertionHandoff = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');
+
+  for (let line = 0; line < 7; line++) {
+    await page.locator('#campaign-continue').click();
+  }
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state && state.paused === false && state.campaignActive === true;
+  }, { timeout: 10000 });
+
+  await page.waitForFunction(() => {
+    const squad = window.__IRON_VEIL_DEBUG__?.getState().squad || [];
+    return squad.length === 2 && squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local');
+  }, { timeout: 45000 });
+
+  const finalState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(finalState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
+  assert.ok(finalState.squad.every(actor => actor.weaponAttached), 'Expected both rigged operators to attach their rifle to a right-hand bone.');
+  assert.deepEqual(pageErrors, [], 'Browser console/page errors were reported.');
+
+  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-smoke.png'), fullPage: false });
+  console.log(JSON.stringify({
+    passed: true,
+    insertionHandoff: true,
+    localSquadAssets: finalState.squad.map(actor => ({ name: actor.name, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached })),
+    campaignActive: finalState.campaignActive,
+    screenshot: 'artifacts/iron-veil-8.1.3-browser-smoke.png'
+  }, null, 2));
+} catch (error) {
+  console.error(error);
+  console.error('Browser smoke test server output:', serverOutput);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  server.kill('SIGTERM');
+  await rm(dataDir, { recursive: true, force: true });
+}

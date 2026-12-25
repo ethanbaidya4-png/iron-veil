@@ -42,7 +42,7 @@ const OBJECTIVES = [
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml'
+  '.webmanifest': 'application/manifest+json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary'
 };
 
 const db = loadStore();
@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/health') {
     const activeRooms = [...rooms.values()].map(r => ({ code: r.code, players: r.players.size, status: r.status, mode: r.mode, map: r.map, ranked: r.ranked }));
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, version: '8.0.0-prototype', capacity: MAX_PLAYERS, accounts: Object.keys(db.accounts).length, rooms: activeRooms }));
+    res.end(JSON.stringify({ ok: true, version: '8.1.3-prototype', capacity: MAX_PLAYERS, accounts: Object.keys(db.accounts).length, rooms: activeRooms }));
     return;
   }
   let requested;
