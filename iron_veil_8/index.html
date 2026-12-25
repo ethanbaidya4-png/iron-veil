@@ -321,12 +321,13 @@
     import * as THREE from 'three';
     import { createMissionEnvironment } from './mission-environment.js';
 
+    const browserSmokeTest = new URLSearchParams(location.search).get('smoke') === '1';
     const canvas = document.getElementById('game');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    const qualityScale = Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.7);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !browserSmokeTest, powerPreference: 'high-performance' });
+    const qualityScale = browserSmokeTest ? 0.55 : Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.7);
     renderer.setPixelRatio(qualityScale);
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !browserSmokeTest;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

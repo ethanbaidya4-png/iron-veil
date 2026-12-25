@@ -49,7 +49,7 @@ try {
   });
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' }));
 
-  await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(origin + '/?smoke=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
   await page.locator('#campaign-deploy').click();
   await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().insertionActive === true, undefined, { timeout: 10000 });
@@ -89,8 +89,13 @@ try {
   }, null, 2));
 } catch (error) {
   console.error(error);
-  const diagnosticState = page ? await page.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState() || null).catch(() => null) : null;
-  if (page) await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-failure.png'), fullPage: false }).catch(() => {});
+  const diagnosticState = page
+    ? await Promise.race([page.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState() || null).catch(() => null), delay(4000).then(() => null)])
+    : null;
+  if (page) await Promise.race([
+    page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-failure.png'), fullPage: false, timeout: 5000 }).catch(() => {}),
+    delay(5500)
+  ]);
   console.error('Browser diagnostic state:', JSON.stringify(diagnosticState));
   console.error('Browser errors:', JSON.stringify(pageErrors));
   console.error('Failed requests:', JSON.stringify(failedRequests));
