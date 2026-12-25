@@ -156,11 +156,10 @@ try {
   }, undefined, { timeout: 5000 });
   await page.waitForFunction(() => (window.__IRON_VEIL_DEBUG__?.getState().squadSupportShots || 0) > 0, undefined, { timeout: 25000 });
 
-  const fireMoveStart = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.beginFireMoveTest());
-  await page.waitForTimeout(460);
-  const fireMoveEnd = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.endFireMoveTest());
-  assert.ok(fireMoveEnd.ammo < fireMoveStart.ammo, 'Holding the left mouse button must fire repeatedly.');
-  assert.ok(fireMoveEnd.z < fireMoveStart.z - 0.3, 'The player must continue moving while the left mouse button is held to fire.');
+  const fireMoveResult = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runFireMoveTest());
+  assert.equal(fireMoveResult.mouseHeld, true, 'The left mouse button must set the continuous-fire input.');
+  assert.ok(fireMoveResult.ammoAfter <= fireMoveResult.ammoBefore - 3, 'Holding the left mouse button must fire repeatedly.');
+  assert.ok(fireMoveResult.zAfter < fireMoveResult.zBefore - 0.3, 'The player must continue moving while the left mouse button is held to fire.');
 
   const finalState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.ok(finalState.squadSupportShots > 0, 'Expected at least one squad support shot during the ambush.');
@@ -174,7 +173,7 @@ try {
     insertionHandoff: true,
     landedHelicopterVisible: insertionHandoff.helicopterVisible,
     aimControls: aimControlState,
-    fireWhileMoving: { ammoBefore: fireMoveStart.ammo, ammoAfter: fireMoveEnd.ammo, zBefore: fireMoveStart.z, zAfter: fireMoveEnd.z },
+    fireWhileMoving: fireMoveResult,
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible })),
     combatEncounter: { aliveEnemies: finalState.aliveEnemies, squadSupportShots: finalState.squadSupportShots, squadAmmo: finalState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
     campaignActive: finalState.campaignActive,
