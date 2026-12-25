@@ -105,7 +105,10 @@ try {
   });
   assert.ok(buttonGeometry.rect.width > 0 && buttonGeometry.rect.height > 0, 'Dialogue Continue button must be visible.');
   assert.equal(buttonGeometry.hitTarget, 'campaign-continue', 'Dialogue button must receive pointer input at its center.');
-  await continueButton.click({ timeout: 5000 });
+  await page.mouse.click(
+    buttonGeometry.rect.x + buttonGeometry.rect.width / 2,
+    buttonGeometry.rect.y + buttonGeometry.rect.height / 2
+  );
   await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().dialogueLine === 1, undefined, { timeout: 3000 });
   for (let line = 1; line < 7; line++) {
     await continueButton.focus();
