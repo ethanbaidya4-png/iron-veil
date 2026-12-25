@@ -493,7 +493,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     flash.position.set(0, 0.018, -1.08);
     flash.visible = false;
     group.add(flash);
-    group.scale.setScalar(1.02);
+    group.scale.setScalar(1.18);
     group.traverse(node => { if (node.isMesh) node.castShadow = true; });
     return { group, flash };
   }
@@ -602,8 +602,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const hand = actor.bones.handR?.bone || null;
       actor.weaponHandBone = hand;
       actor.group.add(actor.weaponProp);
-      actor.weaponProp.position.set(0.32, 1.13, 0.32);
-      actor.weaponProp.rotation.set(-0.035, Math.PI, 0.025);
+      actor.weaponProp.position.set(0.08, 1.14, 0.52);
+      actor.weaponProp.rotation.set(-0.08, Math.PI * 0.72, 0.12);
       actor.weaponAttached = !!hand;
       actor.weaponGripMode = 'ready-pose';
       actor.fallback.visible = false;
@@ -694,7 +694,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 4.8, right: -2.3 }, { forward: 4.3, right: 2.3 }];
+    const offsets = [{ forward: 7.0, right: -2.7 }, { forward: 6.4, right: 2.7 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -879,7 +879,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       );
       // Blend toward a rifle-ready pose to stop locomotion clips leaving the weapon
       // dangling at the operator's side while the squad is moving.
-      entry.bone.quaternion.slerp(pose, Math.max(0.78, weights.aim));
+      entry.bone.quaternion.slerp(pose, Math.max(0.96, weights.aim));
     };
     weaponArm('upperArmR', -0.64, 0.02, -0.18);
     weaponArm('upperArmL', -0.52, -0.02, 0.19);
@@ -921,10 +921,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     if (!handGripValid) {
       // Human-scale low-ready fallback, in front of the chest and aligned with the
       // operator's forward axis; this stays visible even if a vendor wrist rig differs.
-      actor.weaponProp.position.set(0.32, 1.13, 0.32);
+      actor.weaponProp.position.set(0.08, 1.14, 0.52);
     }
     actor.weaponGripMode = handGripValid ? 'right-hand' : 'ready-pose';
-    actor.weaponProp.rotation.set(-0.035, Math.PI, 0.025);
+    actor.weaponProp.rotation.set(-0.08, Math.PI * 0.72, 0.12);
   }
 
   function updateSquad(dt) {
@@ -933,7 +933,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 4.8, right: -2.3 }, { forward: 4.3, right: 2.3 }];
+    const offsets = [{ forward: 7.0, right: -2.7 }, { forward: 6.4, right: 2.7 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
@@ -972,7 +972,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
       const state = moving ? (targetDistance > 6 ? 'run' : 'walk') : 'idle';
       setSquadAnimation(actor, state);
-      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0.82;
+      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0.96;
       actor.poseTargets.crouch = target && (threatDistance < 8.5 || (actor.name === 'ELENA' && player.health < 58)) ? 1 : 0;
       actor.poseTargets.hit = Math.max(0, actor.poseTargets.hit - dt * 2.8);
       actor.poseTargets.reload = actor.reloadTimer > 0 ? 1 : 0;
