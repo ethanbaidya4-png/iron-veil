@@ -406,13 +406,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     ROOK: {
       localUrl: new URL('./assets/characters/infantry-soldier.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
-      targetHeight: 1.68,
+      targetHeight: 1.62,
       yawOffset: Math.PI
     },
     ELENA: {
       localUrl: new URL('./assets/characters/combat-medic.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb',
-      targetHeight: 1.62,
+      targetHeight: 1.56,
       yawOffset: Math.PI
     }
   };
@@ -657,7 +657,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.28), accentMat);
     shoulder.position.set(-0.44, 1.44, 0); fallback.add(shoulder);
     const badge = nameTexture(name + ' · ' + role, '#d8ece7');
-    badge.position.set(0, 2.12, 0); badge.scale.set(1.52, 0.38, 1); group.add(badge);
+    badge.position.set(0, 1.96, 0); badge.scale.set(1.12, 0.28, 1); group.add(badge);
     group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     root.add(group);
     const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 7), new THREE.MeshBasicMaterial({ color: 0xffd18a, transparent: true, opacity: 0.9 }));
@@ -694,7 +694,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 3.2, right: -1.65 }, { forward: 2.55, right: 1.65 }];
+    const offsets = [{ forward: 4.8, right: -2.3 }, { forward: 4.3, right: 2.3 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -923,7 +923,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 3.2, right: -1.65 }, { forward: 2.55, right: 1.65 }];
+    const offsets = [{ forward: 4.8, right: -2.3 }, { forward: 4.3, right: 2.3 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
