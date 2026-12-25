@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090f16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>IRON VEIL 8.1 — Operation Ascension</title>
+  <title>IRON VEIL 8.1.1 — First Contact</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <style>
     :root { color-scheme: dark; --cyan:#70e8e5; --gold:#e8bc68; --red:#ff5b5b; --panel:rgba(8,15,22,.78); }
@@ -201,7 +201,7 @@
   <div class="vignette"></div>
   <div id="damage-flash"></div>
   <div class="topbar">
-    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1</div></div></div>
+    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1.1</div></div></div>
     <div class="mission"><div class="eyebrow">OPERATION // 07</div><div class="mission-name">DUST DISTRICT <span class="mode-chip">CO-OP READY</span></div></div>
     <div class="top-stats">
       <div class="stat"><b id="kills">00</b><small>ELIM</small></div>
@@ -239,7 +239,7 @@
   <div class="toast" id="toast">RELOADING</div>
   <div class="overlay" id="start-screen">
     <div class="panel">
-      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1</div>
+      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1.1</div>
       <h1>IRON <span>VEIL</span></h1>
       <div class="panel-sub">CINEMATIC MILITARY FPS · STORY CAMPAIGN PROTOTYPE</div>
       <div class="campaign-card">
@@ -634,7 +634,7 @@
     function showHit(){ui.hit.classList.add('show');hitTimer=.14;}
 
     const campaign={active:false,lastMission:false,stage:0,lines:[],lineIndex:0,afterDialogue:null};
-    const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-6,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:0,z:24,r:4.6,label:'CALL EXTRACTION'}};
+    const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:0,z:24,r:4.6,label:'CALL EXTRACTION'}};
     const missionEnvironment=createMissionEnvironment({THREE,scene,player,onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);}});
     const baseLighting={hemi:hemi.intensity,sun:sun.intensity,fill:fill.intensity};
     function setLegacyArenaVisible(visible){
