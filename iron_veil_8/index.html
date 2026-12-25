@@ -514,8 +514,11 @@
       const shoulderL=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),armor),shoulderR=shoulderL.clone();shoulderL.position.set(-.43,1.42,0);shoulderR.position.set(.43,1.42,0);group.add(shoulderL,shoulderR);
       const kneeL=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.29),darkBot),kneeR=kneeL.clone();kneeL.position.set(-.19,.48,-.02);kneeR.position.set(.19,.48,-.02);group.add(kneeL,kneeR);
       const gun=new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.55),materials.black);gun.position.set(.22,1.02,-.34);group.add(gun);
+      const muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:0xffc46c,transparent:true,opacity:.9}));
+      muzzleFlash.position.set(.22,1.02,-.68);muzzleFlash.visible=false;group.add(muzzleFlash);
+      const muzzleLight=new THREE.PointLight(0xffa24d,0,3,2);muzzleLight.position.copy(muzzleFlash.position);group.add(muzzleLight);
       group.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-      const enemy={group,hp:100,maxHp:100,fire:1+Math.random(),phase:Math.random()*6.28,speed:1.15+Math.random()*.35,alive:true,armL,armR,legL,legR,torso,head};
+      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,armL,armR,legL,legR,torso,head,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:Math.random()<.34?'flanker':'rifle',coverTarget:null,state:'search'};
       enemies.push(enemy); return enemy;
     }
     function spawnWave(){
@@ -694,7 +697,7 @@
       const spreadBase=player.ads?(document.getElementById('optic-select').value==='4x'?.0015:.0035):.012;
       const gripSpread=document.getElementById('grip-select').value==='vertical'?.82:1;
       dir.x+=(Math.random()-.5)*spreadBase*gripSpread;dir.y+=(Math.random()-.5)*spreadBase*gripSpread;dir.normalize();
-      let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=ray.intersectObjects(solidMeshes,false);const blockT=blockerHits.length?blockerHits[0].distance:55;
+      let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=currentMap==='signal'?[]:ray.intersectObjects(solidMeshes,false);const blockT=blockerHits.length?blockerHits[0].distance:55;
       for(const e of enemies){if(!e.alive)continue;const body=e.group.position.clone().add(new THREE.Vector3(0,1.18,0));const head=e.group.position.clone().add(new THREE.Vector3(0,1.73,0));for(const [point,isHead,radius] of [[head,true,.27],[body,false,.53]]){const to=point.clone().sub(origin);const t=to.dot(dir);if(t<=0||t>bestT||t>blockT)continue;const closest=origin.clone().addScaledVector(dir,t);const miss=closest.distanceTo(point);if(miss<radius){bestT=t;target=e;headshot=isHead;}}}
       if(target){target.hp-=w.damage*(headshot?1.7:1);player.hits++;showHit();if(headshot)showToast('HEADSHOT');if(target.hp<=0){target.alive=false;player.kills++;profile.kills++;awardXP(10);scene.remove(target.group);showToast('HOSTILE ELIMINATED · +10 XP');setTimeout(()=>{if(!campaign.active&&player.active&&!player.ended&&player.kills<15)spawnWave();},850);if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All priority hostiles neutralized. The Dust District is secure.');}}
       const kick = new THREE.Vector3((Math.random()-.5)*.012,(Math.random()-.5)*.012,-.025).applyQuaternion(camera.quaternion);addTracer(origin.clone().add(dir.clone().multiplyScalar(.65)),origin.clone().add(dir.clone().multiplyScalar(30)).add(kick),0xffc36b);netSend({type:'shot',x:player.x,z:player.z,yaw:player.yaw});
@@ -770,19 +773,77 @@
     document.getElementById('pause').addEventListener('click',togglePause);
     document.getElementById('resume').addEventListener('click',togglePause);
 
+    function enemyHasSight(x,z){
+      const dx=player.x-x,dz=player.z-z,blocks=currentMap==='signal'?missionEnvironment.colliders:solids;
+      for(const b of blocks){for(let i=1;i<12;i++){const t=i/12,sx=x+dx*t,sz=z+dz*t;if(Math.abs(sx-b.x)<b.hx+.1&&Math.abs(sz-b.z)<b.hz+.1)return false;}}
+      return true;
+    }
+    function chooseEnemyCover(enemy){
+      const p=enemy.group.position,blocks=currentMap==='signal'?missionEnvironment.colliders:solids;
+      let best=null,bestScore=Infinity;
+      for(const b of blocks){
+        const awayX=b.x-player.x,awayZ=b.z-player.z;
+        const x=b.x+Math.sign(awayX||1)*(b.hx+1.05),z=b.z+Math.sign(awayZ||1)*(b.hz+1.05);
+        const travel=Math.hypot(x-p.x,z-p.z),separation=Math.hypot(x-player.x,z-player.z);
+        if(travel<1.2||travel>10||separation<Math.hypot(p.x-player.x,p.z-player.z)+.4||!canMove(x,z))continue;
+        const score=travel+Math.max(0,9-separation)*.35;
+        if(score<bestScore){bestScore=score;best={x,z};}
+      }
+      return best;
+    }
     function updateEnemies(dt){
       if(isOnlineMatch())return;
-      for(const e of enemies){if(!e.alive)continue;const p=e.group.position;const dx=player.x-p.x,dz=player.z-p.z;const dist=Math.hypot(dx,dz);e.phase+=dt*5;
-        const gait=dist>4.5?Math.sin(e.phase)*.48:Math.sin(e.phase*.45)*.09;e.legL.rotation.x=gait;e.legR.rotation.x=-gait;e.armL.rotation.x=-gait*.62;e.armR.rotation.x=gait*.62;e.torso.rotation.z=Math.sin(e.phase*.5)*.025;
-        if(dist>5.7){const step=e.speed*dt;p.x+=dx/(dist||1)*step;p.z+=dz/(dist||1)*step;}
-        else if(dist<4.5){const step=e.speed*.62*dt;p.x-=dx/(dist||1)*step;p.z-=dz/(dist||1)*step;}
-        else {p.x+=Math.sin(e.phase)*dt*.45;p.z+=Math.cos(e.phase)*dt*.45;}
-        // Keep bots inside the combat space and out of solid cover.
-        p.x=Math.max(-27,Math.min(27,p.x));p.z=Math.max(-27,Math.min(27,p.z));
-        const botYaw=Math.atan2(-dx,-dz);e.group.rotation.y=botYaw;
-        e.group.position.y=Math.abs(Math.sin(e.phase*1.25))*.025;
+      for(const e of enemies){
+        if(!e.alive)continue;
+        const p=e.group.position,dx=player.x-p.x,dz=player.z-p.z,dist=Math.hypot(dx,dz)||.001;
+        const sees=dist<25&&enemyHasSight(p.x,p.z);
+        e.alert=sees?Math.min(1,(e.alert||0)+dt*1.8):Math.max(0,(e.alert||0)-dt*.45);
+        if(e.hp<46&&!e.coverTarget)e.coverTarget=chooseEnemyCover(e);
+        let vx=0,vz=0,moving=false;
+        if(e.coverTarget){
+          const cx=e.coverTarget.x-p.x,cz=e.coverTarget.z-p.z,cd=Math.hypot(cx,cz);
+          if(cd<1.0){e.coverTarget=null;e.state='engage';}
+          else{vx=cx/cd;vz=cz/cd;e.state='cover';moving=true;}
+        }
+        if(!e.coverTarget){
+          const nx=dx/dist,nz=dz/dist,sideX=-nz*e.strafeDir,sideZ=nx*e.strafeDir;
+          if(!sees&&dist>7){vx=nx*.72+sideX*.28;vz=nz*.72+sideZ*.28;e.state='search';}
+          else if(dist>(e.role==='flanker'?9:13)){vx=nx*(e.role==='flanker'?.72:.9)+sideX*(e.role==='flanker'?.72:.22);vz=nz*(e.role==='flanker'?.72:.9)+sideZ*(e.role==='flanker'?.72:.22);e.state=e.role==='flanker'?'flank':'advance';}
+          else if(dist<6.2){vx=-nx*.85+sideX*.35;vz=-nz*.85+sideZ*.35;e.state='reposition';}
+          else{vx=sideX*(e.role==='flanker'?.9:.52);vz=sideZ*(e.role==='flanker'?.9:.52);e.state=sees?'engage':'search';}
+          const len=Math.hypot(vx,vz)||1;vx/=len;vz/=len;
+          const pace=e.speed*(e.state==='cover'?1.25:e.state==='flank'?1.15:1);
+          if(moving){/* cover movement already has a normalized target */}
+          else moving=Math.hypot(vx,vz)>.08;
+          const step=pace*dt;
+          if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
+          if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+        }else{
+          const step=e.speed*1.25*dt;
+          if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
+          if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+          moving=true;
+        }
+        const targetYaw=Math.atan2(-dx,-dz),yawDelta=Math.atan2(Math.sin(targetYaw-e.group.rotation.y),Math.cos(targetYaw-e.group.rotation.y));
+        e.group.rotation.y+=yawDelta*Math.min(1,dt*7);
+        e.phase+=dt*(moving?9.2:2.3);
+        const gait=moving?Math.sin(e.phase)*.46:Math.sin(e.phase)*.025;
+        e.legL.rotation.x=gait;e.legR.rotation.x=-gait;
+        e.armL.rotation.x=-.48+gait*.12;e.armR.rotation.x=-.56-gait*.1;
+        e.torso.rotation.x=sees?-.045:0;e.torso.rotation.z=Math.sin(e.phase*.5)*.018;
+        e.head.rotation.x=sees?-.06:Math.sin(e.phase*.4)*.025;
+        e.group.position.y=Math.abs(Math.sin(e.phase*1.25))*(moving?.035:.008);
+        e.flashTimer=Math.max(0,e.flashTimer-dt);e.muzzleFlash.visible=e.flashTimer>0;e.muzzleLight.intensity=e.flashTimer>0?1.8:0;
+        if(sees)e.aimTimer=Math.min(.9,e.aimTimer+dt);else e.aimTimer=Math.max(0,e.aimTimer-dt*.8);
         e.fire-=dt;
-        if(dist<24&&e.fire<=0){e.fire=1.05+Math.random()*.6;const start=p.clone().add(new THREE.Vector3(0,1.35,0));const end=camera.position.clone();addTracer(start,end,0xe65e4f);if(Math.random()>(dist>16?.73:.52))damagePlayer(dist>16?5:8);}
+        if(sees&&e.aimTimer>.48&&e.fire<=0){
+          e.fire=(e.role==='flanker'?1.15:1.45)+Math.random()*.55;e.flashTimer=.075;
+          const start=p.clone().add(new THREE.Vector3(.22,1.04,-.72)),end=camera.position.clone();
+          addTracer(start,end,0xe68a63);
+          const hitChance=dist>17?.27:dist>10?.39:.52;
+          if(Math.random()<hitChance)damagePlayer(dist>17?4:dist>10?6:8);
+          if(Math.random()<.14)e.strafeDir*=-1;
+        }
       }
     }
     function update(dt){
