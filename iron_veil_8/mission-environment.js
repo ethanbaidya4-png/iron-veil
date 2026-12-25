@@ -25,7 +25,7 @@ export function createMissionEnvironment({ THREE, scene, player, onThunder = nul
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
-    if (collision) colliders.push({ x, z, hx: sx / 2, hz: sz / 2 });
+    if (collision) colliders.push({ x, z, hx: sx / 2, hz: sz / 2, h: sy });
     return mesh;
   }
 
@@ -336,6 +336,22 @@ export function createMissionEnvironment({ THREE, scene, player, onThunder = nul
     });
   }
 
+  function firstBlockDistance(origin, direction, maxDistance = 55) {
+    let nearest = maxDistance;
+    for (const block of colliders) {
+      for (let distance = 0.25; distance < nearest; distance += 0.28) {
+        const x = origin.x + direction.x * distance;
+        const y = origin.y + direction.y * distance;
+        const z = origin.z + direction.z * distance;
+        if (y >= 0 && y <= (block.h || 3.0) && Math.abs(x - block.x) <= block.hx && Math.abs(z - block.z) <= block.hz) {
+          nearest = distance;
+          break;
+        }
+      }
+    }
+    return nearest;
+  }
+
   function markRookLost() {
     const rook = squadActors.find(actor => actor.name === 'ROOK');
     if (rook) {
@@ -484,6 +500,7 @@ export function createMissionEnvironment({ THREE, scene, player, onThunder = nul
     startArrival,
     resetSquad,
     markRookLost,
+    firstBlockDistance,
     update,
     get active() { return active; }
   };
