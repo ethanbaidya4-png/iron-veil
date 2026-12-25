@@ -8,11 +8,90 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   const material = (color, roughness = 0.82, metalness = 0.08, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-  const rock = material(0x303a3d, 0.96, 0.02);
-  const darkRock = material(0x202a30, 0.98, 0.01);
-  const wetConcrete = material(0x394346, 0.38, 0.32);
-  const steel = material(0x68787a, 0.42, 0.62);
-  const darkSteel = material(0x202b30, 0.54, 0.48);
+
+  // Small generated tileable maps add surface variation without remote texture requests.
+  function makeSurfaceTexture(kind, size = 256) {
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const palettes = {
+      ground: { base: '#37413e', light: 'rgba(160,169,151,', dark: 'rgba(5,12,13,' },
+      concrete: { base: '#596264', light: 'rgba(190,194,181,', dark: 'rgba(12,20,21,' },
+      rock: { base: '#343d40', light: 'rgba(139,151,148,', dark: 'rgba(3,8,11,' },
+      metal: { base: '#465150', light: 'rgba(204,214,206,', dark: 'rgba(4,10,12,' }
+    };
+    const palette = palettes[kind] || palettes.ground;
+    let seed = ({ ground: 173, concrete: 293, rock: 419, metal: 557 }[kind] || 71);
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    ctx.fillStyle = palette.base;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < (kind === 'metal' ? 720 : 1450); i++) {
+      const x = random() * size, y = random() * size;
+      const alpha = 0.025 + random() * 0.095;
+      ctx.fillStyle = (random() > 0.48 ? palette.light : palette.dark) + alpha + ')';
+      if (kind === 'metal') {
+        ctx.fillRect(x, y, 3 + random() * 18, 0.5 + random() * 1.2);
+      } else {
+        const radius = kind === 'ground' ? 0.5 + random() * 2.5 : 1 + random() * 4;
+        ctx.beginPath();
+        ctx.ellipse(x, y, radius * (0.7 + random()), radius * 0.55, random() * 3.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (kind === 'concrete') {
+      ctx.strokeStyle = 'rgba(9,17,18,.19)';
+      ctx.lineWidth = 1;
+      for (let x = 42; x < size; x += 86) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
+      }
+      for (let y = 60; y < size; y += 96) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(4,10,11,.2)';
+      for (let i = 0; i < 7; i++) {
+        const x = random() * size;
+        ctx.beginPath(); ctx.moveTo(x, random() * 30); ctx.lineTo(x + (random() - .5) * 8, 65 + random() * 120); ctx.stroke();
+      }
+    } else if (kind === 'ground') {
+      ctx.strokeStyle = 'rgba(10,17,16,.2)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const y = random() * size;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y + (random() - .5) * 18); ctx.stroke();
+      }
+    } else if (kind === 'metal') {
+      ctx.strokeStyle = 'rgba(226,232,220,.12)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 16; i++) {
+        const x = 16 + random() * (size - 32), y = 16 + random() * (size - 32);
+        ctx.beginPath(); ctx.arc(x, y, 1.2, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+    return texture;
+  }
+
+  const groundTexture = makeSurfaceTexture('ground');
+  groundTexture.repeat.set(18, 18);
+  const concreteTexture = makeSurfaceTexture('concrete');
+  concreteTexture.repeat.set(2.2, 1.6);
+  const rockTexture = makeSurfaceTexture('rock');
+  rockTexture.repeat.set(1.6, 1.6);
+  const metalTexture = makeSurfaceTexture('metal');
+  metalTexture.repeat.set(2, 1.5);
+
+  const rock = material(0xffffff, 0.96, 0.02, { map: rockTexture });
+  const darkRock = material(0xb9c3c3, 0.98, 0.01, { map: rockTexture });
+  const wetConcrete = material(0xffffff, 0.48, 0.24, { map: concreteTexture });
+  const steel = material(0xffffff, 0.42, 0.62, { map: metalTexture });
+  const darkSteel = material(0xb9c2c0, 0.54, 0.48, { map: metalTexture });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x385d68, emissive: 0x172c34, roughness: 0.22, metalness: 0.58
   });
@@ -50,7 +129,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     terrainPositions.setZ(i, Math.sin(x * 0.24) * Math.cos(y * 0.18) * 0.12 * edge);
   }
   terrainGeometry.computeVertexNormals();
-  const terrain = new THREE.Mesh(terrainGeometry, material(0x343e40, 0.48, 0.22));
+  const terrain = new THREE.Mesh(terrainGeometry, material(0xffffff, 0.82, 0.08, { map: groundTexture }));
   terrain.rotation.x = -Math.PI / 2;
   terrain.position.y = -0.02;
   terrain.receiveShadow = true;
@@ -192,50 +271,108 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     color: 0x94b0b4, size: 0.32, transparent: true, opacity: 0.17, depthWrite: false
   })));
 
-  // A compact original utility helicopter, animated as it approaches the landing zone.
+  // Rounded utility helicopter with a glazed cockpit, engine cowling, tapered tail and working rotors.
   const helicopter = new THREE.Group();
+  helicopter.name = 'IRON_VEIL_INSERTION_HELICOPTER';
   root.add(helicopter);
-  const heliBody = material(0x263438, 0.54, 0.48);
-  const heliTrim = material(0x879493, 0.42, 0.62);
-  const heliGlass = new THREE.MeshStandardMaterial({ color: 0x355c66, emissive: 0x14262c, roughness: 0.2, metalness: 0.55 });
-  addBox(helicopter, 0, 0, 0, 2.65, 1.22, 3.15, heliBody);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.86, 16, 12), heliBody);
-  nose.position.set(0, -0.08, -1.38);
-  nose.scale.set(1.05, 0.78, 0.85);
+  const heliBody = material(0x8d9a96, 0.68, 0.32, { map: metalTexture });
+  const heliTrim = material(0xb8c1ba, 0.48, 0.56, { map: metalTexture });
+  const heliDark = material(0x202b2d, 0.72, 0.3);
+  const heliGlass = new THREE.MeshStandardMaterial({
+    color: 0x6b929a, emissive: 0x15282c, roughness: 0.16, metalness: 0.46,
+    transparent: true, opacity: 0.86
+  });
+  const fuselage = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), heliBody);
+  fuselage.scale.set(1.18, 0.76, 1.78);
+  fuselage.position.set(0, -0.06, 0.18);
+  helicopter.add(fuselage);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), heliDark);
+  belly.scale.set(0.91, 0.2, 1.18);
+  belly.position.set(0, -0.55, 0.26);
+  helicopter.add(belly);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.82, 22, 16), heliBody);
+  nose.position.set(0, -0.02, -1.35);
+  nose.scale.set(1.03, 0.76, 0.94);
   helicopter.add(nose);
-  addBox(helicopter, 0, 0.17, -2.02, 1.55, 0.7, 0.08, heliGlass);
-  addBox(helicopter, -0.73, 0.18, -1.36, 0.06, 0.58, 1.0, heliGlass);
-  addBox(helicopter, 0.73, 0.18, -1.36, 0.06, 0.58, 1.0, heliGlass);
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 3.5, 8), heliBody);
+  const canopy = new THREE.Mesh(
+    new THREE.SphereGeometry(0.82, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    heliGlass
+  );
+  canopy.position.set(0, 0.17, -1.2);
+  canopy.scale.set(1.15, 0.88, 0.88);
+  helicopter.add(canopy);
+
+  // Side cabin glazing and sliding-door rails make the aircraft read as a transport helicopter.
+  for (const side of [-1, 1]) {
+    for (const z of [-0.25, 0.62]) {
+      const windowPane = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), heliGlass);
+      windowPane.scale.set(0.055, 0.27, 0.38);
+      windowPane.position.set(side * 1.07, 0.12, z);
+      helicopter.add(windowPane);
+    }
+    addBox(helicopter, side * 1.14, -0.3, 0.24, 0.045, 0.035, 1.42, heliTrim);
+    addBox(helicopter, side * 1.13, 0.34, 0.2, 0.04, 0.045, 1.52, heliTrim);
+    addBox(helicopter, side * 1.14, 0.02, -0.58, 0.045, 0.48, 0.045, heliDark);
+    addBox(helicopter, side * 1.14, 0.02, 0.98, 0.045, 0.48, 0.045, heliDark);
+  }
+
+  const engineHousing = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 12), heliBody);
+  engineHousing.scale.set(0.9, 0.45, 0.84);
+  engineHousing.position.set(0, 0.61, 0.4);
+  helicopter.add(engineHousing);
+  for (const side of [-1, 1]) {
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.13, 0.46, 10), heliDark);
+    exhaust.rotation.x = Math.PI / 2;
+    exhaust.position.set(side * 0.48, 0.76, 0.95);
+    helicopter.add(exhaust);
+  }
+
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.23, 4.0, 12), heliBody);
   tail.rotation.x = Math.PI / 2;
-  tail.position.set(0, 0.25, 2.85);
+  tail.position.set(0, 0.23, 3.02);
   helicopter.add(tail);
-  addBox(helicopter, 0, 0.25, 4.5, 1.25, 0.12, 0.72, heliBody);
+  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 0.78), heliBody);
+  tailFin.position.set(0, 0.65, 4.5);
+  tailFin.rotation.x = -0.12;
+  helicopter.add(tailFin);
+  const tailPlane = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.1, 0.54), heliTrim);
+  tailPlane.position.set(0, 0.32, 4.12);
+  helicopter.add(tailPlane);
+
   const tailRotor = new THREE.Group();
-  tailRotor.position.set(0, 0.35, 4.52);
+  tailRotor.position.set(0.15, 0.37, 4.62);
   helicopter.add(tailRotor);
   for (let i = 0; i < 2; i++) {
-    const blade = addBox(tailRotor, 0, 0, 0, 0.09, 1.05, 0.12, heliTrim);
+    const blade = addBox(tailRotor, 0, 0, 0, 0.085, 1.12, 0.1, heliTrim);
     blade.rotation.z = i * Math.PI / 2;
   }
-  const skidMat = heliTrim;
+
+  // Landing skids and cross braces.
   for (const x of [-0.95, 0.95]) {
-    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.5, 8), skidMat);
+    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.65, 10), heliDark);
     skid.rotation.x = Math.PI / 2;
-    skid.position.set(x, -0.9, 0.15);
+    skid.position.set(x, -0.91, 0.22);
     helicopter.add(skid);
-    for (const z of [-0.95, 1.12]) {
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.9, 7), skidMat);
+    for (const z of [-0.85, 1.18]) {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.92, 8), heliTrim);
       strut.position.set(x, -0.48, z);
       helicopter.add(strut);
     }
   }
-  const rotorMast = addCylinder(helicopter, 0, 0.95, 0.15, 0.12, 0.58, heliTrim, 8);
+  addCylinder(helicopter, 0, 0.97, 0.2, 0.12, 0.62, heliTrim, 10);
   const mainRotor = new THREE.Group();
-  mainRotor.position.set(0, 1.28, 0.15);
+  mainRotor.position.set(0, 1.3, 0.2);
   helicopter.add(mainRotor);
+  const rotorBlur = new THREE.Mesh(
+    new THREE.CircleGeometry(2.9, 40),
+    new THREE.MeshBasicMaterial({ color: 0x344143, transparent: true, opacity: 0.055, depthWrite: false, side: THREE.DoubleSide })
+  );
+  rotorBlur.rotation.x = -Math.PI / 2;
+  rotorBlur.position.y = 0.025;
+  mainRotor.add(rotorBlur);
   for (let i = 0; i < 4; i++) {
-    const blade = addBox(mainRotor, 0, 0, 0, 0.19, 0.07, 5.7, heliTrim);
+    const blade = addBox(mainRotor, 0, 0, 0, 0.17, 0.055, 5.8, heliTrim);
     blade.rotation.y = i * Math.PI / 2;
   }
   const navRed = new THREE.PointLight(0xff5147, 1.1, 8);
@@ -244,9 +381,9 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   const navGreen = new THREE.PointLight(0x60dfb3, 1.1, 8);
   navGreen.position.set(1.3, 0.2, 0.3);
   helicopter.add(navGreen);
-  const searchLight = new THREE.SpotLight(0xe2eadc, 2.1, 26, Math.PI / 6, 0.4, 1.3);
-  searchLight.position.set(0, -0.25, -1.3);
-  searchLight.target.position.set(0, -7, -6);
+  const searchLight = new THREE.SpotLight(0xe2eadc, 2.4, 30, Math.PI / 6, 0.42, 1.25);
+  searchLight.position.set(0, -0.28, -1.5);
+  searchLight.target.position.set(0, -7, -7);
   helicopter.add(searchLight, searchLight.target);
   helicopter.visible = false;
 
@@ -269,13 +406,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     ROOK: {
       localUrl: new URL('./assets/characters/infantry-soldier.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
-      targetHeight: 1.81,
+      targetHeight: 1.68,
       yawOffset: Math.PI
     },
     ELENA: {
       localUrl: new URL('./assets/characters/combat-medic.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb',
-      targetHeight: 1.67,
+      targetHeight: 1.62,
       yawOffset: Math.PI
     }
   };
@@ -317,25 +454,46 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   function createSquadRifle() {
     const group = new THREE.Group();
-    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.095, 0.36), material(0x20292b, 0.62, 0.42));
-    receiver.position.z = -0.12;
+    const rifleMetal = material(0x343d3e, 0.56, 0.56, { map: metalTexture });
+    const riflePolymer = material(0x171f20, 0.78, 0.18);
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 0.43), rifleMetal);
+    receiver.position.z = -0.1;
     group.add(receiver);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.34, 8), material(0x586463, 0.42, 0.66));
+    const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.09, 0.34), riflePolymer);
+    handguard.position.set(0, 0.012, -0.39);
+    group.add(handguard);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.43, 10), rifleMetal);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.015, -0.43);
+    barrel.position.set(0, 0.018, -0.75);
     group.add(barrel);
-    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), material(0x20292b, 0.62, 0.42));
-    stock.position.z = 0.12;
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.12, 10), rifleMetal);
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(0, 0.018, -0.98);
+    group.add(muzzle);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.105, 0.27), riflePolymer);
+    stock.position.set(0, 0.005, 0.27);
     group.add(stock);
-    const magazine = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.075), material(0x20292b, 0.62, 0.42));
-    magazine.position.set(0, -0.105, -0.13);
+    const magazine = new THREE.Mesh(new THREE.BoxGeometry(0.067, 0.19, 0.09), riflePolymer);
+    magazine.position.set(0, -0.13, -0.12);
+    magazine.rotation.x = -0.12;
     group.add(magazine);
-    const flash = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 7), new THREE.MeshBasicMaterial({ color: 0xffd18a }));
+    const pistolGrip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.085), riflePolymer);
+    pistolGrip.position.set(0, -0.13, 0.015);
+    pistolGrip.rotation.x = -0.16;
+    group.add(pistolGrip);
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.025, 0.58), rifleMetal);
+    topRail.position.set(0, 0.073, -0.32);
+    group.add(topRail);
+    const optic = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.17, 12), riflePolymer);
+    optic.rotation.x = Math.PI / 2;
+    optic.position.set(0, 0.14, -0.31);
+    group.add(optic);
+    const flash = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0xffd18a }));
     flash.rotation.x = -Math.PI / 2;
-    flash.position.set(0, 0.015, -0.62);
+    flash.position.set(0, 0.018, -1.08);
     flash.visible = false;
     group.add(flash);
-    group.scale.setScalar(0.78);
+    group.scale.setScalar(1.02);
     group.traverse(node => { if (node.isMesh) node.castShadow = true; });
     return { group, flash };
   }
@@ -432,6 +590,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       });
       actor.group.add(model);
       actor.assetRoot = model;
+      actor.modelHeight = spec.targetHeight;
       actor.mixer = new THREE.AnimationMixer(model);
       actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
       actor.activeAction = null;
@@ -440,17 +599,12 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const rifle = createSquadRifle();
       actor.weaponProp = rifle.group;
       actor.weaponFlash = rifle.flash;
-      const hand = actor.bones.handR?.bone;
-      if (hand) {
-        hand.add(actor.weaponProp);
-        actor.weaponProp.position.set(0.025, -0.025, -0.13);
-        actor.weaponProp.rotation.set(Math.PI / 2, 0, Math.PI);
-        actor.weaponAttached = true;
-      } else {
-        actor.group.add(actor.weaponProp);
-        actor.weaponProp.position.set(0.32, 1.05, -0.25);
-        actor.weaponAttached = false;
-      }
+      const hand = actor.bones.handR?.bone || null;
+      actor.weaponHandBone = hand;
+      actor.group.add(actor.weaponProp);
+      actor.weaponProp.position.set(0.32, 1.1, -0.28);
+      actor.weaponProp.rotation.set(0, Math.PI, 0);
+      actor.weaponAttached = !!hand;
       actor.fallback.visible = false;
       actor.assetStatus = 'ready';
       actor.assetSource = source;
@@ -502,7 +656,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.28), accentMat);
     shoulder.position.set(-0.44, 1.44, 0); fallback.add(shoulder);
     const badge = nameTexture(name + ' · ' + role, '#d8ece7');
-    badge.position.set(0, 2.35, 0); badge.scale.set(1.8, 0.45, 1); group.add(badge);
+    badge.position.set(0, 2.12, 0); badge.scale.set(1.52, 0.38, 1); group.add(badge);
     group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     root.add(group);
     const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 7), new THREE.MeshBasicMaterial({ color: 0xffd18a, transparent: true, opacity: 0.9 }));
@@ -515,7 +669,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       phase: Math.random() * 6.28, lost: false,
       mixer: null, activeAction: null, animationClips: [], animationState: '',
       assetRoot: null, assetStatus: 'fallback', assetSource: 'procedural',
-      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponAttached: false,
+      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponHandBone: null, weaponAttached: false, modelHeight: 0,
       poseWeights: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
       poseTargets: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
       fireTimer: 0.55 + Math.random() * 0.65, reloadTimer: 0, ammo: 24, muzzleTimer: 0,
@@ -730,6 +884,19 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     for (const key of ['lowerLegL', 'lowerLegR']) if (actor.bones[key]) actor.bones[key].bone.rotation.x -= crouch * 0.72;
   }
 
+  function updateRifleGrip(actor) {
+    if (!actor.weaponProp || !actor.weaponHandBone || !actor.assetRoot) return;
+    actor.group.updateMatrixWorld(true);
+    actor.assetRoot.updateMatrixWorld(true);
+    const handPosition = actor.weaponHandBone.getWorldPosition(new THREE.Vector3());
+    actor.group.worldToLocal(handPosition);
+    actor.weaponProp.position.copy(handPosition);
+    actor.weaponProp.position.x += 0.015;
+    actor.weaponProp.position.y -= 0.035;
+    actor.weaponProp.position.z += 0.04;
+    actor.weaponProp.rotation.set(-0.035, Math.PI, 0.025);
+  }
+
   function updateSquad(dt) {
     if (!active || !player.active) return;
     const fx = -Math.sin(player.yaw);
@@ -805,6 +972,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         actor.healTimer = 8;
       }
       if (actor.mixer) applyRigPose(actor, dt);
+      updateRifleGrip(actor);
       if (actor.fallback.visible) {
         actor.phase += dt * (moving ? (state === 'run' ? 11 : 8.5) : 2.1);
         const gait = moving ? Math.sin(actor.phase) * (state === 'run' ? 0.58 : 0.43) : Math.sin(actor.phase) * 0.025;
@@ -840,17 +1008,17 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const t = arrivalTime / arrivalDuration;
       const eased = t * t * (3 - 2 * t);
       helicopter.position.set(
-        10 + (-17 * eased),
+        10 + (-11.5 * eased),
         12.5 + (-11.3 * eased) + Math.sin(t * Math.PI) * 0.5,
-        -1 + (18 * eased)
+        -1 + (27.5 * eased)
       );
-      helicopter.rotation.y = Math.PI + Math.sin(t * Math.PI) * 0.08;
+      helicopter.rotation.y = Math.PI * (1 - eased) + Math.sin(t * Math.PI) * 0.045;
       helicopter.rotation.z = Math.sin(t * Math.PI * 2) * 0.025;
       updateArrivalCamera(t);
       if (arrivalTime >= arrivalDuration) {
         arrivalTime = -1;
-        helicopter.position.set(-7, 1.2, 17);
-        helicopter.rotation.set(0, Math.PI, 0);
+        helicopter.position.set(-1.5, 1.2, 26.5);
+        helicopter.rotation.set(0, 0, 0);
         if (camera) {
           camera.position.set(player.x, 1.68, player.z);
           camera.rotation.order = 'YXZ';
@@ -903,10 +1071,14 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     get active() { return active; },
     get arrivalActive() { return arrivalTime >= 0; },
     get arrivalProgress() { return arrivalTime < 0 ? 1 : THREE.MathUtils.clamp(arrivalTime / arrivalDuration, 0, 1); },
+    get helicopterVisible() { return helicopter.visible; },
+    get helicopterPosition() { return helicopter.position.toArray().map(value => Number(value.toFixed(2))); },
     debugSnapshot() {
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
+        modelHeight: actor.modelHeight || null, weaponVisible: !!actor.weaponProp?.visible,
+        weaponPosition: actor.weaponProp ? actor.weaponProp.position.toArray().map(value => Number(value.toFixed(2))) : null,
         ammo: actor.ammo, targeting: !!actor.combatTarget,
         aiming: actor.poseWeights.aim > 0.5, crouching: actor.poseWeights.crouch > 0.5,
         reloading: actor.reloadTimer > 0, firing: actor.muzzleTimer > 0,
