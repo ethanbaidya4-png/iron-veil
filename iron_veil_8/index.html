@@ -121,6 +121,20 @@
     .mode-chip { color:#7babb0; font-size:7px; letter-spacing:.12em; margin-left:5px; }
     .panel { max-height:94svh; overflow-y:auto; scrollbar-width:thin; }
     .hide { display:none!important; }
+    .campaign-card { margin:15px 0 14px; padding:15px; border:1px solid rgba(112,232,229,.38); background:linear-gradient(120deg,rgba(112,232,229,.09),rgba(255,255,255,.018)); }
+    .campaign-kicker { color:var(--cyan); font-size:8px; font-weight:950; letter-spacing:.22em; }
+    .campaign-card h2 { margin:8px 0 6px; color:#f2f7f7; font-size:19px; letter-spacing:.04em; }
+    .campaign-card p { color:#aabdc2; font-size:11px; line-height:1.55; margin:0 0 12px; }
+    .campaign-card .primary { min-height:44px; }
+    .campaign-objective { border-color:rgba(232,188,104,.38)!important; color:#f2d9a6!important; }
+    .campaign-interact { position:fixed; z-index:9; left:50%; bottom:calc(106px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); min-width:150px; min-height:44px; padding:0 16px; border:1px solid rgba(232,188,104,.8); background:linear-gradient(100deg,rgba(82,58,27,.96),rgba(20,18,14,.96)); color:#ffe6b2; font-size:9px; font-weight:950; letter-spacing:.16em; box-shadow:0 8px 28px rgba(0,0,0,.45); touch-action:manipulation; }
+    .campaign-dialogue { position:fixed; z-index:20; inset:0; display:grid; place-items:end center; padding:18px; background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.78)); }
+    .campaign-dialogue-card { width:min(760px,100%); padding:18px 20px 16px; border:1px solid rgba(112,232,229,.36); border-top:2px solid var(--cyan); background:linear-gradient(130deg,rgba(8,18,25,.97),rgba(4,10,16,.98)); box-shadow:0 18px 70px rgba(0,0,0,.6); }
+    .campaign-dialogue-speaker { color:var(--cyan); font-size:9px; font-weight:950; letter-spacing:.24em; margin-bottom:8px; }
+    .campaign-dialogue-text { min-height:54px; color:#edf5f4; font-size:clamp(14px,2.4vw,18px); line-height:1.55; letter-spacing:.01em; }
+    .campaign-dialogue-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; color:#7f979e; font-size:8px; letter-spacing:.15em; }
+    .campaign-dialogue-foot button { min-height:38px; padding:0 18px; border:1px solid rgba(112,232,229,.56); background:rgba(112,232,229,.12); color:#bdf5ee; font-size:9px; font-weight:950; letter-spacing:.17em; }
+    @media(max-width:700px) { .campaign-interact { bottom:calc(212px + env(safe-area-inset-bottom,0px)); } .campaign-dialogue { padding:10px; } .campaign-dialogue-card { padding:15px; } }
     #damage-flash { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,transparent 36%,rgba(255,30,35,.44) 100%); transition:opacity .16s; }
     #damage-flash.on { opacity:1; }
     #pause { position:fixed; z-index:8; right:15px; top:79px; width:34px; height:30px; border:1px solid rgba(205,230,231,.22); color:#dce9e9; background:rgba(8,15,22,.55); font-weight:900; font-size:10px; pointer-events:auto; }
@@ -187,7 +201,7 @@
   <div class="vignette"></div>
   <div id="damage-flash"></div>
   <div class="topbar">
-    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 5.0</div></div></div>
+    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1</div></div></div>
     <div class="mission"><div class="eyebrow">OPERATION // 07</div><div class="mission-name">DUST DISTRICT <span class="mode-chip">CO-OP READY</span></div></div>
     <div class="top-stats">
       <div class="stat"><b id="kills">00</b><small>ELIM</small></div>
@@ -214,12 +228,26 @@
     <div class="action-stack"><button class="action small-action" id="reload">RELOAD</button><button class="action" id="aim"><small>ADS</small></button><button class="action small-action" id="switch-weapon">SWAP</button><button class="action small-action inspect-action" id="inspect">INSPECT</button></div>
     <div class="action-stack"><button class="action small-action" id="grenade">FRAG · 2</button><button class="action" id="fire">FIRE</button></div>
   </div>
+  <button id="campaign-interact" class="campaign-interact hide" type="button">INTERACT · E</button>
+  <div id="campaign-dialogue" class="campaign-dialogue hide" role="dialog" aria-modal="true" aria-labelledby="campaign-dialogue-speaker">
+    <div class="campaign-dialogue-card">
+      <div id="campaign-dialogue-speaker" class="campaign-dialogue-speaker">ALEX MERCER</div>
+      <div id="campaign-dialogue-text" class="campaign-dialogue-text"></div>
+      <div class="campaign-dialogue-foot"><span id="campaign-dialogue-progress">MISSION 01 // FIRST CONTACT</span><button id="campaign-continue" type="button">CONTINUE</button></div>
+    </div>
+  </div>
   <div class="toast" id="toast">RELOADING</div>
   <div class="overlay" id="start-screen">
     <div class="panel">
-      <div class="panel-kicker">TACTICAL COMBAT SIMULATION / BUILD 5.0</div>
+      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1</div>
       <h1>IRON <span>VEIL</span></h1>
-      <div class="panel-sub">5v5 TACTICAL FPS · ACCOUNT-BACKED RANKED NETWORK</div>
+      <div class="panel-sub">CINEMATIC MILITARY FPS · STORY CAMPAIGN PROTOTYPE</div>
+      <div class="campaign-card">
+        <div class="campaign-kicker">SINGLE-PLAYER CAMPAIGN // CHAPTER 01</div>
+        <h2>OPERATION ASCENSION — THE PRICE OF REVENGE</h2>
+        <p>FIRST CONTACT. A routine visit to a remote communications installation becomes a fight to survive. Stay with your squad, recover the transmission, and get out.</p>
+        <button class="primary" id="campaign-deploy" type="button">BEGIN FIRST CONTACT</button>
+      </div>
       <div class="auth-panel">
         <div class="auth-head"><span>OPERATOR IDENTITY / CLOUD PROFILE</span><span id="auth-state">SIGNED OUT</span></div>
         <div class="auth-fields"><input id="auth-username" maxlength="16" autocomplete="username" placeholder="USERNAME" aria-label="Account username"><input id="auth-password" type="password" maxlength="72" autocomplete="current-password" placeholder="PASSWORD · 8+ CHARS" aria-label="Account password"></div>
@@ -233,7 +261,7 @@
         <div class="rank-foot"><span id="rank-points">0 RANK POINTS</span><span id="rank-next">100 RP TO BRONZE II</span></div>
       </div>
       <div class="rule"></div>
-      <div class="brief">Deploy into a live <strong>5v5</strong> match. Team Deathmatch rewards eliminations; Domination rewards coordinated control of three sectors. Your operator profile and ranked match record are saved by the game server.</div>
+      <div class="brief">Or enter the existing <strong>multiplayer prototype</strong> below. Team Deathmatch and Domination remain available while the story campaign is being built.</div>
       <div class="select-grid">
         <div class="loadout-row"><label for="map-select">COMBAT ZONE</label><select id="map-select" class="loadout-select"><option value="dust">DUST DISTRICT</option><option value="harbor">TIDEBREAK PORT</option><option value="whiteout">WHITEOUT RANGE</option><option value="foundry">FOUNDRY NEXUS</option><option value="citadel">CITADEL COMPLEX</option><option value="metroplex">METROPLEX</option></select></div>
         <div class="loadout-row"><label for="mode-select">GAME MODE</label><select id="mode-select" class="loadout-select"><option value="tdm">TEAM DEATHMATCH</option><option value="domination">DOMINATION</option></select></div>
@@ -260,7 +288,7 @@
         <div class="brief-item"><b>3 ZONES</b><small>DOMINATION OBJECTIVES</small></div>
         <div class="brief-item"><b>6 ARENAS</b><small>ORIGINAL MAPS</small></div>
       </div>
-      <button class="primary" id="deploy">DEPLOY TO DISTRICT</button>
+      <button class="primary" id="deploy">DEPLOY TO SKIRMISH</button>
       <div class="footnote">Mobile: left stick · drag right to look · FIRE · ADS · RELOAD · INSPECT · FRAG<br>Desktop: WASD · mouse · click · R reload · I inspect · Shift sprint · Ctrl/C crouch · V slide · Q swap · G frag<br>Online ranked points and match records are updated by the server after each completed match.</div>
     </div>
   </div>
@@ -276,7 +304,7 @@
         <div class="brief-item"><b id="final-accuracy">0%</b><small>SHOT ACCURACY</small></div>
       </div>
       <button class="primary" id="again">REDEPLOY</button>
-      <div class="footnote">IRON VEIL 7.0 · EXPANDED ARENAS PROTOTYPE<br>Public matchmaking requires deploying this server over HTTPS/WSS with persistent storage.</div>
+      <div class="footnote">IRON VEIL 8.1 · CAMPAIGN VERTICAL-SLICE DEVELOPMENT<br>Online matchmaking remains a separate prototype.</div>
     </div>
   </div>
   <div class="overlay hide" id="pause-screen">
