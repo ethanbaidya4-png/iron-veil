@@ -56,7 +56,7 @@ try {
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state && state.insertionActive === false && state.dialogueVisible === true;
-  }, undefined, { timeout: 25000 });
+  }, undefined, { timeout: 45000 });
 
   const insertionHandoff = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');

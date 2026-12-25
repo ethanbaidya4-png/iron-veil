@@ -585,6 +585,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   let lightningPulse = 0;
   let thunderDelay = -1;
   let arrivalTime = -1;
+  let arrivalStartedAt = 0;
   let arrivalDuration = 7.4;
   let arrivalCallback = null;
   const arrivalCameraLook = new THREE.Vector3();
@@ -641,6 +642,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   function startArrival(onComplete = null) {
     arrivalTime = 0;
+    arrivalStartedAt = performance.now();
     arrivalCallback = typeof onComplete === 'function' ? onComplete : null;
     helicopter.visible = true;
     helicopter.position.set(10, 12.5, -1);
@@ -834,7 +836,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     rainGeometry.attributes.position.needsUpdate = true;
 
     if (arrivalTime >= 0) {
-      arrivalTime = Math.min(arrivalDuration, arrivalTime + dt);
+      arrivalTime = Math.min(arrivalDuration, Math.max(0, (performance.now() - arrivalStartedAt) / 1000));
       const t = arrivalTime / arrivalDuration;
       const eased = t * t * (3 - 2 * t);
       helicopter.position.set(
