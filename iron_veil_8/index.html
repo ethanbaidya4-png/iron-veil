@@ -343,22 +343,23 @@
     const sun = new THREE.DirectionalLight(0xffdfb0, 3.0); sun.position.set(-18, 30, 12); sun.castShadow = true;
     sun.shadow.mapSize.set(window.innerWidth < 800 ? 768 : 1536,window.innerWidth < 800 ? 768 : 1536); sun.shadow.camera.left=-34; sun.shadow.camera.right=34; sun.shadow.camera.top=34; sun.shadow.camera.bottom=-34; sun.shadow.bias=-0.0002; scene.add(sun);
     const fill = new THREE.DirectionalLight(0x7bc5d2, .65); fill.position.set(22,12,-20); scene.add(fill);
-    for(const [x,z] of [[-25,-25],[25,-25],[-25,25],[25,25]]){const lamp=new THREE.PointLight(0x9bd8dc,.55,13,2);lamp.position.set(x,4.8,z);scene.add(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0x9bd8dc}));bulb.position.copy(lamp.position);scene.add(bulb);}
+    for(const [x,z] of [[-25,-25],[25,-25],[-25,25],[25,25]]){const lamp=new THREE.PointLight(0x9bd8dc,.55,13,2);lamp.position.set(x,4.8,z);scene.add(lamp);legacyArenaItems.push(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0x9bd8dc}));bulb.position.copy(lamp.position);scene.add(bulb);legacyArenaItems.push(bulb);}
 
     const solids = [];
     const solidMeshes = [];
+    const legacyArenaItems=[];
     const mat = (color, roughness=.88, metalness=.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const materials = {
       concrete: mat(0x73756c), wall: mat(0x77776a), dark: mat(0x242d31,.78,.18), blue: mat(0x284b59,.72,.28), blue2: mat(0x41616a,.7,.24), rust: mat(0x8c4b34,.82,.18), sand: mat(0xb5a27d), crate: mat(0x66553e), black: mat(0x151c20,.42,.35), yellow: mat(0xd4a642,.72,.2), glass: new THREE.MeshStandardMaterial({color:0x42656a,roughness:.25,metalness:.4}), red: mat(0x913e32,.65,.2)
     };
     function addBox(x,y,z,sx,sy,sz,material,collide=true,shadow=true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz), material);
-      mesh.position.set(x,y,z); mesh.castShadow=shadow; mesh.receiveShadow=true; scene.add(mesh);
+      mesh.position.set(x,y,z); mesh.castShadow=shadow; mesh.receiveShadow=true; scene.add(mesh);legacyArenaItems.push(mesh);
       if (collide) { solids.push({x,z,hx:sx/2,hz:sz/2}); solidMeshes.push(mesh); }
       return mesh;
     }
     function addCylinder(x,y,z,r,h,material,collide=true) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material); mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material); mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);legacyArenaItems.push(mesh);
       if(collide) { solids.push({x,z,hx:r,hz:r}); solidMeshes.push(mesh); } return mesh;
     }
 
@@ -366,9 +367,9 @@
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(64,64), materials.concrete); ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; scene.add(ground);
     const gridMat = new THREE.LineBasicMaterial({color:0x9b9a84,transparent:true,opacity:.14});
     const gridPts=[]; for(let i=-30;i<=30;i+=3){gridPts.push(new THREE.Vector3(i,.005,-30),new THREE.Vector3(i,.005,30),new THREE.Vector3(-30,.005,i),new THREE.Vector3(30,.005,i));}
-    const grid = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPts),gridMat); scene.add(grid);
+    const grid = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPts),gridMat); scene.add(grid);legacyArenaItems.push(grid);
     const stripeMat = new THREE.MeshBasicMaterial({color:0xc5a65e,transparent:true,opacity:.52});
-    for(let z=-22;z<24;z+=5){const s=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,2.1),stripeMat);s.position.set(0,.015,z);scene.add(s);}
+    for(let z=-22;z<24;z+=5){const s=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,2.1),stripeMat);s.position.set(0,.015,z);scene.add(s);legacyArenaItems.push(s);}
 
     // Perimeter and industrial cover.
     addBox(0,2.8,-30,62,5.6,1.2,materials.wall); addBox(0,2.8,30,62,5.6,1.2,materials.wall);
@@ -403,11 +404,11 @@
     const legacySilhouettes=[];
     for(let i=0;i<14;i++){
       const x=-27+(i%7)*9, z=-27+Math.floor(i/7)*54;
-      const b=new THREE.Mesh(new THREE.BoxGeometry(3+Math.random()*2,2+Math.random()*3,2),materials.dark);b.position.set(x,5.8,z);legacySilhouettes.push(b);scene.add(b);
+      const b=new THREE.Mesh(new THREE.BoxGeometry(3+Math.random()*2,2+Math.random()*3,2),materials.dark);b.position.set(x,5.8,z);legacySilhouettes.push(b);scene.add(b);legacyArenaItems.push(b);
     }
 
     // Low-cost dust motes catch the key light and add depth without heavy post-processing.
-    const dustGeo=new THREE.BufferGeometry(),dustCount=220,dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*58;dustPos[i*3+1]=.4+Math.random()*5;dustPos[i*3+2]=(Math.random()-.5)*58;}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xe5d7b6,size:.045,transparent:true,opacity:.28,depthWrite:false}));scene.add(dust);
+    const dustGeo=new THREE.BufferGeometry(),dustCount=220,dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*58;dustPos[i*3+1]=.4+Math.random()*5;dustPos[i*3+2]=(Math.random()-.5)*58;}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xe5d7b6,size:.045,transparent:true,opacity:.28,depthWrite:false}));scene.add(dust);legacyArenaItems.push(dust);
 
     // The three combat zones share the core arena footprint but get unique cover,
     // lighting palettes and landmark silhouettes in this vertical-slice build.
@@ -634,7 +635,7 @@
     const missionEnvironment=createMissionEnvironment({THREE,scene,player,onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);}});
     const baseLighting={hemi:hemi.intensity,sun:sun.intensity,fill:fill.intensity};
     function setLegacyArenaVisible(visible){
-      solidMeshes.forEach(mesh=>{mesh.visible=visible;});
+      legacyArenaItems.forEach(item=>{item.visible=visible;});
       legacyContainerGroups.forEach(group=>{group.visible=visible;});
       legacySilhouettes.forEach(mesh=>{mesh.visible=visible;});
       grid.visible=visible;dust.visible=visible;
