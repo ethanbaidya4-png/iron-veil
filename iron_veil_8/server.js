@@ -1,6 +1,6 @@
 'use strict';
 
-// IRON VEIL 5.0 — authenticated, persistent-account 5v5 match server.
+// IRON VEIL 8.1.3 — authenticated, persistent-account 5v5 prototype match server.
 // Public-host prototype: use HTTPS/WSS, a persistent DATA_DIR volume and operational security.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -548,6 +548,6 @@ setInterval(() => {
 }, 100);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`IRON VEIL 5.0 server listening on http://0.0.0.0:${PORT}`);
+  console.log(`IRON VEIL 8.1.3 server listening on http://0.0.0.0:${PORT}`);
   console.log(`Authenticated accounts: ${Object.keys(db.accounts).length}; authoritative 5v5 casual + ranked queues enabled.`);
 });
