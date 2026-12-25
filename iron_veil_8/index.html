@@ -969,8 +969,9 @@
       continueDialogue:campaignContinue,
       getState:()=>({
         active:player.active,paused:player.paused,campaignActive:campaign.active,campaignStage:campaign.stage,
-        insertionActive:missionEnvironment.arrivalActive,
+        insertionActive:missionEnvironment.arrivalActive,insertionProgress:missionEnvironment.arrivalProgress,
         dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
+        dialogueLine:campaign.lineIndex,dialogueLineCount:campaign.lines.length,
         squad:missionEnvironment.debugSnapshot()
       })
     };

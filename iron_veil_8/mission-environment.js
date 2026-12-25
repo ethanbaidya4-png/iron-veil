@@ -900,6 +900,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     update,
     get active() { return active; },
     get arrivalActive() { return arrivalTime >= 0; },
+    get arrivalProgress() { return arrivalTime < 0 ? 1 : THREE.MathUtils.clamp(arrivalTime / arrivalDuration, 0, 1); },
     debugSnapshot() {
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,

@@ -22,6 +22,9 @@ let serverOutput = '';
 server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
 server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 let browser;
+let page;
+const pageErrors = [];
+const failedRequests = [];
 try {
   let ready = false;
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -39,12 +42,12 @@ try {
     headless: true,
     args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
   });
-  const page = await browser.newPage({ viewport: { width: 1365, height: 768 }, deviceScaleFactor: 1 });
-  const pageErrors = [];
+  page = await browser.newPage({ viewport: { width: 1365, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error') pageErrors.push(message.text());
   });
+  page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' }));
 
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
@@ -86,6 +89,11 @@ try {
   }, null, 2));
 } catch (error) {
   console.error(error);
+  const diagnosticState = page ? await page.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState() || null).catch(() => null) : null;
+  if (page) await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-failure.png'), fullPage: false }).catch(() => {});
+  console.error('Browser diagnostic state:', JSON.stringify(diagnosticState));
+  console.error('Browser errors:', JSON.stringify(pageErrors));
+  console.error('Failed requests:', JSON.stringify(failedRequests));
   console.error('Browser smoke test server output:', serverOutput);
   process.exitCode = 1;
 } finally {
