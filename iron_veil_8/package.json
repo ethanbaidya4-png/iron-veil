@@ -1,8 +1,8 @@
 {
   "name": "iron-veil-8",
-  "version": "8.1.3",
+  "version": "8.1.4",
   "private": true,
-  "description": "IRON VEIL 8.1.3 character completion, local rigged assets, combat posing and browser smoke-test pipeline",
+  "description": "IRON VEIL 8.1.4 mouse combat controls, scaled squad operators, improved helicopter and textured mission environment",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
