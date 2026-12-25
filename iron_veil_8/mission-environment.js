@@ -881,10 +881,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       // dangling at the operator's side while the squad is moving.
       entry.bone.quaternion.slerp(pose, Math.max(0.96, weights.aim));
     };
-    weaponArm('upperArmR', -0.52, 0.02, -0.82);
-    weaponArm('upperArmL', -0.48, -0.02, 0.82);
-    weaponArm('lowerArmR', -0.92, 0, -0.08);
-    weaponArm('lowerArmL', -0.88, 0, 0.08);
+    weaponArm('upperArmR', -0.64, 0.02, -0.18);
+    weaponArm('upperArmL', -0.52, -0.02, 0.19);
+    weaponArm('lowerArmR', -0.42, 0, -0.03);
+    weaponArm('lowerArmL', -0.34, 0, 0.05);
     weaponArm('handR', -0.12, 0, 0.03);
     weaponArm('handL', -0.1, 0, -0.03);
     rotate('chest', 0.08 + weights.hit * 0.32, 0, weights.hit * 0.25);
