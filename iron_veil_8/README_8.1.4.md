@@ -24,7 +24,7 @@ Mobile touch controls remain available through the on-screen movement, aim, fire
 
 - Connect desktop mouse buttons to combat input: hold LMB to shoot; hold RMB to aim; releasing either button clears that input.
 - Add a stronger 4x optic presentation and animated ADS camera/weapon transition.
-- Reduce the companion target heights to human-scale values and make their rifle props more visible at the support-hand/weapon-ready position.
+- Reduce Rook and Elena to 1.62 m and 1.56 m, add more follow distance, and make their rifle props visible in a lower-ready pose.
 - Keep the transport helicopter at the landing zone after the cinematic insertion so it can be seen when the player turns around.
 - Rebuild the helicopter silhouette with a rounded fuselage, cockpit glazing, cabin windows, engine housing, tail boom, tail fin, skids and animated rotors.
 - Add small locally generated tileable surface maps for ground, concrete, rock and metal. These are generated at runtime on a small canvas and do not require remote texture downloads.
