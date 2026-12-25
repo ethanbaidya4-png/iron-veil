@@ -132,6 +132,7 @@ try {
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle at the right-hand position.');
   assert.ok(postInsertionState.squad.every(actor => actor.modelHeight && actor.modelHeight <= 1.62), 'Squad models must use the reduced in-game heights.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
+  assert.ok(postInsertionState.squad.every(actor => Math.abs(actor.weaponPosition[0]) < 0.2), 'Squad rifles must sit near the operator centreline.');
 
   const aimControlState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.testAimHold());
   assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
