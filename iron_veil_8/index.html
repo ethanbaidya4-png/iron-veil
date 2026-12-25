@@ -129,11 +129,11 @@
     .campaign-objective { border-color:rgba(232,188,104,.38)!important; color:#f2d9a6!important; }
     .campaign-interact { position:fixed; z-index:9; left:50%; bottom:calc(106px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); min-width:150px; min-height:44px; padding:0 16px; border:1px solid rgba(232,188,104,.8); background:linear-gradient(100deg,rgba(82,58,27,.96),rgba(20,18,14,.96)); color:#ffe6b2; font-size:9px; font-weight:950; letter-spacing:.16em; box-shadow:0 8px 28px rgba(0,0,0,.45); touch-action:manipulation; }
     .campaign-dialogue { position:fixed; z-index:20; inset:0; display:grid; place-items:end center; padding:18px; background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.78)); }
-    .campaign-dialogue-card { width:min(760px,100%); padding:18px 20px 16px; border:1px solid rgba(112,232,229,.36); border-top:2px solid var(--cyan); background:linear-gradient(130deg,rgba(8,18,25,.97),rgba(4,10,16,.98)); box-shadow:0 18px 70px rgba(0,0,0,.6); }
+    .campaign-dialogue-card { position:relative; z-index:1; width:min(760px,100%); padding:18px 20px 16px; border:1px solid rgba(112,232,229,.36); border-top:2px solid var(--cyan); background:linear-gradient(130deg,rgba(8,18,25,.97),rgba(4,10,16,.98)); box-shadow:0 18px 70px rgba(0,0,0,.6); pointer-events:auto; }
     .campaign-dialogue-speaker { color:var(--cyan); font-size:9px; font-weight:950; letter-spacing:.24em; margin-bottom:8px; }
     .campaign-dialogue-text { min-height:54px; color:#edf5f4; font-size:clamp(14px,2.4vw,18px); line-height:1.55; letter-spacing:.01em; }
     .campaign-dialogue-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:12px; color:#7f979e; font-size:8px; letter-spacing:.15em; }
-    .campaign-dialogue-foot button { min-height:38px; padding:0 18px; border:1px solid rgba(112,232,229,.56); background:rgba(112,232,229,.12); color:#bdf5ee; font-size:9px; font-weight:950; letter-spacing:.17em; }
+    .campaign-dialogue-foot button { position:relative; z-index:2; min-height:38px; padding:0 18px; border:1px solid rgba(112,232,229,.56); background:rgba(112,232,229,.12); color:#bdf5ee; font-size:9px; font-weight:950; letter-spacing:.17em; cursor:pointer; pointer-events:auto; }
     @media(max-width:700px) { .campaign-interact { bottom:calc(212px + env(safe-area-inset-bottom,0px)); } .campaign-dialogue { padding:10px; } .campaign-dialogue-card { padding:15px; } }
     #damage-flash { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,transparent 36%,rgba(255,30,35,.44) 100%); transition:opacity .16s; }
     #damage-flash.on { opacity:1; }

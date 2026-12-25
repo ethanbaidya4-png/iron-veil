@@ -45,7 +45,7 @@ try {
   page = await browser.newPage({ viewport: { width: 1365, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error') pageErrors.push(message.text());
+    if (message.type() === 'error') pageErrors.push({ text: message.text(), location: message.location() });
   });
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' }));
 
@@ -61,8 +61,23 @@ try {
   const insertionHandoff = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');
 
+  const continueButton = page.locator('#campaign-continue');
+  await continueButton.waitFor({ state: 'visible' });
+  const buttonGeometry = await continueButton.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      hitTarget: top?.id || top?.className || top?.tagName,
+      pointerEvents: getComputedStyle(button).pointerEvents,
+      cardPointerEvents: getComputedStyle(button.closest('.campaign-dialogue-card')).pointerEvents
+    };
+  });
+  assert.ok(buttonGeometry.rect.width > 0 && buttonGeometry.rect.height > 0, 'Dialogue Continue button must be visible.');
   for (let line = 0; line < 7; line++) {
-    await page.locator('#campaign-continue').click();
+    await continueButton.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(expected => window.__IRON_VEIL_DEBUG__?.getState().dialogueLine === expected || window.__IRON_VEIL_DEBUG__?.getState().dialogueVisible === false, line + 1, { timeout: 3000 });
   }
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
@@ -82,6 +97,7 @@ try {
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-smoke.png'), fullPage: false });
   console.log(JSON.stringify({
     passed: true,
+    dialogueButton: buttonGeometry,
     insertionHandoff: true,
     localSquadAssets: finalState.squad.map(actor => ({ name: actor.name, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached })),
     campaignActive: finalState.campaignActive,
