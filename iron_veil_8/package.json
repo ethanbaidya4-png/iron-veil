@@ -1,8 +1,8 @@
 {
   "name": "iron-veil-8",
-  "version": "8.0.0",
+  "version": "8.1.0",
   "private": true,
-  "description": "IRON VEIL 8.0 commercial-transition prototype and infrastructure scaffold",
+  "description": "IRON VEIL 8.1 campaign vertical-slice prototype with retained multiplayer scaffold",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
