@@ -44,8 +44,38 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1365, height: 768 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(error.message));
-  page.on('console', message => {
-    if (message.type() === 'error') pageErrors.push({ text: message.text(), location: message.location() });
+  page.on('console', async message => {
+    if (message.type() !== 'error') return;
+    const args = await Promise.all(message.args().map(async arg => {
+      try {
+        return await arg.evaluate(value => {
+          if (!value || !value.isBufferGeometry) return { value: String(value) };
+          const position = value.getAttribute('position');
+          const array = position?.array;
+          let invalidValues = 0;
+          let firstInvalidIndex = -1;
+          if (array) {
+            for (let i = 0; i < array.length; i++) {
+              if (!Number.isFinite(array[i])) {
+                invalidValues++;
+                if (firstInvalidIndex < 0) firstInvalidIndex = i;
+              }
+            }
+          }
+          return {
+            geometryType: value.type,
+            geometryName: value.name,
+            parameters: value.parameters || null,
+            vertexCount: position?.count ?? null,
+            invalidPositionValues: invalidValues,
+            firstInvalidPositionIndex: firstInvalidIndex
+          };
+        });
+      } catch {
+        try { return await arg.jsonValue(); } catch { return { value: 'unavailable' }; }
+      }
+    }));
+    pageErrors.push({ text: message.text(), location: message.location(), args });
   });
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' }));
 
