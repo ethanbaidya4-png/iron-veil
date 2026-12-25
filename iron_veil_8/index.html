@@ -1026,18 +1026,21 @@
         desktopLocked=false;
         return {held,released};
       },
-      beginFireMoveTest:()=>{
-        desktopLocked=true;
-        keys.KeyW=true;
+      runFireMoveTest:()=>{
+        // Run a deterministic slice of the normal update loop after exercising the
+        // same desktop mousedown/mouseup handlers used by the real mouse.
+        player.x=0;player.z=21;player.yaw=0;player.health=100;
+        player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+        player.ammo=30;player.reserve=150;player.fireCooldown=0;player.reloading=false;
+        player.sprint=false;player.crouch=false;player.slideTimer=0;
+        keys.KeyW=true;moveX=0;moveY=0;desktopLocked=true;
         const before={ammo:player.ammo,z:player.z};
         window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
-        return before;
-      },
-      endFireMoveTest:()=>{
+        const mouseHeld=fireHeld;
+        for(let frame=0;frame<24;frame++)update(1/60);
         window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
-        keys.KeyW=false;
-        desktopLocked=false;
-        return {ammo:player.ammo,z:player.z};
+        keys.KeyW=false;moveX=0;moveY=0;desktopLocked=document.pointerLockElement===canvas;
+        return {mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
       },
       getState:()=>({
         active:player.active,paused:player.paused,campaignActive:campaign.active,campaignStage:campaign.stage,
