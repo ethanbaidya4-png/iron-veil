@@ -907,6 +907,9 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
+        ammo: actor.ammo, targeting: !!actor.combatTarget,
+        aiming: actor.poseWeights.aim > 0.5, crouching: actor.poseWeights.crouch > 0.5,
+        reloading: actor.reloadTimer > 0, firing: actor.muzzleTimer > 0,
         lost: actor.lost, x: Number(actor.group.position.x.toFixed(2)), z: Number(actor.group.position.z.toFixed(2))
       }));
     }

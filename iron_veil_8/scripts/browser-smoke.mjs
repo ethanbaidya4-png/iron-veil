@@ -125,9 +125,33 @@ try {
     return squad.length === 2 && squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local');
   }, undefined, { timeout: 45000 });
 
+  const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
+  assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached), 'Expected both rigged operators to attach their rifle to a right-hand bone.');
+
+  // Exercise the first combat encounter and confirm that the squad actually supports Alex.
+  await page.evaluate(() => window.__IRON_VEIL_DEBUG__.startSmokeAmbush());
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.dialogueVisible === true && state.dialogueLineCount === 3;
+  }, undefined, { timeout: 5000 });
+  for (let line = 0; line < 3; line++) {
+    await continueButton.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(expected => {
+      const state = window.__IRON_VEIL_DEBUG__?.getState();
+      return state && (state.dialogueLine === expected || (expected === 3 && state.dialogueVisible === false));
+    }, line + 1, { timeout: 3000 });
+  }
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 3 && state.aliveEnemies === 4;
+  }, undefined, { timeout: 5000 });
+  await page.waitForFunction(() => (window.__IRON_VEIL_DEBUG__?.getState().squadSupportShots || 0) > 0, undefined, { timeout: 25000 });
+
   const finalState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
-  assert.equal(finalState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
-  assert.ok(finalState.squad.every(actor => actor.weaponAttached), 'Expected both rigged operators to attach their rifle to a right-hand bone.');
+  assert.ok(finalState.squadSupportShots > 0, 'Expected at least one squad support shot during the ambush.');
+  assert.ok(finalState.squad.some(actor => actor.ammo < 24), 'Expected a companion rifle magazine to decrease during combat.');
   assert.deepEqual(pageErrors, [], 'Browser console/page errors were reported.');
 
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-smoke.png'), fullPage: false });
@@ -135,7 +159,8 @@ try {
     passed: true,
     dialogueButton: buttonGeometry,
     insertionHandoff: true,
-    localSquadAssets: finalState.squad.map(actor => ({ name: actor.name, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached })),
+    localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached })),
+    combatEncounter: { aliveEnemies: finalState.aliveEnemies, squadSupportShots: finalState.squadSupportShots, squadAmmo: finalState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
     campaignActive: finalState.campaignActive,
     screenshot: 'artifacts/iron-veil-8.1.3-browser-smoke.png'
   }, null, 2));
