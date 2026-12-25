@@ -797,9 +797,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
       // Elena provides measured field aid outside immediate contact rather than charging enemies.
       actor.healTimer = Math.max(0, actor.healTimer - dt);
-      if (actor.name === 'ELENA' && combatActive && !threats.length && player.health < 78 && actor.healTimer <= 0) {
-        player.health = Math.min(100, player.health + 12);
-        actor.healTimer = 7.5;
+      const medicDistance = Math.hypot(player.x - actor.group.position.x, player.z - actor.group.position.z);
+      if (actor.name === 'ELENA' && combatActive && player.health < 78 && medicDistance < 8.5 && actor.healTimer <= 0) {
+        player.health = Math.min(100, player.health + 10);
+        actor.healTimer = 8;
       }
       if (actor.mixer) applyRigPose(actor, dt);
       if (actor.fallback.visible) {
