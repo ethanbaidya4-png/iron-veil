@@ -343,11 +343,11 @@
     const sun = new THREE.DirectionalLight(0xffdfb0, 3.0); sun.position.set(-18, 30, 12); sun.castShadow = true;
     sun.shadow.mapSize.set(window.innerWidth < 800 ? 768 : 1536,window.innerWidth < 800 ? 768 : 1536); sun.shadow.camera.left=-34; sun.shadow.camera.right=34; sun.shadow.camera.top=34; sun.shadow.camera.bottom=-34; sun.shadow.bias=-0.0002; scene.add(sun);
     const fill = new THREE.DirectionalLight(0x7bc5d2, .65); fill.position.set(22,12,-20); scene.add(fill);
+    const legacyArenaItems=[];
     for(const [x,z] of [[-25,-25],[25,-25],[-25,25],[25,25]]){const lamp=new THREE.PointLight(0x9bd8dc,.55,13,2);lamp.position.set(x,4.8,z);scene.add(lamp);legacyArenaItems.push(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0x9bd8dc}));bulb.position.copy(lamp.position);scene.add(bulb);legacyArenaItems.push(bulb);}
 
     const solids = [];
     const solidMeshes = [];
-    const legacyArenaItems=[];
     const mat = (color, roughness=.88, metalness=.05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const materials = {
       concrete: mat(0x73756c), wall: mat(0x77776a), dark: mat(0x242d31,.78,.18), blue: mat(0x284b59,.72,.28), blue2: mat(0x41616a,.7,.24), rust: mat(0x8c4b34,.82,.18), sand: mat(0xb5a27d), crate: mat(0x66553e), black: mat(0x151c20,.42,.35), yellow: mat(0xd4a642,.72,.2), glass: new THREE.MeshStandardMaterial({color:0x42656a,roughness:.25,metalness:.4}), red: mat(0x913e32,.65,.2)
