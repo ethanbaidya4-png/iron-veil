@@ -191,7 +191,12 @@ try {
   assert.ok(combatState.squadSupportShots > 0, 'Expected at least one squad support shot during the ambush.');
   assert.ok(combatState.squad.some(actor => actor.ammo < 24), 'Expected a companion rifle magazine to decrease during combat.');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeDefeatAllEnemies()), true, 'Could not deterministically complete the hostile encounter.');
+  const playerCombatResult = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlayerCombat());
+  assert.equal(playerCombatResult.ok, true, `Player-led campaign combat must damage and eliminate a hostile: ${JSON.stringify(playerCombatResult)}`);
+  assert.ok(playerCombatResult.damageAfterFirstShot > 0, 'A valid player shot must reduce enemy HP.');
+  assert.equal(playerCombatResult.eliminatedByPlayer, true, 'The player's follow-up shot must eliminate the hostile.');
+
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeDefeatAllEnemies()), true, 'Could not deterministically complete the remaining hostile encounter.');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 5;
