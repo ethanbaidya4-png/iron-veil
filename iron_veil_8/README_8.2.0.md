@@ -16,6 +16,7 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Re-shaped the ridge envelope into longer asymmetric shoulders with restrained multi-frequency crest variation and irregular strata.
 - Foreground cliff outcrops now use a separate lighter weathered-boulder photographic PBR set (albedo, OpenGL normal, roughness and displacement), with denser 64 × 48 meshes and irregular geological surface deformation.
 - Added two locally vendored 2K photographic CC0 PBR texture sets from Poly Haven: Dark Rock for distant ridgelines and Rock Boulder Dry for foreground cliff faces. Both load from local files without runtime CDN dependencies; generated maps remain the fallback before vendoring.
+- Second ridge/rock pass broadens the ridge profile, lowers the most exaggerated summits, increases the mesh resolution, and gives nearby cliffs a lighter weathered-rock scan so detail remains readable in the existing storm lighting.
 - Added automated checks for all eight local photographic PBR maps, ridge vertex budget, foreground outcrop triangle budget and the separate close-rock material.
 - Added instanced gravel and sparse alpine scrub, plus communications-compound roof ribs, vents and conduit. These additions add no new dynamic detail lights and do not create collision bodies.
 - Added 128px procedural brushed-metal, molded-polymer and rubber PBR finishes to the first-person VX-9 and its selectable attachments.
