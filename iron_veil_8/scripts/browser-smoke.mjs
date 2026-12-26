@@ -206,7 +206,7 @@ try {
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /COLLECT DOG TAGS/i);
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-dog-tags.png'), fullPage: false });
-  await page.locator('#campaign-interact').click();
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePressInteractKey()), true, 'Could not dispatch the E-key input through the game handler.');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 2;
