@@ -1,6 +1,6 @@
 # IRON VEIL 8.2 — Realistic Environment & Weapon Upgrade
 
-**Status:** In progress — mountain-ridge and rock-wall replacement pass.
+**Status:** In progress — second mountain-silhouette and foreground-rock refinement.
 
 ## Direction
 
@@ -12,9 +12,11 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Matched each detail map's tiling to its colour texture so the material layers stay aligned.
 - Added a first VX-9 rifle construction-detail pass: upper receiver, side controls, top rail teeth, recessed handguard vents, barrel collars, magazine witness window and reinforcement ribs, trigger guard, and grip panels.
 - Exposed QA snapshots for core materials, environment instance budgets, VX-9 finishes, and renderer diagnostics.
-- Replaced the low-segment cone mountain silhouettes with irregular multi-crest ridge height-fields (80 × 44 grid per ridge), including five lower overlapping spurs and denser natural outcrop geometry.
-- Added a locally vendored 2K photographic PBR rock set from Poly Haven's Dark Rock asset: albedo, OpenGL normal, roughness and displacement maps. Local files are loaded without a runtime CDN dependency; the generated material maps remain the fallback until the vendor step has completed.
-- Added automated checks for the four local photo-based maps, ridge vertex budget and outcrop triangle budget.
+- Replaced the low-segment cone mountain silhouettes with broader, lower multi-crest height-fields (96 × 48 grid per ridge), including five lower overlapping spurs to avoid repeated isolated triangular peaks.
+- Re-shaped the ridge envelope into longer asymmetric shoulders with restrained multi-frequency crest variation and irregular strata.
+- Foreground cliff outcrops now use a separate lighter weathered-boulder photographic PBR set (albedo, OpenGL normal, roughness and displacement), with denser 64 × 48 meshes and irregular geological surface deformation.
+- Added two locally vendored 2K photographic CC0 PBR texture sets from Poly Haven: Dark Rock for distant ridgelines and Rock Boulder Dry for foreground cliff faces. Both load from local files without runtime CDN dependencies; generated maps remain the fallback before vendoring.
+- Added automated checks for all eight local photographic PBR maps, ridge vertex budget, foreground outcrop triangle budget and the separate close-rock material.
 - Added instanced gravel and sparse alpine scrub, plus communications-compound roof ribs, vents and conduit. These additions add no new dynamic detail lights and do not create collision bodies.
 - Added 128px procedural brushed-metal, molded-polymer and rubber PBR finishes to the first-person VX-9 and its selectable attachments.
 - Added vertex-colour biome transitions for damp valley channels and exposed mineral shoulders without increasing terrain mesh density.
