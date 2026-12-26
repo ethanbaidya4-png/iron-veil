@@ -284,6 +284,11 @@ try {
 
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-browser-smoke.png'), fullPage: false });
 
+  // Release the completed desktop WebGL context before running the mobile session.
+  // Keeping two full Three.js scenes alive can starve SwiftShader on CI runners.
+  await page.close();
+  page = null;
+
   // Run a separate phone-sized browser session to exercise the real touch handlers.
   mobilePage = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -429,14 +434,16 @@ ${reviewViews.map(view => `<figure><img src="${view.file}" alt="${view.title}"><
   }, null, 2));
 } catch (error) {
   console.error(error);
-  const diagnosticState = page
-    ? await Promise.race([page.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState() || null).catch(() => null), delay(4000).then(() => null)])
+  const diagnosticPage = mobilePage || reviewPage || page;
+  const diagnosticState = diagnosticPage
+    ? await Promise.race([diagnosticPage.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState() || null).catch(() => null), delay(4000).then(() => null)])
     : null;
-  if (page) await Promise.race([
-    page.screenshot({ path: join(artifacts, 'iron-veil-8.1.4-browser-failure.png'), fullPage: false, timeout: 5000 }).catch(() => {}),
+  if (diagnosticPage) await Promise.race([
+    diagnosticPage.screenshot({ path: join(artifacts, mobilePage ? 'iron-veil-8.2-mobile-failure.png' : 'iron-veil-8.1.4-browser-failure.png'), fullPage: false, timeout: 5000 }).catch(() => {}),
     delay(5500)
   ]);
   console.error('Browser diagnostic state:', JSON.stringify(diagnosticState));
+  console.error('Mobile diagnostic state:', JSON.stringify(mobilePage ? diagnosticState : null));
   console.error('Browser errors:', JSON.stringify(pageErrors));
   console.error('Failed requests:', JSON.stringify(failedRequests));
   console.error('Browser smoke test server output:', serverOutput);
