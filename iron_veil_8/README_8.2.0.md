@@ -19,8 +19,8 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 
 ## Verification still required
 
-- The first 8.2 pipeline completed successfully. The expanded validation for valley dressing, textured VX-9 finishes, and phone-sized scene rendering is being run now.
-- Compare desktop and actual-phone rendering; browser emulation is not a substitute for real-device GPU, memory, thermals and frame-time checks.
+- The first 8.2 pipeline and the expanded valley/weapon material-budget regression passed. Phone-sized Chromium continues to exercise joystick, touch-look and touch-fire handlers.
+- Actual-phone rendering still needs a device review; browser emulation does not replace GPU, memory, thermal and frame-time measurements.
 - Review the weapon silhouette and scale in first-person view.
 - This pass is a procedural material foundation. It does **not** yet include photogrammetry/scanned terrain assets, a new photorealistic weapon model, or a fully rebuilt environment. Those remain follow-up work after the first pass is reviewed.
 
