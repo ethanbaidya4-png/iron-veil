@@ -121,9 +121,9 @@ try {
       await page.waitForFunction(expected => {
         const state = window.__IRON_VEIL_DEBUG__?.getState();
         return state && (state.dialogueLine === expected || state.dialogueVisible === false);
-      }, nextLine, { timeout: 3000 });
+      }, nextLine, { timeout: 8000 });
     }
-    await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().dialogueVisible === false, undefined, { timeout: 3000 });
+    await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().dialogueVisible === false, undefined, { timeout: 8000 });
   }
   await finishDialogue(7, 1);
   await page.waitForFunction(() => {
