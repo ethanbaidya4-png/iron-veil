@@ -1,0 +1,52 @@
+# IRON VEIL 8.1.5 — Stabilisation
+
+## Purpose
+
+Stabilise the integrated 8.1.4 game foundation before beginning the next character-animation milestone.
+
+## Integrated development history
+
+The following pull requests were integrated into `main` in dependency order using merge commits:
+
+1. PR #1 — 8.1 campaign / Mission 01 foundation.
+2. PR #2 — 8.1.1 cinematic mission environment.
+3. PR #3 — 8.1.2 character and animation upgrade.
+4. PR #4 — 8.1.3 character completion and local rigged GLB assets.
+5. PR #5 — 8.1.4 desktop controls and world realism.
+
+The 8.1.4 branch validation passed before integration. Integration does not by itself constitute a full manual playthrough.
+
+## Stabilisation work in this branch
+
+- Replace stale 5.0 documentation with current project instructions and honest feature-status notes.
+- Update package/server version metadata to 8.1.5.
+- Extend the Chromium test from the insertion/initial-ambush slice through the Mission 01 story-state sequence and final debrief.
+- Add a human QA checklist covering gameplay, animation, environment, audio, mobile controls and device performance.
+- Keep the known visual and production limitations explicit.
+
+## Automated validation scope
+
+The browser test checks:
+- Server health/version and browser startup.
+- Helicopter insertion handoff and persistent landed-helicopter visibility.
+- Opening dialogue and local Rook/Elena model loading.
+- Squad model bounds and weapon attachment transform bounds.
+- RMB aim hold/release and LMB continuous fire while moving.
+- Objective progression from the communications installation through power restoration, record recovery, ambush, Rook's loss, dog-tag recovery, extraction and the debrief.
+- Squad support fire, hostile elimination state and browser console/page errors.
+
+The later story transitions use deterministic helpers that are enabled only when the page is opened with `?smoke=1`. These helpers test the campaign state machine; they do not replace natural player movement and combat.
+
+## Manual validation status
+
+**Pending.** The manual checklist is in [`docs/MISSION_01_MANUAL_QA.md`](docs/MISSION_01_MANUAL_QA.md). It must be completed in a normal browser session. Mobile touch and Android performance must be checked on physical devices and cannot be inferred from Chromium CI.
+
+## Exit criteria
+
+- Automated validation passes on this branch.
+- A human can complete Mission 01 in a normal browser without blockers.
+- The insertion, objective transitions, Rook sequence, dog-tag objective, extraction and debrief work during natural play.
+- No critical console errors, broken asset requests or game-stopping regressions remain.
+- Manual visual review records the remaining rifle-grip, character-animation and environment-art issues rather than marking them complete.
+
+This milestone does not finish the five-mission campaign or establish commercial/Android release readiness.
