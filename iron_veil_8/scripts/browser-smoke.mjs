@@ -36,7 +36,7 @@ try {
   }
   assert.equal(ready, true, 'Game server did not start. ' + serverOutput);
   const health = await (await fetch(origin + '/health')).json();
-  assert.equal(health.version, '8.1.3-prototype', 'Static server is not serving the expected 8.1.3 build.');
+  assert.equal(health.version, '8.1.4-prototype', 'Static server is not serving the expected 8.1.4 build.');
 
   browser = await chromium.launch({
     headless: true,
@@ -91,6 +91,7 @@ try {
   const insertionHandoff = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');
   assert.equal(insertionHandoff.pointerLocked, false, 'The insertion dialogue must release pointer lock so its controls can be clicked.');
+  assert.equal(insertionHandoff.helicopterVisible, true, 'The landed helicopter must remain visible after insertion.');
 
   const continueButton = page.locator('#campaign-continue');
   await continueButton.waitFor({ state: 'visible' });
@@ -128,7 +129,14 @@ try {
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
-  assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached), 'Expected both rigged operators to attach their rifle to a right-hand bone.');
+  assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle at the right-hand position.');
+  assert.ok(postInsertionState.squad.every(actor => actor.modelHeight && actor.modelHeight <= 1.62), 'Squad models must use the reduced in-game heights.');
+  assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
+  assert.ok(postInsertionState.squad.every(actor => Math.abs(actor.weaponPosition[0]) < 0.2), 'Squad rifles must sit near the operator centreline.');
+
+  const aimControlState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.testAimHold());
+  assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
+  assert.equal(aimControlState.released, true, 'Releasing the right mouse button must disengage ADS.');
 
   // Exercise the first combat encounter and confirm that the squad actually supports Alex.
   await page.evaluate(() => window.__IRON_VEIL_DEBUG__.startSmokeAmbush());
@@ -150,20 +158,28 @@ try {
   }, undefined, { timeout: 5000 });
   await page.waitForFunction(() => (window.__IRON_VEIL_DEBUG__?.getState().squadSupportShots || 0) > 0, undefined, { timeout: 25000 });
 
+  const fireMoveResult = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runFireMoveTest());
+  assert.equal(fireMoveResult.mouseHeld, true, 'The left mouse button must set the continuous-fire input.');
+  assert.ok(fireMoveResult.ammoAfter <= fireMoveResult.ammoBefore - 3, 'Holding the left mouse button must fire repeatedly.');
+  assert.ok(fireMoveResult.zAfter < fireMoveResult.zBefore - 0.3, 'The player must continue moving while the left mouse button is held to fire.');
+
   const finalState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.ok(finalState.squadSupportShots > 0, 'Expected at least one squad support shot during the ambush.');
   assert.ok(finalState.squad.some(actor => actor.ammo < 24), 'Expected a companion rifle magazine to decrease during combat.');
   assert.deepEqual(pageErrors, [], 'Browser console/page errors were reported.');
 
-  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-smoke.png'), fullPage: false });
+  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.4-browser-smoke.png'), fullPage: false });
   console.log(JSON.stringify({
     passed: true,
     dialogueButton: buttonGeometry,
     insertionHandoff: true,
-    localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached })),
+    landedHelicopterVisible: insertionHandoff.helicopterVisible,
+    aimControls: aimControlState,
+    fireWhileMoving: fireMoveResult,
+    localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponPosition: actor.weaponPosition })),
     combatEncounter: { aliveEnemies: finalState.aliveEnemies, squadSupportShots: finalState.squadSupportShots, squadAmmo: finalState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
     campaignActive: finalState.campaignActive,
-    screenshot: 'artifacts/iron-veil-8.1.3-browser-smoke.png'
+    screenshot: 'artifacts/iron-veil-8.1.4-browser-smoke.png'
   }, null, 2));
 } catch (error) {
   console.error(error);
@@ -171,7 +187,7 @@ try {
     ? await Promise.race([page.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState() || null).catch(() => null), delay(4000).then(() => null)])
     : null;
   if (page) await Promise.race([
-    page.screenshot({ path: join(artifacts, 'iron-veil-8.1.3-browser-failure.png'), fullPage: false, timeout: 5000 }).catch(() => {}),
+    page.screenshot({ path: join(artifacts, 'iron-veil-8.1.4-browser-failure.png'), fullPage: false, timeout: 5000 }).catch(() => {}),
     delay(5500)
   ]);
   console.error('Browser diagnostic state:', JSON.stringify(diagnosticState));

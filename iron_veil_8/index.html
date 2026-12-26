@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090f16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>IRON VEIL 8.1.3 — First Contact</title>
+  <title>IRON VEIL 8.1.4 — First Contact</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <style>
     :root { color-scheme: dark; --cyan:#70e8e5; --gold:#e8bc68; --red:#ff5b5b; --panel:rgba(8,15,22,.78); }
@@ -35,6 +35,10 @@
     #crosshair.ads { width:12px; height:12px; }
     #crosshair.ads:before { height:12px; left:5px; }
     #crosshair.ads:after { width:12px; top:5px; }
+    #scope-overlay { position:fixed; inset:0; z-index:3; display:none; pointer-events:none; background:radial-gradient(circle at center,transparent 0 28vmin,rgba(0,0,0,.94) 29vmin 100%); }
+    #scope-overlay.active { display:block; }
+    #scope-overlay:before { content:""; position:absolute; left:50%; top:50%; width:56vmin; height:56vmin; transform:translate(-50%,-50%); border:1px solid rgba(226,241,233,.72); border-radius:50%; box-shadow:inset 0 0 48px rgba(0,0,0,.48),0 0 0 1px rgba(0,0,0,.5); }
+    #scope-overlay:after { content:""; position:absolute; left:50%; top:50%; width:56vmin; height:56vmin; transform:translate(-50%,-50%); background:linear-gradient(90deg,transparent calc(50% - .5px),rgba(226,241,233,.62) 50%,transparent calc(50% + .5px)),linear-gradient(0deg,transparent calc(50% - .5px),rgba(226,241,233,.62) 50%,transparent calc(50% + .5px)); border-radius:50%; }
     #hitmarker { font-size:29px; line-height:1; color:white; opacity:0; transform:scale(.7); text-shadow:0 0 10px #ff665c; transition:opacity .08s,transform .08s; }
     #hitmarker.show { opacity:1; transform:scale(1); }
     .bottom-left { position:fixed; z-index:5; left:18px; bottom:calc(15px + env(safe-area-inset-bottom,0px)); display:flex; align-items:flex-end; gap:10px; pointer-events:none; }
@@ -201,7 +205,7 @@
   <div class="vignette"></div>
   <div id="damage-flash"></div>
   <div class="topbar">
-    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1.3</div></div></div>
+    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1.4</div></div></div>
     <div class="mission"><div class="eyebrow">OPERATION // 07</div><div class="mission-name">DUST DISTRICT <span class="mode-chip">CO-OP READY</span></div></div>
     <div class="top-stats">
       <div class="stat"><b id="kills">00</b><small>ELIM</small></div>
@@ -214,6 +218,7 @@
   <div id="match-banner" class="match-banner hide">WAITING FOR MATCH</div>
   <canvas id="minimap" width="144" height="144" aria-label="Tactical minimap"></canvas>
   <button id="pause" aria-label="Pause">Ⅱ</button>
+  <div id="scope-overlay" aria-hidden="true"></div>
   <div class="center-ui"><div id="crosshair"></div><div id="hitmarker">×</div></div>
   <div class="bottom-left">
     <div class="health-card"><div class="health-head"><span>VITALS</span><b id="health-text">100</b></div><div class="bar"><div id="health-fill"></div></div></div>
@@ -239,7 +244,7 @@
   <div class="toast" id="toast">RELOADING</div>
   <div class="overlay" id="start-screen">
     <div class="panel">
-      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1.3</div>
+      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1.4</div>
       <h1>IRON <span>VEIL</span></h1>
       <div class="panel-sub">CINEMATIC MILITARY FPS · STORY CAMPAIGN PROTOTYPE</div>
       <div class="campaign-card">
@@ -289,7 +294,7 @@
         <div class="brief-item"><b>6 ARENAS</b><small>ORIGINAL MAPS</small></div>
       </div>
       <button class="primary" id="deploy">DEPLOY TO SKIRMISH</button>
-      <div class="footnote">Mobile: left stick · drag right to look · FIRE · ADS · RELOAD · INSPECT · FRAG<br>Desktop: WASD · mouse · click · R reload · I inspect · Shift sprint · Ctrl/C crouch · V slide · Q swap · G frag<br>Online ranked points and match records are updated by the server after each completed match.</div>
+      <div class="footnote">Mobile: left stick · drag right to look · FIRE · ADS · RELOAD · INSPECT · FRAG<br>Desktop: WASD · mouse look · LMB hold fire · RMB hold ADS · R reload · I inspect · Shift sprint · Ctrl/C crouch · V slide · Q swap · G frag<br>Online ranked points and match records are updated by the server after each completed match.</div>
     </div>
   </div>
   <div class="overlay hide" id="end-screen">
@@ -530,7 +535,7 @@
     }
     // Solo enemy waves are spawned only after a solo deployment; online matches use player opponents.
 
-    const ui={kills:document.getElementById('kills'),timer:document.getElementById('timer'),healthText:document.getElementById('health-text'),healthFill:document.getElementById('health-fill'),ammo:document.getElementById('ammo-main'),crosshair:document.getElementById('crosshair'),hit:document.getElementById('hitmarker'),toast:document.getElementById('toast'),damage:document.getElementById('damage-flash'),ammoLabel:document.getElementById('ammo-label')};
+    const ui={kills:document.getElementById('kills'),timer:document.getElementById('timer'),healthText:document.getElementById('health-text'),healthFill:document.getElementById('health-fill'),ammo:document.getElementById('ammo-main'),crosshair:document.getElementById('crosshair'),scope:document.getElementById('scope-overlay'),hit:document.getElementById('hitmarker'),toast:document.getElementById('toast'),damage:document.getElementById('damage-flash'),ammoLabel:document.getElementById('ammo-label')};
     let toastTimer=0,hitTimer=0,damageFlashTimer=0,fireHeld=false,moveX=0,moveY=0,lookPointer=null,lastHud=0,desktopLocked=false,netSocket=null,netId=null,netTeam=null,netRoom='',netPeers=new Map(),netSendClock=0,audioCtx=null;
     let currentMap='dust', currentMode='tdm', matchRemaining=360, matchScores={BLUE:0,RED:0}, matchStatus='waiting', profileMatchCounted=false, netSpawn={x:0,z:21,yaw:0};
     const keys={};
@@ -781,7 +786,10 @@
     });
     canvas.addEventListener('pointerup',e=>{if(lookPointer&&lookPointer.id===e.pointerId)lookPointer=null;});
     canvas.addEventListener('pointercancel',()=>lookPointer=null);
-    document.addEventListener('pointerlockchange',()=>{desktopLocked=document.pointerLockElement===canvas;});
+    document.addEventListener('pointerlockchange',()=>{
+      desktopLocked=document.pointerLockElement===canvas;
+      if(!desktopLocked){fireHeld=false;player.ads=false;fireButton.classList.remove('active');aimButton.classList.remove('active');}
+    });
     document.addEventListener('mousemove',e=>{if(desktopLocked&&player.active&&!player.paused){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.25,Math.min(1.15,player.pitch-e.movementY*.0022));}});
     window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='ControlLeft'||e.code==='ControlRight')player.crouch=true;if(e.code==='KeyC')player.crouch=!player.crouch;if(e.code==='KeyV'&&player.stamina>18&&player.slideTimer<=0){player.slideTimer=.62;player.crouch=false;player.stamina-=18;}if(e.code==='KeyR')reload();if(e.code==='KeyE')campaignInteract();if(e.code==='KeyI')inspectWeapon();if(e.code==='KeyQ')cycleWeapon();if(e.code==='KeyG')throwFrag();if(e.code==='Escape'&&player.active)togglePause();});
     window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ControlLeft'||e.code==='ControlRight')player.crouch=false;});
@@ -798,6 +806,33 @@
     const aimButton=document.getElementById('aim');
     aimButton.addEventListener('pointerdown',e=>{e.preventDefault();player.ads=true;aimButton.classList.add('active');});
     ['pointerup','pointercancel','pointerleave'].forEach(ev=>aimButton.addEventListener(ev,()=>{player.ads=false;aimButton.classList.remove('active');}));
+
+    window.addEventListener('mousedown',e=>{
+      if(!player.active||player.paused||player.ended)return;
+      if(e.button===0){
+        if(!desktopLocked)return;
+        e.preventDefault();
+        fireHeld=true;
+        fireButton.classList.add('active');
+        ensureAudio();
+        shoot();
+      }else if(e.button===2){
+        if(!desktopLocked)return;
+        e.preventDefault();
+        player.ads=true;
+        aimButton.classList.add('active');
+      }
+    });
+    window.addEventListener('mouseup',e=>{
+      if(e.button===0){fireHeld=false;fireButton.classList.remove('active');}
+      if(e.button===2){player.ads=false;aimButton.classList.remove('active');}
+    });
+    canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    window.addEventListener('blur',()=>{
+      fireHeld=false;player.ads=false;fireButton.classList.remove('active');aimButton.classList.remove('active');
+      Object.keys(keys).forEach(key=>{keys[key]=false;});
+    });
+
     document.getElementById('reload').addEventListener('click',reload);
     document.getElementById('inspect').addEventListener('click',inspectWeapon);
     document.getElementById('switch-weapon').addEventListener('click',cycleWeapon);
@@ -937,7 +972,12 @@
       const speed=sliding?12.2:crouched?3.05:sprint?8.8:5.15;const nx=player.x+mx*speed*dt,nz=player.z+mz*speed*dt;
       if(canMove(nx,player.z))player.x=nx;if(canMove(player.x,nz))player.z=nz;
       const moving=len>.08;player.bob+=(moving?dt*(sprint?15:9.5):dt*2.1);player.stamina=Math.min(100,player.stamina+(sprint&&moving?-dt*18:dt*11));
-      const targetFov=player.ads?(document.getElementById('optic-select').value==='4x'?28:weaponDefs[currentWeapon].ads):76;camera.fov+= (targetFov-camera.fov)*Math.min(1,dt*10);camera.updateProjectionMatrix();
+      const fourXOptic=document.getElementById('optic-select').value==='4x';
+      const targetFov=player.ads?(fourXOptic?24:weaponDefs[currentWeapon].ads):76;
+      camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*10);
+      camera.updateProjectionMatrix();
+      ui.crosshair.classList.toggle('ads',player.ads);
+      ui.scope.classList.toggle('active',player.ads&&fourXOptic);
       const stanceY=sliding?1.02:crouched?1.22:1.68;camera.position.set(player.x,stanceY+(moving?Math.sin(player.bob)*.035:Math.sin(player.bob)*.008),player.z);
       camera.rotation.set(player.pitch-player.recoil,player.yaw,0,'YXZ');player.recoil=Math.max(0,player.recoil-dt*.48);
       const inspectPhase=weaponAction==='inspect'?1-weaponActionTimer/1.55:0;const inspectBlend=weaponAction==='inspect'?Math.sin(Math.max(0,Math.min(1,inspectPhase))*Math.PI):0;const reloadProgress=player.reloading?Math.max(0,Math.min(1,1-player.reloadTimer/weaponDefs[currentWeapon].reload)):0;
@@ -977,12 +1017,39 @@
         player.x=3;player.z=3;camera.position.set(player.x,1.7,player.z);
         return true;
       },
+      testAimHold:()=>{
+        desktopLocked=true;
+        window.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true,cancelable:true}));
+        const held=player.ads;
+        window.dispatchEvent(new MouseEvent('mouseup',{button:2,bubbles:true,cancelable:true}));
+        const released=!player.ads;
+        desktopLocked=false;
+        return {held,released};
+      },
+      runFireMoveTest:()=>{
+        // Run a deterministic slice of the normal update loop after exercising the
+        // same desktop mousedown/mouseup handlers used by the real mouse.
+        player.x=0;player.z=21;player.yaw=0;player.health=100;
+        player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+        player.ammo=30;player.reserve=150;player.fireCooldown=0;player.reloading=false;
+        player.sprint=false;player.crouch=false;player.slideTimer=0;
+        keys.KeyW=true;moveX=0;moveY=0;desktopLocked=true;
+        const before={ammo:player.ammo,z:player.z};
+        window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
+        const mouseHeld=fireHeld;
+        for(let frame=0;frame<24;frame++)update(1/60);
+        window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
+        keys.KeyW=false;moveX=0;moveY=0;desktopLocked=document.pointerLockElement===canvas;
+        return {mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
+      },
       getState:()=>({
         active:player.active,paused:player.paused,campaignActive:campaign.active,campaignStage:campaign.stage,
         insertionActive:missionEnvironment.arrivalActive,insertionProgress:missionEnvironment.arrivalProgress,
+        helicopterVisible:missionEnvironment.helicopterVisible,helicopterPosition:missionEnvironment.helicopterPosition,
         dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
         dialogueLine:campaign.lineIndex,dialogueLineCount:campaign.lines.length,
-        pointerLocked:document.pointerLockElement===canvas,
+        pointerLocked:document.pointerLockElement===canvas,ads:player.ads,cameraFov:Number(camera.fov.toFixed(2)),
+        ammo:player.ammo,x:Number(player.x.toFixed(2)),z:Number(player.z.toFixed(2)),fireHeld,
         aliveEnemies:enemies.filter(enemy=>enemy.alive).length,squadSupportShots,
         squad:missionEnvironment.debugSnapshot()
       })
