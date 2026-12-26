@@ -19,6 +19,7 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Added multi-tone instanced gravel and 64-instance alpine scrub, keeping the scatter in one draw call per material.
 - Replaced five separate puddle meshes with one eight-instance reflective water batch positioned on the terrain surface.
 - Added a 15-part instanced communications-hut facade trim batch for window guards, door jambs and corner protection.
+- Visual-review correction: reduced Rook to a 1.38 m target and Elena to 1.34 m, and moved the follow formation farther ahead (about 10.5–10.8 m) with more lateral spacing so operators no longer dominate Alex's first-person frame. QA now checks actual loaded bounds and distance against Alex's 1.68 m camera-eye reference.
 - Extended the VX-9 detail pass with ejection-port components, charging controls, bolt catch, magazine release, buffer tube, sling loops, gas tube and muzzle-brake ports.
 - Extended browser regression tests to validate material maps, geometry/instance budgets, zero added dynamic detail lights, and visual rendering in a phone-sized Chromium session.
 - Added an automated 9-image visual-review gallery covering the valley overview, both communications buildings, rocky approach, wet ground/vegetation, helicopter zone, squad formation and first-person VX-9. The CI artifact includes a local `index.html` gallery so reviewers can browse stills without launching the game.
