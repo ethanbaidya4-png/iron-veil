@@ -1048,6 +1048,9 @@
         const savedWeaponAction=weaponAction;
         const savedWeaponActionTimer=weaponActionTimer;
         const savedProfile={kills:profile.kills,xp:profile.xp};
+        const savedDesktopLocked=desktopLocked;
+        const savedFireHeld=fireHeld;
+        const fireWasActive=fireButton.classList.contains('active');
         const testEnemy=makeEnemy(0,-8);
         let result={ok:false,reason:'Player shots did not damage and eliminate the test hostile.'};
         try{
@@ -1060,16 +1063,24 @@
           camera.rotation.set(0,0,0,'YXZ');
           camera.updateMatrixWorld(true);
           const initialHp=testEnemy.hp;
-          shoot();
-          const hpAfterFirstShot=testEnemy.hp;
-          const firstShotRegistered=hpAfterFirstShot<initialHp;
-          player.fireCooldown=0;
-          shoot();
+          // Exercise the real touchscreen fire-button pointer handler.
+          fireButton.dispatchEvent(new PointerEvent('pointerdown',{pointerId:41,pointerType:'touch',clientX:window.innerWidth-42,clientY:window.innerHeight-42,bubbles:true,cancelable:true}));
+          const hpAfterTouchShot=testEnemy.hp;
+          const touchFireRegistered=hpAfterTouchShot<initialHp;
+          fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId:41,pointerType:'touch',bubbles:true,cancelable:true}));
+          // Exercise the desktop mouse handler while pointer lock is active.
+          player.fireCooldown=0;desktopLocked=true;
+          window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
+          const hpAfterDesktopShot=testEnemy.hp;
+          window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
           result={
-            ok:firstShotRegistered&&!testEnemy.alive,
+            ok:touchFireRegistered&&!testEnemy.alive,
             initialHp,
-            hpAfterFirstShot,
-            damageAfterFirstShot:Number((initialHp-hpAfterFirstShot).toFixed(2)),
+            hpAfterFirstShot:hpAfterTouchShot,
+            damageAfterFirstShot:Number((initialHp-hpAfterTouchShot).toFixed(2)),
+            touchFireRegistered,
+            desktopFireDamage:Number((hpAfterTouchShot-hpAfterDesktopShot).toFixed(2)),
+            desktopFireEliminated:!testEnemy.alive,
             eliminatedByPlayer:!testEnemy.alive,
             playerKillCounted:player.kills===savedPlayer.kills+1
           };
@@ -1080,6 +1091,8 @@
           if(testIndex>=0)enemies.splice(testIndex,1);
           scene.remove(testEnemy.group);
           Object.assign(player,savedPlayer);
+          desktopLocked=savedDesktopLocked;fireHeld=savedFireHeld;
+          fireButton.classList.toggle('active',fireWasActive);
           currentWeapon=savedWeapon;
           weaponAction=savedWeaponAction;
           weaponActionTimer=savedWeaponActionTimer;
