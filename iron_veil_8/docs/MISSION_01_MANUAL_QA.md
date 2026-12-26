@@ -53,7 +53,7 @@
 
 | Check | Result | Notes |
 |---|---|---|
-| Rook and Elena appear at believable human scale | NOT RUN | |
+| Rook and Elena appear correctly scaled relative to Alex and do not dominate first-person framing | NOT RUN | |
 | Both characters load their local GLB assets (not remote fallback) | NOT RUN | |
 | Idle, walk and run transitions do not visibly snap | NOT RUN | |
 | Squad follow distance and formation do not obstruct the player | NOT RUN | |
