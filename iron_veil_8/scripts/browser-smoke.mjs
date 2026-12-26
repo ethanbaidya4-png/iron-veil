@@ -153,7 +153,7 @@ try {
   assert.equal(postInsertionState.environmentDetails.terrainVertexColors, postInsertionState.environmentDetails.terrainVertices, 'Terrain must expose one biome colour per existing terrain vertex.');
   assert.equal(postInsertionState.environmentDetails.distantPeakCount, 10, 'All ten distant valley ridges must remain present.');
   assert.ok(postInsertionState.environmentDetails.distantRidgeVertices >= 50000, 'Distant mountain ridges must use the denser multi-crest height-field geometry.');
-  assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 4000, 'Near-valley outcrops must no longer use low-poly dodecahedra.');
+  assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 10000, 'Near-valley outcrops must use dense, smoothly shaded rock meshes.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsLoaded, 4, 'All four local photographic rock PBR maps must load.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsFailed, 0, 'Photographic rock materials must not fall back because of missing local assets.');
 
