@@ -1010,12 +1010,25 @@
     window.__IRON_VEIL_DEBUG__={
       startCampaign:startCampaignMission,
       continueDialogue:campaignContinue,
-      startSmokeAmbush:()=>{
-        if(!browserSmokeTest)return false;
-        const target=campaignTargets[2];
-        player.x=target.x;player.z=target.z;player.health=100;campaign.stage=2;campaignInteract();
-        player.x=3;player.z=3;camera.position.set(player.x,1.7,player.z);
+      smokeReachRelay:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==0)return false;
+        player.active=true;player.paused=false;player.ended=false;
+        player.x=-12;player.z=-18;camera.position.set(player.x,1.7,player.z);
+        campaignUpdate();
+        return campaign.stage===1;
+      },
+      smokeInteractAtTarget:(expectedStage)=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==expectedStage||!campaignTargets[expectedStage])return false;
+        const target=campaignTargets[expectedStage];
+        player.active=true;player.paused=false;player.ended=false;
+        player.x=target.x;player.z=target.z;camera.position.set(player.x,1.7,player.z);
+        campaignInteract();
         return true;
+      },
+      smokeDefeatAllEnemies:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
+        for(const enemy of [...enemies])if(enemy.alive)defeatEnemy(enemy,'SQUAD SUPPORT');
+        return enemies.every(enemy=>!enemy.alive);
       },
       testAimHold:()=>{
         desktopLocked=true;
@@ -1043,7 +1056,8 @@
         return {mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
       },
       getState:()=>({
-        active:player.active,paused:player.paused,campaignActive:campaign.active,campaignStage:campaign.stage,
+        active:player.active,paused:player.paused,ended:player.ended,campaignActive:campaign.active,campaignStage:campaign.stage,
+        objective:campaign.objective,debriefVisible:!document.getElementById('end-screen').classList.contains('hide'),
         insertionActive:missionEnvironment.arrivalActive,insertionProgress:missionEnvironment.arrivalProgress,
         helicopterVisible:missionEnvironment.helicopterVisible,helicopterPosition:missionEnvironment.helicopterPosition,
         dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
