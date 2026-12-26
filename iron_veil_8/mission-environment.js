@@ -1174,6 +1174,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       };
       model.scale.x *= bodyShapeScale.width;
       model.scale.z *= bodyShapeScale.depth;
+      // Keep the squad at its established gameplay distance; reduce the rendered
+      // operators uniformly so they no longer dominate Alex's first-person view.
+      const visualScale = 0.64;
+      model.scale.multiplyScalar(visualScale);
       const normalized = new THREE.Box3().setFromObject(model);
       model.position.y -= normalized.min.y;
       model.traverse(node => {
@@ -1205,6 +1209,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       // horizontal proportion correction.
       actor.weaponProp.scale.set(1 / bodyShapeScale.width, 1, 1 / bodyShapeScale.depth);
       actor.bodyShapeScale = bodyShapeScale;
+      actor.visualScale = visualScale;
       const hand = actor.bones.handR?.bone || null;
       actor.weaponHandBone = hand;
       actor.assetRoot.add(actor.weaponProp);
@@ -1302,7 +1307,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 30.0, right: -3.4 }, { forward: 30.0, right: 3.4 }];
+    const offsets = [{ forward: 18.0, right: -3.4 }, { forward: 18.0, right: 3.4 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -1638,7 +1643,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 30.0, right: -3.4 }, { forward: 30.0, right: 3.4 }];
+    const offsets = [{ forward: 18.0, right: -3.4 }, { forward: 18.0, right: 3.4 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
@@ -1899,7 +1904,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
         modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions,
-        bodyShapeScale: actor.bodyShapeScale || null,
+        bodyShapeScale: actor.bodyShapeScale || null, visualScale: actor.visualScale || null,
         ...projectedBounds(actor),
         weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
