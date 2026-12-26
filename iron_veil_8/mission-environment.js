@@ -429,8 +429,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   // A broad height-field ridge replaces the repeated cone silhouette. Its crest
   // has multiple uneven summits, eroded shoulders and layered low-frequency forms.
   function createRidgeGeometry(radius, height, seed) {
-    const widthSegments = 96;
-    const depthSegments = 48;
+    const widthSegments = 112;
+    const depthSegments = 56;
     const positions = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 3);
     const uvs = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 2);
     const indices = [];
@@ -445,22 +445,28 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         // than a single triangular summit on every ridge.
         const taper = Math.pow(clamp01(1 - Math.pow(Math.abs(along), 1.82)), 0.46);
         const crossSection = Math.pow(clamp01(1 - Math.pow(Math.abs(across), 1.68)), 0.54);
-        const crest = 0.61
-          + 0.095 * Math.sin(along * 3.4 + seed * 1.7)
-          + 0.075 * Math.sin(along * 8.2 - seed)
-          + 0.035 * Math.sin(along * 16.6 + seed * 0.43);
-        const broadNoise = Math.sin(along * 13.7 + across * 7.2 + seed) * 0.48
-          + Math.sin(along * 28.4 - across * 15.1 + seed * 0.71) * 0.32
-          + Math.sin(along * 53.2 + across * 31.6 - seed * 1.31) * 0.20;
+        const summitWest = Math.exp(-Math.pow((along + 0.34 - 0.025 * Math.sin(seed)) / 0.2, 2));
+        const summitEast = Math.exp(-Math.pow((along - 0.27 + 0.03 * Math.cos(seed)) / 0.24, 2));
+        const crest = 0.57
+          + 0.105 * Math.sin(along * 3.1 + seed * 1.7)
+          + 0.058 * Math.sin(along * 7.4 - seed)
+          + 0.022 * Math.sin(along * 13.8 + seed * 0.43)
+          + summitWest * 0.075
+          + summitEast * 0.055;
+        // Keep the terrain forms broad and coherent; high-frequency surface
+        // character is supplied by the scanned PBR maps rather than jagged vertices.
+        const broadNoise = Math.sin(along * 11.8 + across * 6.1 + seed) * 0.52
+          + Math.sin(along * 23.6 - across * 12.2 + seed * 0.71) * 0.32
+          + Math.sin(along * 39.4 + across * 22.4 - seed * 1.31) * 0.16;
         const ridgeBody = height * taper * crossSection * Math.max(0.34, crest);
         const strata = height * taper * crossSection
           * (0.026 * broadNoise
-            + 0.012 * Math.sin(along * 36 + across * 5.5 + seed * 2.1));
+            + 0.009 * Math.sin(along * 28 + across * 4.8 + seed * 2.1));
         const vertex = row * (widthSegments + 1) + column;
         positions[vertex * 3] = along * radius;
         positions[vertex * 3 + 1] = Math.max(0, ridgeBody + strata);
         positions[vertex * 3 + 2] = across * radius * 0.82
-          + broadNoise * 0.9 * taper * crossSection;
+          + broadNoise * 0.72 * taper * crossSection;
         uvs[vertex * 2] = u;
         uvs[vertex * 2 + 1] = v;
         if (row < depthSegments && column < widthSegments) {
@@ -607,7 +613,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   // Rock shoulders frame the playable approach without closing the sightline.
   function createWeatheredOutcropGeometry(seed) {
-    const geometry = new THREE.SphereGeometry(1, 64, 48);
+    const geometry = new THREE.SphereGeometry(1, 72, 56);
     const position = geometry.attributes.position;
     for (let vertex = 0; vertex < position.count; vertex++) {
       const x = position.getX(vertex);
