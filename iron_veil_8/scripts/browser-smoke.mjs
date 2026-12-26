@@ -354,6 +354,9 @@ try {
     if (message.type() === 'error') pageErrors.push('visual-review console: ' + message.text());
   });
   await reviewPage.goto(origin + '/?smoke=1&review=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  // Keep the review WebGL context foregrounded so Chromium does not throttle rendering
+  // while Playwright captures the nine camera-specific stills.
+  await reviewPage.bringToFront();
   await reviewPage.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
   await reviewPage.locator('#campaign-deploy').click();
   await reviewPage.waitForFunction(() => {
@@ -411,7 +414,7 @@ try {
     });
     assert.equal(result.ok, true, `Could not position the visual-review camera for ${view.title}: ${JSON.stringify(result)}`);
     await reviewPage.waitForTimeout(300);
-    await reviewPage.screenshot({ path: join(reviewDir, view.file), type: 'png' });
+    await reviewPage.screenshot({ path: join(reviewDir, view.file), type: 'png', timeout: 90000, animations: 'disabled' });
   }
   const galleryHtml = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
