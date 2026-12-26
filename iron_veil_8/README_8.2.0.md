@@ -21,6 +21,7 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Added a 15-part instanced communications-hut facade trim batch for window guards, door jambs and corner protection.
 - Extended the VX-9 detail pass with ejection-port components, charging controls, bolt catch, magazine release, buffer tube, sling loops, gas tube and muzzle-brake ports.
 - Extended browser regression tests to validate material maps, geometry/instance budgets, zero added dynamic detail lights, and visual rendering in a phone-sized Chromium session.
+- Added an automated 9-image visual-review gallery covering the valley overview, both communications buildings, rocky approach, wet ground/vegetation, helicopter zone, squad formation and first-person VX-9. The CI artifact includes a local `index.html` gallery so reviewers can browse stills without launching the game.
 
 ## Verification still required
 
