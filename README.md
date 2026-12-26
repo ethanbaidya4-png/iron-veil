@@ -38,7 +38,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser smoke test exercises the insertion, squad, controls, combat support and deterministic Mission 01 story progression. It is not a substitute for a human visual playthrough or physical Android testing.
+The browser smoke test exercises insertion, squad loading, controls, objective prompts and E-key interactions, Rook's dog-tag pickup state, squad support and the final debrief. Test-only helpers position the player and force-complete the enemy encounter, so it does not prove natural player combat or replace a human playthrough or physical Android testing.
 
 ## Project limitations
 
