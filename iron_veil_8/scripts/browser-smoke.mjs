@@ -205,7 +205,7 @@ try {
   assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(4)), true, 'Could not move to the dog-tag objective.');
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /COLLECT DOG TAGS/i);
-  await page.keyboard.press('E');
+  await page.locator('#campaign-interact').click();
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 2;
