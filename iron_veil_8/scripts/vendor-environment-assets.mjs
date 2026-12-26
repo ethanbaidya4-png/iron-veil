@@ -6,9 +6,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const targetDir = resolve(root, 'assets/environment');
 const baseUrl = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/';
 const assets = [
-  { name: 'dark-rock-albedo-2k.jpg', source: 'dark_rock_diff_2k.jpg' },
-  { name: 'dark-rock-normal-2k.jpg', source: 'dark_rock_nor_gl_2k.jpg' },
-  { name: 'dark-rock-roughness-2k.jpg', source: 'dark_rock_rough_2k.jpg' },
+  { name: 'dark-rock-albedo-2k.jpg', source: 'dark_rock/dark_rock_diff_2k.jpg' },
+  { name: 'dark-rock-normal-2k.jpg', source: 'dark_rock/dark_rock_nor_gl_2k.jpg' },
+  { name: 'dark-rock-roughness-2k.jpg', source: 'dark_rock/dark_rock_rough_2k.jpg' },
   { name: 'dark-rock-displacement-2k.jpg', source: 'dark_rock/dark_rock_disp_2k.jpg' },
   { name: 'weathered-rock-albedo-2k.jpg', source: 'rock_boulder_dry/rock_boulder_dry_diff_2k.jpg' },
   { name: 'weathered-rock-normal-2k.jpg', source: 'rock_boulder_dry/rock_boulder_dry_nor_gl_2k.jpg' },
