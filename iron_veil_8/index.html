@@ -1626,13 +1626,6 @@
           textureSize:entry.map?.image?.width||0
         })),
         vx9DetailParts:weapon.children.filter(part=>part.name==='VX9_DETAIL_PART').length,
-        rendererDiagnostics:{
-          pixelRatio:renderer.getPixelRatio(),
-          geometryCount:renderer.info.memory.geometries,
-          textureCount:renderer.info.memory.textures,
-          drawCalls:renderer.info.render.calls,
-          triangles:renderer.info.render.triangles
-        },
         squad:missionEnvironment.debugSnapshot()
       })
     };
