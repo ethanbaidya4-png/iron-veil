@@ -23,6 +23,7 @@ server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
 server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 let browser;
 let page;
+let mobilePage;
 const pageErrors = [];
 const failedRequests = [];
 try {
@@ -264,6 +265,39 @@ try {
   assert.deepEqual(pageErrors, [], 'Browser console/page errors were reported.');
 
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-browser-smoke.png'), fullPage: false });
+
+  // Run a separate phone-sized browser session to exercise the real touch handlers.
+  mobilePage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true
+  });
+  mobilePage.on('pageerror', error => pageErrors.push('mobile: ' + error.message));
+  await mobilePage.goto(origin + '/?smoke=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await mobilePage.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
+  await mobilePage.locator('#campaign-deploy').click();
+  await mobilePage.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().insertionActive === true, undefined, { timeout: 10000 });
+  await mobilePage.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state && state.insertionActive === false && state.dialogueVisible === true;
+  }, undefined, { timeout: 45000 });
+  for (let line = 1; line <= 7; line++) {
+    await mobilePage.evaluate(() => window.__IRON_VEIL_DEBUG__.continueDialogue());
+    await mobilePage.waitForFunction(expected => {
+      const state = window.__IRON_VEIL_DEBUG__?.getState();
+      return state && (state.dialogueLine === expected || state.dialogueVisible === false);
+    }, line, { timeout: 3000 });
+  }
+  await mobilePage.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state && state.dialogueVisible === false && state.paused === false && state.active === true;
+  }, undefined, { timeout: 5000 });
+  const mobileControls = await mobilePage.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeTouchControls());
+  assert.equal(mobileControls.ok, true, `Phone joystick, touch-look and fire controls must all respond: ${JSON.stringify(mobileControls)}`);
+  await mobilePage.close();
+  mobilePage = null;
+
   console.log(JSON.stringify({
     passed: true,
     dialogueButton: buttonGeometry,
@@ -271,6 +305,7 @@ try {
     landedHelicopterVisible: insertionHandoff.helicopterVisible,
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
+    mobileControls,
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, modelDimensions: actor.modelDimensions, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponSupportError: actor.weaponSupportError, supportHandAvailable: actor.supportHandAvailable, leftArmChainAvailable: actor.leftArmChainAvailable, rightHandPosition: actor.rightHandPosition, weaponPosition: actor.weaponPosition })),
     objectiveWalking: { relay: relayWalk, power: powerWalk, record: recordWalk, tags: tagsWalk, extraction: extractionWalk },
     campaignPlayerCombat: campaignCombat,
@@ -295,6 +330,7 @@ try {
   console.error('Browser smoke test server output:', serverOutput);
   process.exitCode = 1;
 } finally {
+  if (mobilePage) await mobilePage.close().catch(() => {});
   if (browser) await browser.close().catch(() => {});
   server.kill('SIGTERM');
   await rm(dataDir, { recursive: true, force: true });
