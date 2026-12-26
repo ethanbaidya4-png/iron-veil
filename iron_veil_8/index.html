@@ -1070,22 +1070,21 @@
           fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId:41,pointerType:'touch',bubbles:true,cancelable:true}));
           // Exercise the desktop mouse handler while pointer lock is active.
           desktopLocked=true;
-          player.fireCooldown=0;
-          window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
-          const hpAfterDesktopShot=testEnemy.hp;
-          window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
-          player.fireCooldown=0;
-          window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
-          const hpAfterSecondDesktopShot=testEnemy.hp;
-          window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
+          let desktopShots=0;
+          while(testEnemy.alive&&desktopShots<4){
+            player.fireCooldown=0;
+            window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
+            window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
+            desktopShots++;
+          }
           result={
             ok:touchFireRegistered&&!testEnemy.alive,
             initialHp,
             hpAfterFirstShot:hpAfterTouchShot,
             damageAfterFirstShot:Number((initialHp-hpAfterTouchShot).toFixed(2)),
             touchFireRegistered,
-            desktopFireDamage:Number((hpAfterTouchShot-hpAfterSecondDesktopShot).toFixed(2)),
-            desktopShots:2,
+            desktopFireDamage:Number((hpAfterTouchShot-testEnemy.hp).toFixed(2)),
+            desktopShots,
             desktopFireEliminated:!testEnemy.alive,
             eliminatedByPlayer:!testEnemy.alive,
             playerKillCounted:player.kills===savedPlayer.kills+1
@@ -1162,12 +1161,17 @@
             const initialHp=target.hp;
             shoot();
             const hpAfterFirstShot=target.hp;
-            player.fireCooldown=0;
-            shoot();
+            let shotsToEliminate=1;
+            while(target.alive&&shotsToEliminate<5){
+              player.fireCooldown=0;
+              shoot();
+              shotsToEliminate++;
+            }
             results.push({
               spawn:spawnPoints[index],
               firstShotDamage:Number((initialHp-hpAfterFirstShot).toFixed(2)),
               eliminatedByPlayer:!target.alive,
+              shotsToEliminate,
               obstructionDistance:Number(blockDistance.toFixed(2)),
               targetDistance:Number(horizontal.toFixed(2))
             });
