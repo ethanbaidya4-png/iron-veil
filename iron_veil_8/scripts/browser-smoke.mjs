@@ -181,6 +181,11 @@ try {
   }, undefined, { timeout: 5000 });
 
   // Confirm squad support fire before using a deterministic combat completion helper.
+  const campaignCombat = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeCampaignCombat());
+  assert.equal(campaignCombat.ok, true, `Every campaign ambush spawn must be damageable and killable by player fire: ${JSON.stringify(campaignCombat)}`);
+  assert.equal(campaignCombat.results.length, 4, 'Expected a player-led combat check for each of the four campaign hostiles.');
+  assert.ok(campaignCombat.results.every(result => result.firstShotDamage > 0 && result.eliminatedByPlayer), 'Each campaign hostile must take damage and be eliminated by the player.');
+
   await page.waitForFunction(() => (window.__IRON_VEIL_DEBUG__?.getState().squadSupportShots || 0) > 0, undefined, { timeout: 25000 });
   const fireMoveResult = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runFireMoveTest());
   assert.equal(fireMoveResult.mouseHeld, true, 'The left mouse button must set the continuous-fire input.');
@@ -253,6 +258,7 @@ try {
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponSupportError: actor.weaponSupportError, supportHandAvailable: actor.supportHandAvailable, leftArmChainAvailable: actor.leftArmChainAvailable, rightHandPosition: actor.rightHandPosition, weaponPosition: actor.weaponPosition })),
+    campaignPlayerCombat: campaignCombat,
     combatEncounter: { aliveEnemiesBeforeStoryTransition: combatState.aliveEnemies, squadSupportShots: combatState.squadSupportShots, squadAmmo: combatState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
     missionFlow: { finalStage: finalState.campaignStage, debriefVisible: finalState.debriefVisible, dogTagsCollected: true, debriefCopy },
     campaignActive: finalState.campaignActive,
