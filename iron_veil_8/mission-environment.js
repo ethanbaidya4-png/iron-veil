@@ -974,7 +974,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const joint = actor.bones[jointKey]?.bone;
     const child = actor.bones[childKey]?.bone;
     if (!joint || !child || !joint.parent) return false;
-    actor.group.updateMatrixWorld(true);
+    actor.group.updateWorldMatrix(true, true);
     const jointPosition = joint.getWorldPosition(new THREE.Vector3());
     const childPosition = child.getWorldPosition(new THREE.Vector3());
     const currentDirection = childPosition.sub(jointPosition);
@@ -987,7 +987,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const desiredWorldRotation = swing.multiply(currentWorldRotation);
     const parentWorldInverse = joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     joint.quaternion.copy(parentWorldInverse.multiply(desiredWorldRotation));
-    actor.group.updateMatrixWorld(true);
+    actor.group.updateWorldMatrix(true, true);
     return true;
   }
 
@@ -997,7 +997,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const hand = actor.bones.handL?.bone;
     if (!upper || !lower || !hand) return false;
 
-    actor.group.updateMatrixWorld(true);
+    actor.group.updateWorldMatrix(true, true);
     const shoulder = upper.getWorldPosition(new THREE.Vector3());
     const elbow = lower.getWorldPosition(new THREE.Vector3());
     const wrist = hand.getWorldPosition(new THREE.Vector3());
@@ -1042,8 +1042,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     if (!actor.weaponProp) return;
     let handGripValid = false;
     if (actor.weaponHandBone && actor.assetRoot) {
-      actor.group.updateMatrixWorld(true);
-      actor.assetRoot.updateMatrixWorld(true);
+      actor.group.updateWorldMatrix(true, true);
+      actor.assetRoot.updateWorldMatrix(true, true);
       const handPosition = actor.weaponHandBone.getWorldPosition(new THREE.Vector3());
       actor.group.worldToLocal(handPosition);
       // Imported locomotion clips can contain unusual joint transforms. Do not let a
@@ -1074,7 +1074,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       return;
     }
 
-    actor.group.updateMatrixWorld(true);
+    actor.group.updateWorldMatrix(true, true);
     actor.weaponSupportError = null;
     const supportTarget = actor.weaponProp.localToWorld(new THREE.Vector3(0, 0.012, -0.39));
     const supportHandValid = placeSupportHandOnRifle(actor, supportTarget);
