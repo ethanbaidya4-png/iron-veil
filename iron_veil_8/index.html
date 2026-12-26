@@ -1021,7 +1021,10 @@
         if(!browserSmokeTest||!campaign.active||campaign.stage!==expectedStage||!campaignTargets[expectedStage])return false;
         const target=campaignTargets[expectedStage];
         player.active=true;player.paused=false;player.ended=false;
-        player.x=target.x;player.z=target.z;camera.position.set(player.x,1.7,player.z);
+        player.x=target.x;player.z=expectedStage===4?target.z-2.6:target.z;
+        if(expectedStage===4){player.yaw=Math.PI;player.pitch=-0.42;}
+        camera.position.set(player.x,1.7,player.z);
+        camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
         return true;
       },
       smokeDefeatAllEnemies:()=>{
