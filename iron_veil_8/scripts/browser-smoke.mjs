@@ -199,6 +199,9 @@ try {
   const playerCombatResult = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlayerCombat());
   assert.equal(playerCombatResult.ok, true, `Player-led campaign combat must damage and eliminate a hostile: ${JSON.stringify(playerCombatResult)}`);
   assert.ok(playerCombatResult.damageAfterFirstShot > 0, 'A valid player shot must reduce enemy HP.');
+  assert.equal(playerCombatResult.touchFireRegistered, true, 'The touchscreen fire button must register a player shot.');
+  assert.ok(playerCombatResult.desktopFireDamage > 0, 'The desktop mouse-fire handler must damage the target.');
+  assert.equal(playerCombatResult.desktopFireEliminated, true, 'The desktop mouse-fire handler must be able to eliminate the hostile.');
   assert.equal(playerCombatResult.eliminatedByPlayer, true, "The player's follow-up shot must eliminate the hostile.");
 
   assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeDefeatAllEnemies()), true, 'Could not deterministically complete the remaining hostile encounter.');
