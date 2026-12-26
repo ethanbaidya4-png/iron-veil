@@ -336,7 +336,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   })));
 
   // Rounded utility helicopter with a glazed cockpit, engine cowling, tapered tail and working rotors.
-  const helicopterLanding = new THREE.Vector3(6.5, 1.2, 15.5);
+  const helicopterLanding = new THREE.Vector3(5.5, 1.2, 12.5);
   const helicopter = new THREE.Group();
   helicopter.name = 'IRON_VEIL_INSERTION_HELICOPTER';
   root.add(helicopter);
@@ -820,8 +820,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   const arrivalCameraLook = new THREE.Vector3();
   const arrivalCameraFrames = [
     { at: 0, position: new THREE.Vector3(15, 10, 17), target: new THREE.Vector3(3, 5, 2) },
-    { at: 0.34, position: new THREE.Vector3(17, 8, 11), target: new THREE.Vector3(9, 6, 3) },
-    { at: 0.7, position: new THREE.Vector3(15, 5.5, 20), target: new THREE.Vector3(7.2, 1.5, 12.2) },
+    { at: 0.34, position: new THREE.Vector3(16, 8, 9), target: new THREE.Vector3(8, 5.5, 2) },
+    { at: 0.7, position: new THREE.Vector3(12, 5.5, 17), target: new THREE.Vector3(6.2, 1.5, 12.5) },
     { at: 1, position: new THREE.Vector3(), target: new THREE.Vector3() }
   ];
 
