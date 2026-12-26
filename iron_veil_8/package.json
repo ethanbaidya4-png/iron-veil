@@ -1,8 +1,8 @@
 {
   "name": "iron-veil-8",
-  "version": "8.1.1",
+  "version": "8.1.2",
   "private": true,
-  "description": "IRON VEIL 8.1.1 cinematic Mission 01 environment and campaign prototype",
+  "description": "IRON VEIL 8.1.2 rigged squad characters, movement animation and cinematic insertion prototype",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",

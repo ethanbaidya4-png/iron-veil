@@ -5,6 +5,7 @@ on:
       - main
       - feature/8.1-campaign-mission-foundation
       - feature/8.1.1-cinematic-mission-environment
+      - feature/8.1.2-character-animation
   pull_request:
   workflow_dispatch:
 jobs:
