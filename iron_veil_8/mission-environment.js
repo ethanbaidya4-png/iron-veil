@@ -568,7 +568,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   // Rock shoulders frame the playable approach without closing the sightline.
   function createWeatheredOutcropGeometry(seed) {
-    const geometry = new THREE.IcosahedronGeometry(1, 3);
+    const geometry = new THREE.SphereGeometry(1, 40, 32);
     const position = geometry.attributes.position;
     for (let vertex = 0; vertex < position.count; vertex++) {
       const x = position.getX(vertex);
