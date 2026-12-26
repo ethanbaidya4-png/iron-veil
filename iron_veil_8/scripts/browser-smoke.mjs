@@ -140,6 +140,14 @@ try {
   assert.equal(postInsertionState.visualMaterials.length, 6, 'Expected PBR QA for terrain, rock, concrete and steel materials.');
   assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
   assert.ok(postInsertionState.vx9DetailParts >= 40, `Expected the VX-9 detail pass to add 40+ physical parts; found ${postInsertionState.vx9DetailParts}.`);
+  assert.ok(postInsertionState.environmentDetails.terrainVertices >= 2401, 'Valley terrain must use the denser 48-segment mesh.');
+  assert.equal(postInsertionState.environmentDetails.distantPeakCount, 10, 'All ten distant valley ridges must remain present.');
+  assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
+  assert.ok(postInsertionState.environmentDetails.scrubInstances >= 30 && postInsertionState.environmentDetails.scrubInstances <= 46, 'Instanced alpine scrub must stay within its mobile geometry budget.');
+  assert.equal(postInsertionState.environmentDetails.roofRibInstances, 16, 'Communications compound roof detailing must be instanced.');
+  assert.equal(postInsertionState.environmentDetails.dynamicDetailLights, 0, 'Visual dressing must not add costly dynamic point lights.');
+  assert.equal(postInsertionState.weaponMaterials.length, 3, 'Expected metal, polymer and rubber PBR finishes on the VX-9.');
+  assert.ok(postInsertionState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap && entry.textureSize === 128), 'VX-9 finishes must use complete 128px PBR maps.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
   assert.ok(postInsertionState.squad[0].modelHeight <= 1.49 && postInsertionState.squad[1].modelHeight <= 1.45, 'Rook and Elena must use their new reduced target heights.');
   assert.ok(postInsertionState.squad.every(actor => actor.modelDimensions && actor.modelDimensions.width > 0 && actor.modelDimensions.depth > 0), 'Both squad actors must expose measured normalized model dimensions for proportion review.');
