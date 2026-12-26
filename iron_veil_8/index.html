@@ -492,6 +492,96 @@
     const leftGlove=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),gloveMat);leftGlove.scale.set(1.05,.82,1.25);leftGlove.position.set(.12,-.31,-.94);weapon.add(leftGlove);
     const rightSleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.31,4,8),sleeveMat);rightSleeve.position.set(.48,-.4,-.4);rightSleeve.rotation.x=-.42;rightSleeve.rotation.z=.24;weapon.add(rightSleeve);
     const rightGlove=new THREE.Mesh(new THREE.SphereGeometry(.095,10,8),gloveMat);rightGlove.position.set(.4,-.29,-.56);weapon.add(rightGlove);
+    // VX-9 5.56 rifle detail pass: distinct upper/lower receiver, controls,
+    // rail teeth, handguard vents, barrel collars and magazine ribs.
+    const weaponMetal = new THREE.MeshStandardMaterial({ color: 0x343c3d, roughness: 0.38, metalness: 0.78 });
+    const weaponEdge = new THREE.MeshStandardMaterial({ color: 0x59615d, roughness: 0.43, metalness: 0.72 });
+    const weaponPolymer = new THREE.MeshStandardMaterial({ color: 0x202729, roughness: 0.76, metalness: 0.12 });
+    const weaponRubber = new THREE.MeshStandardMaterial({ color: 0x101719, roughness: 0.94, metalness: 0.02 });
+    const weaponRecess = new THREE.MeshStandardMaterial({ color: 0x0c1214, roughness: 0.68, metalness: 0.18 });
+    const addWeaponPart = (geometry, material, x, y, z, rotation = null) => {
+      const part = new THREE.Mesh(geometry, material);
+      part.position.set(x, y, z);
+      if (rotation) part.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
+      weapon.add(part);
+      return part;
+    };
+
+    // Raised upper receiver and tactile side controls.
+    addWeaponPart(new THREE.BoxGeometry(.19,.075,.54), weaponMetal, .28,-.125,-.62);
+    addWeaponPart(new THREE.BoxGeometry(.012,.072,.19), weaponEdge, .392,-.174,-.47);
+    addWeaponPart(new THREE.BoxGeometry(.012,.045,.105), weaponRecess, .401,-.174,-.47);
+    addWeaponPart(new THREE.BoxGeometry(.035,.026,.11), weaponMetal, .18,-.115,-.43);
+    addWeaponPart(new THREE.BoxGeometry(.055,.018,.09), weaponEdge, .16,-.134,-.42);
+    for (const side of [-1,1]) {
+      const x = .28 + side * .106;
+      for (const z of [-.36,-.56,-.74]) {
+        const pin = addWeaponPart(new THREE.CylinderGeometry(.018,.018,.012,12), weaponEdge, x,-.235,z,{z:Math.PI/2});
+        pin.rotation.z = Math.PI/2;
+        const centre = addWeaponPart(new THREE.CylinderGeometry(.006,.006,.014,8), weaponRecess, x + side*.006,-.235,z,{z:Math.PI/2});
+        centre.rotation.z = Math.PI/2;
+      }
+    }
+    const selector = addWeaponPart(new THREE.BoxGeometry(.055,.018,.035), weaponEdge, .405,-.265,-.385);
+    selector.rotation.z = -.28;
+    addWeaponPart(new THREE.BoxGeometry(.035,.045,.055), weaponMetal, .17,-.18,-.37);
+
+    // Full-length Picatinny top rail with individual transverse lugs.
+    addWeaponPart(new THREE.BoxGeometry(.105,.028,.58), weaponMetal, .28,-.078,-.67);
+    for (let i=0;i<13;i++) {
+      const z = -.405 - i*.043;
+      addWeaponPart(new THREE.BoxGeometry(.118,.018,.016), weaponEdge, .28,-.058,z);
+    }
+    // Handguard slots are recessed dark openings, not painted stripes.
+    for (const side of [-1,1]) {
+      const x = .28 + side*.101;
+      for (let i=0;i<7;i++) {
+        const z = -.72 - i*.047;
+        const vent = addWeaponPart(new THREE.BoxGeometry(.009,.027,.026), weaponRecess, x,-.225,z);
+        vent.rotation.z = side*.08;
+      }
+      for (let i=0;i<3;i++) {
+        const z = -.82 - i*.065;
+        const fastener = addWeaponPart(new THREE.CylinderGeometry(.009,.009,.012,10), weaponEdge, .28+side*.108,-.29,z,{z:Math.PI/2});
+        fastener.rotation.z = Math.PI/2;
+      }
+    }
+
+    // Gas block, front sight tower, barrel collars and threaded muzzle bands.
+    addWeaponPart(new THREE.BoxGeometry(.15,.12,.13), weaponMetal, .28,-.155,-1.005);
+    addWeaponPart(new THREE.BoxGeometry(.026,.11,.035), weaponEdge, .28,-.055,-1.025);
+    addWeaponPart(new THREE.BoxGeometry(.12,.018,.025), weaponEdge, .28,-.012,-1.025);
+    for (const [z,radius,length] of [[-.97,.047,.026],[-1.14,.043,.022],[-1.29,.052,.018]]) {
+      const collar = addWeaponPart(new THREE.CylinderGeometry(radius,radius,length,16), weaponEdge,.28,-.205,z);
+      collar.rotation.x = Math.PI/2;
+    }
+    for (let i=0;i<3;i++) {
+      const band = addWeaponPart(new THREE.CylinderGeometry(.056,.056,.012,16), weaponMetal,.28,-.205,-1.405+i*.023);
+      band.rotation.x = Math.PI/2;
+    }
+
+    // Magazine witness window, floor plate and pressed reinforcement ribs.
+    addWeaponPart(new THREE.BoxGeometry(.018,.12,.075), weaponRecess, .355,-.405,-.52);
+    addWeaponPart(new THREE.BoxGeometry(.021,.018,.06), weaponEdge, .367,-.405,-.52);
+    for (let i=0;i<4;i++) {
+      addWeaponPart(new THREE.BoxGeometry(.138,.012,.012), weaponEdge,.28,-.31-i*.045,-.52);
+    }
+    addWeaponPart(new THREE.BoxGeometry(.145,.026,.215), weaponRubber,.28,-.535,-.52);
+
+    // Trigger guard and trigger add a readable silhouette beneath the receiver.
+    const triggerGuard = addWeaponPart(new THREE.TorusGeometry(.075,.009,8,20,Math.PI), weaponMetal,.28,-.355,-.47);
+    triggerGuard.rotation.z = Math.PI;
+    addWeaponPart(new THREE.BoxGeometry(.012,.065,.012), weaponEdge,.28,-.36,-.47,{z:-.16});
+    // Subtle grip panels add polymer texture without adding heavy geometry.
+    for (const side of [-1,1]) {
+      const panel = addWeaponPart(new THREE.BoxGeometry(.012,.17,.105), weaponRubber,.28+side*.062,-.402,-.47);
+      panel.rotation.x = -.18;
+      for(let i=0;i<4;i++) {
+        const groove = addWeaponPart(new THREE.BoxGeometry(.014,.009,.088), weaponEdge,.28+side*.069,-.345-i*.034,-.47);
+        groove.rotation.x = -.18;
+      }
+    }
+
     weapon.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;}});
     const attachmentGroup=new THREE.Group();weapon.add(attachmentGroup);
     function applyAttachments(){while(attachmentGroup.children.length){const o=attachmentGroup.children[0];attachmentGroup.remove(o);if(o.geometry)o.geometry.dispose();}const optic=document.getElementById('optic-select')?.value||'reflex',muzzleType=document.getElementById('muzzle-select')?.value||'comp',underbarrel=document.getElementById('grip-select')?.value||'vertical';if(optic==='4x'){const tube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.28,12),materials.black);tube.rotation.x=Math.PI/2;tube.position.set(.28,-.025,-.63);attachmentGroup.add(tube);const glassLens=new THREE.Mesh(new THREE.CircleGeometry(.064,16),new THREE.MeshBasicMaterial({color:0x72d9e6,transparent:true,opacity:.35}));glassLens.position.set(.28,-.025,-.78);attachmentGroup.add(glassLens);}else{const opticBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.22),materials.black);opticBody.position.set(.28,-.02,-.61);attachmentGroup.add(opticBody);const ring=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,7,18),new THREE.MeshBasicMaterial({color:0x75e8e5}));ring.position.set(.28,.055,-.61);attachmentGroup.add(ring);}if(muzzleType==='suppressor'){const silencer=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.42,12),materials.dark);silencer.rotation.x=Math.PI/2;silencer.position.set(.28,-.205,-1.56);attachmentGroup.add(silencer);}else{const comp=new THREE.Mesh(new THREE.BoxGeometry(.13,.1,.18),materials.dark);comp.position.set(.28,-.205,-1.48);attachmentGroup.add(comp);}if(underbarrel==='laser'){const laser=new THREE.Mesh(new THREE.BoxGeometry(.11,.08,.16),materials.black);laser.position.set(.28,-.34,-.92);attachmentGroup.add(laser);const diode=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xff4545}));diode.position.set(.28,-.34,-1.02);attachmentGroup.add(diode);}}
