@@ -1381,6 +1381,21 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     get arrivalProgress() { return arrivalTime < 0 ? 1 : THREE.MathUtils.clamp(arrivalTime / arrivalDuration, 0, 1); },
     get helicopterVisible() { return helicopter.visible; },
     get helicopterPosition() { return helicopter.position.toArray().map(value => Number(value.toFixed(2))); },
+    visualMaterialSnapshot() {
+      return [
+        ['terrain', terrain.material],
+        ['rock', rock],
+        ['darkRock', darkRock],
+        ['concrete', wetConcrete],
+        ['steel', steel],
+        ['darkSteel', darkSteel]
+      ].map(([name, entry]) => ({
+        name,
+        hasColorMap: !!entry.map,
+        hasNormalMap: !!entry.normalMap,
+        hasRoughnessMap: !!entry.roughnessMap
+      }));
+    },
     debugSnapshot() {
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
