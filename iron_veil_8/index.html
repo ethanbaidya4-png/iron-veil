@@ -501,6 +501,7 @@
     const weaponRecess = new THREE.MeshStandardMaterial({ color: 0x0c1214, roughness: 0.68, metalness: 0.18 });
     const addWeaponPart = (geometry, material, x, y, z, rotation = null) => {
       const part = new THREE.Mesh(geometry, material);
+      part.name = 'VX9_DETAIL_PART';
       part.position.set(x, y, z);
       if (rotation) part.rotation.set(rotation.x || 0, rotation.y || 0, rotation.z || 0);
       weapon.add(part);
@@ -1510,6 +1511,8 @@
         pointerLocked:document.pointerLockElement===canvas,ads:player.ads,cameraFov:Number(camera.fov.toFixed(2)),
         ammo:player.ammo,x:Number(player.x.toFixed(2)),z:Number(player.z.toFixed(2)),fireHeld,
         aliveEnemies:enemies.filter(enemy=>enemy.alive).length,squadSupportShots,
+        visualMaterials:missionEnvironment.visualMaterialSnapshot(),
+        vx9DetailParts:weapon.children.filter(part=>part.name==='VX9_DETAIL_PART').length,
         squad:missionEnvironment.debugSnapshot()
       })
     };
