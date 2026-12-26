@@ -1332,20 +1332,33 @@
         return {held,released};
       },
       runFireMoveTest:()=>{
-        // Run a deterministic slice of the normal update loop after exercising the
-        // same desktop mousedown/mouseup handlers used by the real mouse.
+        // Exercise the real mouse-fire handler and normal movement update without
+        // moving the live campaign player away from the record objective.
+        const savedPlayer={...player},savedKeys={...keys};
+        const savedCameraPosition=camera.position.clone(),savedCameraRotation=camera.rotation.clone();
+        const savedMove={x:moveX,y:moveY,desktopLocked,fireHeld};
+        const savedFireActive=fireButton.classList.contains('active');
         player.x=0;player.z=21;player.yaw=0;player.health=100;
         player.active=true;player.paused=false;player.ended=false;player.isDead=false;
         player.ammo=30;player.reserve=150;player.fireCooldown=0;player.reloading=false;
         player.sprint=false;player.crouch=false;player.slideTimer=0;
+        Object.keys(keys).forEach(key=>{keys[key]=false;});
         keys.KeyW=true;moveX=0;moveY=0;desktopLocked=true;
+        camera.position.set(player.x,1.68,player.z);camera.rotation.set(0,player.yaw,0,'YXZ');
         const before={ammo:player.ammo,z:player.z};
         window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
         const mouseHeld=fireHeld;
         for(let frame=0;frame<24;frame++)update(1/60);
         window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
-        keys.KeyW=false;moveX=0;moveY=0;desktopLocked=document.pointerLockElement===canvas;
-        return {mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
+        const result={mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
+        Object.assign(player,savedPlayer);
+        Object.keys(keys).forEach(key=>{delete keys[key];});
+        Object.assign(keys,savedKeys);
+        moveX=savedMove.x;moveY=savedMove.y;desktopLocked=savedMove.desktopLocked;fireHeld=savedMove.fireHeld;
+        fireButton.classList.toggle('active',savedFireActive);
+        camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);camera.updateMatrixWorld(true);
+        updateHud();
+        return result;
       },
       getState:()=>({
         active:player.active,paused:player.paused,ended:player.ended,campaignActive:campaign.active,campaignStage:campaign.stage,
