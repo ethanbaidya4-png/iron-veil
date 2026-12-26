@@ -1069,9 +1069,14 @@
           const touchFireRegistered=hpAfterTouchShot<initialHp;
           fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId:41,pointerType:'touch',bubbles:true,cancelable:true}));
           // Exercise the desktop mouse handler while pointer lock is active.
-          player.fireCooldown=0;desktopLocked=true;
+          desktopLocked=true;
+          player.fireCooldown=0;
           window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
           const hpAfterDesktopShot=testEnemy.hp;
+          window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
+          player.fireCooldown=0;
+          window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
+          const hpAfterSecondDesktopShot=testEnemy.hp;
           window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
           result={
             ok:touchFireRegistered&&!testEnemy.alive,
@@ -1079,7 +1084,8 @@
             hpAfterFirstShot:hpAfterTouchShot,
             damageAfterFirstShot:Number((initialHp-hpAfterTouchShot).toFixed(2)),
             touchFireRegistered,
-            desktopFireDamage:Number((hpAfterTouchShot-hpAfterDesktopShot).toFixed(2)),
+            desktopFireDamage:Number((hpAfterTouchShot-hpAfterSecondDesktopShot).toFixed(2)),
+            desktopShots:2,
             desktopFireEliminated:!testEnemy.alive,
             eliminatedByPlayer:!testEnemy.alive,
             playerKillCounted:player.kills===savedPlayer.kills+1
