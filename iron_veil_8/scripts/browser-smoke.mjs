@@ -137,6 +137,9 @@ try {
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
+  assert.equal(postInsertionState.visualMaterials.length, 6, 'Expected PBR QA for terrain, rock, concrete and steel materials.');
+  assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
+  assert.ok(postInsertionState.vx9DetailParts >= 40, `Expected the VX-9 detail pass to add 40+ physical parts; found ${postInsertionState.vx9DetailParts}.`);
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
   assert.ok(postInsertionState.squad[0].modelHeight <= 1.49 && postInsertionState.squad[1].modelHeight <= 1.45, 'Rook and Elena must use their new reduced target heights.');
   assert.ok(postInsertionState.squad.every(actor => actor.modelDimensions && actor.modelDimensions.width > 0 && actor.modelDimensions.depth > 0), 'Both squad actors must expose measured normalized model dimensions for proportion review.');
