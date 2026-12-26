@@ -78,6 +78,73 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     return texture;
   }
 
+  // Generate lightweight, tileable tangent-space normals and roughness maps alongside
+  // the colour maps. These are procedural PBR detail maps, not flat colour noise.
+  function makeSurfaceRelief(kind, size = 256) {
+    const normalCanvas = document.createElement('canvas');
+    const roughnessCanvas = document.createElement('canvas');
+    normalCanvas.width = normalCanvas.height = size;
+    roughnessCanvas.width = roughnessCanvas.height = size;
+    const normalCtx = normalCanvas.getContext('2d');
+    const roughnessCtx = roughnessCanvas.getContext('2d');
+    const normalImage = normalCtx.createImageData(size, size);
+    const roughnessImage = roughnessCtx.createImageData(size, size);
+    const heights = new Float32Array(size * size);
+    const tau = Math.PI * 2;
+    const seed = ({ ground: 1.7, concrete: 3.1, rock: 4.9, metal: 6.3 }[kind] || 2.4);
+    const baseRoughness = ({ ground: 0.94, concrete: 0.86, rock: 0.97, metal: 0.48 }[kind] || 0.82);
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const broad = Math.sin(tau * (u * 3 + seed)) * Math.cos(tau * (v * 4 - seed * 0.31));
+        const medium = Math.sin(tau * (u * 13 + v * 7 + seed)) * Math.cos(tau * (v * 11 - u * 5));
+        const fine = Math.sin(tau * (u * 37 + seed * 0.7)) * Math.cos(tau * (v * 31 - seed * 0.4));
+        const brushed = kind === 'metal'
+          ? Math.sin(tau * (v * 82 + Math.sin(u * tau * 5) * 0.025 + seed))
+          : 0;
+        heights[y * size + x] = kind === 'metal'
+          ? broad * 0.035 + medium * 0.018 + brushed * 0.012
+          : broad * 0.075 + medium * 0.052 + fine * 0.022;
+      }
+    }
+    const normalStrength = kind === 'metal' ? 5.2 : kind === 'concrete' ? 7.2 : 6.0;
+    for (let y = 0; y < size; y++) {
+      const ym = (y + size - 1) % size, yp = (y + 1) % size;
+      for (let x = 0; x < size; x++) {
+        const xm = (x + size - 1) % size, xp = (x + 1) % size;
+        const index = (y * size + x) * 4;
+        const dx = (heights[y * size + xp] - heights[y * size + xm]) * normalStrength;
+        const dy = (heights[yp * size + x] - heights[ym * size + x]) * normalStrength;
+        const nx = -dx, ny = -dy, nz = 1;
+        const length = Math.hypot(nx, ny, nz) || 1;
+        normalImage.data[index] = Math.round((nx / length * 0.5 + 0.5) * 255);
+        normalImage.data[index + 1] = Math.round((ny / length * 0.5 + 0.5) * 255);
+        normalImage.data[index + 2] = Math.round((nz / length * 0.5 + 0.5) * 255);
+        normalImage.data[index + 3] = 255;
+        const detail = Math.sin(tau * (x / size * 19 + y / size * 23 + seed)) * 0.035;
+        const variation = Math.max(0, Math.min(1, baseRoughness + detail - heights[y * size + x] * 0.12));
+        const roughness = Math.round(variation * 255);
+        roughnessImage.data[index] = roughness;
+        roughnessImage.data[index + 1] = roughness;
+        roughnessImage.data[index + 2] = roughness;
+        roughnessImage.data[index + 3] = 255;
+      }
+    }
+    normalCtx.putImageData(normalImage, 0, 0);
+    roughnessCtx.putImageData(roughnessImage, 0, 0);
+    const normalMap = new THREE.CanvasTexture(normalCanvas);
+    const roughnessMap = new THREE.CanvasTexture(roughnessCanvas);
+    for (const texture of [normalMap, roughnessMap]) {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 4;
+      texture.needsUpdate = true;
+    }
+    normalMap.colorSpace = THREE.NoColorSpace;
+    roughnessMap.colorSpace = THREE.NoColorSpace;
+    return { normalMap, roughnessMap };
+  }
+
   const groundTexture = makeSurfaceTexture('ground');
   groundTexture.repeat.set(18, 18);
   const concreteTexture = makeSurfaceTexture('concrete');
@@ -87,11 +154,39 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   const metalTexture = makeSurfaceTexture('metal');
   metalTexture.repeat.set(2, 1.5);
 
-  const rock = material(0xffffff, 0.96, 0.02, { map: rockTexture });
-  const darkRock = material(0xb9c3c3, 0.98, 0.01, { map: rockTexture });
-  const wetConcrete = material(0xffffff, 0.48, 0.24, { map: concreteTexture });
-  const steel = material(0xffffff, 0.42, 0.62, { map: metalTexture });
-  const darkSteel = material(0xb9c2c0, 0.54, 0.48, { map: metalTexture });
+  const groundRelief = makeSurfaceRelief('ground');
+  groundRelief.normalMap.repeat.copy(groundTexture.repeat);
+  groundRelief.roughnessMap.repeat.copy(groundTexture.repeat);
+  const concreteRelief = makeSurfaceRelief('concrete');
+  concreteRelief.normalMap.repeat.copy(concreteTexture.repeat);
+  concreteRelief.roughnessMap.repeat.copy(concreteTexture.repeat);
+  const rockRelief = makeSurfaceRelief('rock');
+  rockRelief.normalMap.repeat.copy(rockTexture.repeat);
+  rockRelief.roughnessMap.repeat.copy(rockTexture.repeat);
+  const metalRelief = makeSurfaceRelief('metal');
+  metalRelief.normalMap.repeat.copy(metalTexture.repeat);
+  metalRelief.roughnessMap.repeat.copy(metalTexture.repeat);
+
+  const rock = material(0xffffff, 0.96, 0.02, {
+    map: rockTexture, normalMap: rockRelief.normalMap, roughnessMap: rockRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.72, 0.72)
+  });
+  const darkRock = material(0xb9c3c3, 0.98, 0.01, {
+    map: rockTexture, normalMap: rockRelief.normalMap, roughnessMap: rockRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.82, 0.82)
+  });
+  const wetConcrete = material(0xffffff, 0.48, 0.24, {
+    map: concreteTexture, normalMap: concreteRelief.normalMap, roughnessMap: concreteRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.58, 0.58)
+  });
+  const steel = material(0xffffff, 0.42, 0.62, {
+    map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.34, 0.34)
+  });
+  const darkSteel = material(0xb9c2c0, 0.54, 0.48, {
+    map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.38, 0.38)
+  });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x385d68, emissive: 0x172c34, roughness: 0.22, metalness: 0.58
   });
@@ -193,7 +288,11 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     terrainPositions.setZ(i, Math.sin(x * 0.24) * Math.cos(y * 0.18) * 0.12 * edge);
   }
   terrainGeometry.computeVertexNormals();
-  const terrain = new THREE.Mesh(terrainGeometry, material(0xffffff, 0.82, 0.08, { map: groundTexture }));
+  const terrainMaterial = material(0xffffff, 0.82, 0.08, {
+    map: groundTexture, normalMap: groundRelief.normalMap, roughnessMap: groundRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.64, 0.64)
+  });
+  const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
   terrain.rotation.x = -Math.PI / 2;
   terrain.position.y = -0.02;
   terrain.receiveShadow = true;
