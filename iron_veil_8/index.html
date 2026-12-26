@@ -1027,6 +1027,12 @@
         camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
         return true;
       },
+      smokePressInteractKey:()=>{
+        if(!browserSmokeTest)return false;
+        window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',code:'KeyE',bubbles:true,cancelable:true}));
+        window.dispatchEvent(new KeyboardEvent('keyup',{key:'e',code:'KeyE',bubbles:true,cancelable:true}));
+        return true;
+      },
       smokeDefeatAllEnemies:()=>{
         if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
         for(const enemy of [...enemies])if(enemy.alive)defeatEnemy(enemy,'SQUAD SUPPORT');
