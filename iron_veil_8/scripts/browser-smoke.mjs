@@ -140,6 +140,7 @@ try {
   assert.ok(postInsertionState.squad[0].modelHeight <= 1.49 && postInsertionState.squad[1].modelHeight <= 1.45, 'Rook and Elena must use their new reduced target heights.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
   assert.ok(postInsertionState.squad.every(actor => Math.abs(actor.weaponPosition[0]) < 0.2), 'Squad rifles must sit near the operator centreline.');
+  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-insertion-review.png'), fullPage: false });
 
   const aimControlState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.testAimHold());
   assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
