@@ -245,6 +245,43 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       photoRockTextureState.failed++;
     });
   }
+
+  // Foreground cliffs use a lighter weathered boulder scan so wet-night lighting
+  // still reveals real surface colour, chips and fracture detail.
+  const weatheredBoulder = material(0xffffff, 0.78, 0.01, {
+    map: rockTexture,
+    normalMap: rockRelief.normalMap,
+    roughnessMap: rockRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.92, 0.92),
+    displacementScale: 0.18,
+    displacementBias: -0.07
+  });
+  const photoBoulderTextureState = { loaded: 0, failed: 0 };
+  const photoBoulderTextureAssets = [
+    ['map', 'weathered-rock-albedo-2k.jpg', THREE.SRGBColorSpace],
+    ['normalMap', 'weathered-rock-normal-2k.jpg', THREE.NoColorSpace],
+    ['roughnessMap', 'weathered-rock-roughness-2k.jpg', THREE.NoColorSpace],
+    ['displacementMap', 'weathered-rock-displacement-2k.jpg', THREE.NoColorSpace]
+  ];
+  for (const [slot, filename, colorSpace] of photoBoulderTextureAssets) {
+    const url = new URL('./assets/environment/' + filename, import.meta.url).href;
+    photoRockTextureLoader.load(url, texture => {
+      texture.colorSpace = colorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(3.2, 2.6);
+      texture.anisotropy = 4;
+      texture.generateMipmaps = true;
+      weatheredBoulder[slot] = texture;
+      if (slot === 'displacementMap') {
+        weatheredBoulder.displacementScale = 0.2;
+        weatheredBoulder.displacementBias = -0.08;
+      }
+      weatheredBoulder.needsUpdate = true;
+      photoBoulderTextureState.loaded++;
+    }, undefined, () => {
+      photoBoulderTextureState.failed++;
+    });
+  }
   const glass = new THREE.MeshStandardMaterial({
     color: 0x385d68, emissive: 0x172c34, roughness: 0.22, metalness: 0.58
   });
@@ -384,16 +421,16 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   root.add(terrain);
 
   const peaks = [
-    [-48, -42, 24, 43], [-28, -53, 29, 52], [2, -57, 34, 57],
-    [34, -50, 27, 47], [53, -24, 25, 44], [-54, 12, 28, 49],
-    [50, 22, 30, 50], [-38, 48, 25, 42], [6, 55, 31, 54], [38, 48, 25, 43]
+    [-52, -44, 34, 31], [-30, -56, 39, 34], [2, -60, 44, 36],
+    [37, -53, 40, 32], [59, -26, 36, 30], [-58, 10, 38, 32],
+    [57, 23, 40, 34], [-42, 49, 35, 30], [6, 58, 42, 35], [42, 49, 36, 30]
   ];
 
   // A broad height-field ridge replaces the repeated cone silhouette. Its crest
   // has multiple uneven summits, eroded shoulders and layered low-frequency forms.
   function createRidgeGeometry(radius, height, seed) {
-    const widthSegments = 80;
-    const depthSegments = 44;
+    const widthSegments = 96;
+    const depthSegments = 48;
     const positions = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 3);
     const uvs = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 2);
     const indices = [];
@@ -404,24 +441,26 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       for (let column = 0; column <= widthSegments; column++) {
         const u = column / widthSegments;
         const along = (u - 0.5) * 2;
-        const taper = Math.pow(clamp01(1 - Math.pow(Math.abs(along), 1.48)), 0.68);
-        const crossSection = Math.pow(clamp01(1 - Math.abs(across)), 0.82);
-        const crest = 0.58
-          + 0.17 * Math.sin(along * 5.1 + seed * 1.7)
-          + 0.13 * Math.sin(along * 10.8 - seed)
-          + 0.06 * Math.sin(along * 19.2 + seed * 0.43);
+        // Broad, asymmetric envelopes produce long mountain shoulders rather
+        // than a single triangular summit on every ridge.
+        const taper = Math.pow(clamp01(1 - Math.pow(Math.abs(along), 1.82)), 0.46);
+        const crossSection = Math.pow(clamp01(1 - Math.pow(Math.abs(across), 1.68)), 0.54);
+        const crest = 0.61
+          + 0.095 * Math.sin(along * 3.4 + seed * 1.7)
+          + 0.075 * Math.sin(along * 8.2 - seed)
+          + 0.035 * Math.sin(along * 16.6 + seed * 0.43);
         const broadNoise = Math.sin(along * 13.7 + across * 7.2 + seed) * 0.48
           + Math.sin(along * 28.4 - across * 15.1 + seed * 0.71) * 0.32
           + Math.sin(along * 53.2 + across * 31.6 - seed * 1.31) * 0.20;
-        const ridgeBody = height * taper * crossSection * Math.max(0.22, crest);
+        const ridgeBody = height * taper * crossSection * Math.max(0.34, crest);
         const strata = height * taper * crossSection
-          * (0.022 * broadNoise
-            + 0.009 * Math.sin(along * 36 + across * 5.5 + seed * 2.1));
+          * (0.026 * broadNoise
+            + 0.012 * Math.sin(along * 36 + across * 5.5 + seed * 2.1));
         const vertex = row * (widthSegments + 1) + column;
         positions[vertex * 3] = along * radius;
         positions[vertex * 3 + 1] = Math.max(0, ridgeBody + strata);
         positions[vertex * 3 + 2] = across * radius * 0.82
-          + broadNoise * 0.62 * taper * crossSection;
+          + broadNoise * 0.9 * taper * crossSection;
         uvs[vertex * 2] = u;
         uvs[vertex * 2 + 1] = v;
         if (row < depthSegments && column < widthSegments) {
@@ -568,7 +607,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   // Rock shoulders frame the playable approach without closing the sightline.
   function createWeatheredOutcropGeometry(seed) {
-    const geometry = new THREE.SphereGeometry(1, 48, 36);
+    const geometry = new THREE.SphereGeometry(1, 64, 48);
     const position = geometry.attributes.position;
     for (let vertex = 0; vertex < position.count; vertex++) {
       const x = position.getX(vertex);
@@ -578,8 +617,15 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         * Math.cos(z * 4.1 - y * 3.2 + seed * 0.7);
       const fracture = Math.sin(x * 15.3 + z * 11.2 + seed * 1.9)
         * Math.cos(y * 13.4 - z * 8.6 + seed);
-      const scale = 1 + broad * 0.085 + fracture * 0.035;
-      position.setXYZ(vertex, x * scale, y * scale, z * scale);
+      const strata = Math.sin((x * 0.72 + z * 0.38) * 17 + y * 2.8 + seed * 2.2)
+        * Math.cos((z - x * 0.24) * 9.5 - seed);
+      const scale = 1 + broad * 0.095 + fracture * 0.027 + strata * 0.018;
+      position.setXYZ(
+        vertex,
+        x * scale + strata * 0.012,
+        y * scale + broad * 0.018,
+        z * scale + fracture * 0.009
+      );
     }
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
@@ -591,8 +637,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   ].entries()) {
     const geometry = createWeatheredOutcropGeometry(index + 4.2);
     outcropTriangleCount += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
-    const outcrop = new THREE.Mesh(geometry, mountainRock);
-    outcrop.name = 'PHOTO_PBR_WEATHERED_OUTCROP_' + index;
+    const outcrop = new THREE.Mesh(geometry, weatheredBoulder);
+    outcrop.name = 'WEATHERED_PHOTO_PBR_CLIFF_OUTCROP_' + index;
     outcrop.position.set(x, sy * 0.35, z);
     outcrop.scale.set(sx, sy, sz);
     outcrop.rotation.set(0.14, x * 0.03, 0.08);
@@ -1758,7 +1804,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         ['concrete', wetConcrete],
         ['steel', steel],
         ['darkSteel', darkSteel],
-        ['mountainRock', mountainRock]
+        ['mountainRock', mountainRock],
+        ['weatheredBoulder', weatheredBoulder]
       ].map(([name, entry]) => ({
         name,
         hasColorMap: !!entry.map,
@@ -1775,6 +1822,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         outcropTriangleCount,
         photoRockMapsLoaded: photoRockTextureState.loaded,
         photoRockMapsFailed: photoRockTextureState.failed,
+        photoBoulderMapsLoaded: photoBoulderTextureState.loaded,
+        photoBoulderMapsFailed: photoBoulderTextureState.failed,
         gravelInstances: gravelInstances.count,
         scrubInstances: scrubInstances.count,
         roofRibInstances: roofRibs.count,
