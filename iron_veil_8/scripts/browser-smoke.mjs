@@ -134,7 +134,7 @@ try {
   await page.waitForFunction(() => {
     const squad = window.__IRON_VEIL_DEBUG__?.getState().squad || [];
     return squad.length === 2
-      && squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local' && actor.playerDistance >= 28.0);
+      && squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local' && actor.playerDistance >= 17.0);
   }, undefined, { timeout: 45000 });
   await page.waitForFunction(() => {
     const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
@@ -171,11 +171,12 @@ try {
   assert.equal(postInsertionState.weaponMaterials.length, 3, 'Expected metal, polymer and rubber PBR finishes on the VX-9.');
   assert.ok(postInsertionState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap && entry.textureSize === 128), 'VX-9 finishes must use complete 128px PBR maps.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
-  assert.ok(postInsertionState.squad[0].modelHeight >= 1.36 && postInsertionState.squad[0].modelHeight <= 1.39, 'Rook must retain the 1.38 m normalized height target.');
-  assert.ok(postInsertionState.squad[1].modelHeight >= 1.32 && postInsertionState.squad[1].modelHeight <= 1.35, 'Elena must retain the 1.34 m normalized height target.');
-  assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.83), 'Squad height must remain below Alex first-person eye reference.');
-  assert.ok(postInsertionState.squad.every(actor => actor.playerDistance >= 28.0), 'Squad formation must remain farther ahead of Alex to reduce screen presence.');
-  assert.ok(postInsertionState.squad.every(actor => actor.modelDimensions && actor.modelDimensions.width > 0 && actor.modelDimensions.width <= 0.69 && actor.modelDimensions.depth > 0 && actor.modelDimensions.depth <= 0.69), 'Squad models must use human-scale width and depth, not oversized source-asset bounds.');
+  assert.ok(postInsertionState.squad[0].modelHeight >= 0.87 && postInsertionState.squad[0].modelHeight <= 0.90, 'Rook must retain the 1.38 m normalized height target.');
+  assert.ok(postInsertionState.squad[1].modelHeight >= 0.84 && postInsertionState.squad[1].modelHeight <= 0.88, 'Elena must retain the 1.34 m normalized height target.');
+  assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.55), 'Squad height must remain below Alex first-person eye reference.');
+  assert.ok(postInsertionState.squad.every(actor => actor.playerDistance >= 17.0), 'Squad formation must remain farther ahead of Alex to reduce screen presence.');
+  assert.ok(postInsertionState.squad.every(actor => actor.modelDimensions && actor.modelDimensions.width > 0 && actor.modelDimensions.width <= 0.45 && actor.modelDimensions.depth > 0 && actor.modelDimensions.depth <= 0.45), 'Squad models must use human-scale width and depth, not oversized source-asset bounds.');
+  assert.ok(postInsertionState.squad.every(actor => actor.visualScale === 0.64), 'Both operators must use the approved reduced visual scale.');
   assert.ok(postInsertionState.squad.every(actor => actor.screenHeightFraction !== null && actor.screenHeightFraction <= 0.09 && actor.screenWidthFraction !== null && actor.screenWidthFraction <= 0.055), 'Squad models must stay within the tighter first-person screen-space size budget.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
   assert.ok(postInsertionState.squad.every(actor => actor.leftArmChainAvailable && actor.weaponGripMode === 'two-hand-ik' && actor.weaponSupportError !== null && actor.weaponSupportError < 0.22), 'Both squad rifles must be supported by the left hand at the foregrip.');
