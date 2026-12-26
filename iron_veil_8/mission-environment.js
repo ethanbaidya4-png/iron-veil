@@ -1163,6 +1163,17 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       if (!Number.isFinite(size.y) || size.y < 0.05) throw new Error('The model has no usable vertical bounds.');
       model.scale.multiplyScalar(spec.targetHeight / size.y);
       model.rotation.y = spec.yawOffset;
+      // The source GLBs have an unusually broad/deep gear silhouette. Normalize
+      // those horizontal extents independently of height so the operators read
+      // like human figures rather than oversized blocks.
+      const heightNormalizedBounds = new THREE.Box3().setFromObject(model);
+      const heightNormalizedSize = heightNormalizedBounds.getSize(new THREE.Vector3());
+      const bodyShapeScale = {
+        width: Math.min(1, 0.68 / Math.max(0.001, heightNormalizedSize.x)),
+        depth: Math.min(1, 0.68 / Math.max(0.001, heightNormalizedSize.z))
+      };
+      model.scale.x *= bodyShapeScale.width;
+      model.scale.z *= bodyShapeScale.depth;
       const normalized = new THREE.Box3().setFromObject(model);
       model.position.y -= normalized.min.y;
       model.traverse(node => {
@@ -1190,6 +1201,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const rifle = createSquadRifle();
       actor.weaponProp = rifle.group;
       actor.weaponFlash = rifle.flash;
+      // Keep the rifle's physical dimensions while the character mesh gets its
+      // horizontal proportion correction.
+      actor.weaponProp.scale.set(1 / bodyShapeScale.width, 1, 1 / bodyShapeScale.depth);
+      actor.bodyShapeScale = bodyShapeScale;
       const hand = actor.bones.handR?.bone || null;
       actor.weaponHandBone = hand;
       actor.assetRoot.add(actor.weaponProp);
@@ -1287,7 +1302,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 14.0, right: -3.0 }, { forward: 14.0, right: 3.0 }];
+    const offsets = [{ forward: 18.0, right: -3.4 }, { forward: 18.0, right: 3.4 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -1623,7 +1638,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 14.0, right: -3.0 }, { forward: 14.0, right: 3.0 }];
+    const offsets = [{ forward: 18.0, right: -3.4 }, { forward: 18.0, right: 3.4 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
@@ -1833,10 +1848,60 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       };
     },
     debugSnapshot() {
+      const projectedBounds = actor => {
+        if (!camera || !actor.assetRoot) return { screenWidthFraction: null, screenHeightFraction: null };
+        camera.updateMatrixWorld(true);
+        actor.assetRoot.updateMatrixWorld(true);
+        const worldBounds = new THREE.Box3();
+        const meshBounds = new THREE.Box3();
+        actor.assetRoot.traverse(node => {
+          if (!node.isMesh || !node.geometry) return;
+          if (node.isSkinnedMesh && typeof node.computeBoundingBox === 'function') {
+            node.skeleton?.update();
+            node.computeBoundingBox();
+            if (node.boundingBox) meshBounds.copy(node.boundingBox);
+            else {
+              if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+              if (node.geometry.boundingBox) meshBounds.copy(node.geometry.boundingBox);
+              else return;
+            }
+          } else {
+            if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+            if (!node.geometry.boundingBox) return;
+            meshBounds.copy(node.geometry.boundingBox);
+          }
+          meshBounds.applyMatrix4(node.matrixWorld);
+          worldBounds.union(meshBounds);
+        });
+        if (worldBounds.isEmpty()) return { screenWidthFraction: null, screenHeightFraction: null };
+        const corners = [
+          new THREE.Vector3(worldBounds.min.x, worldBounds.min.y, worldBounds.min.z),
+          new THREE.Vector3(worldBounds.min.x, worldBounds.min.y, worldBounds.max.z),
+          new THREE.Vector3(worldBounds.min.x, worldBounds.max.y, worldBounds.min.z),
+          new THREE.Vector3(worldBounds.min.x, worldBounds.max.y, worldBounds.max.z),
+          new THREE.Vector3(worldBounds.max.x, worldBounds.min.y, worldBounds.min.z),
+          new THREE.Vector3(worldBounds.max.x, worldBounds.min.y, worldBounds.max.z),
+          new THREE.Vector3(worldBounds.max.x, worldBounds.max.y, worldBounds.min.z),
+          new THREE.Vector3(worldBounds.max.x, worldBounds.max.y, worldBounds.max.z)
+        ];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const corner of corners) {
+          corner.project(camera);
+          minX = Math.min(minX, corner.x); maxX = Math.max(maxX, corner.x);
+          minY = Math.min(minY, corner.y); maxY = Math.max(maxY, corner.y);
+        }
+        return {
+          screenWidthFraction: Number(((maxX - minX) / 2).toFixed(3)),
+          screenHeightFraction: Number(((maxY - minY) / 2).toFixed(3))
+        };
+      };
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
-        modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions, weaponVisible: !!actor.weaponProp?.visible,
+        modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions,
+        bodyShapeScale: actor.bodyShapeScale || null,
+        ...projectedBounds(actor),
+        weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
         weaponSupportError: actor.weaponSupportError,
         supportHandAvailable: !!actor.bones.handL?.bone,
