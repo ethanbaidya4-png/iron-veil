@@ -20,6 +20,7 @@ The 8.1.4 branch validation passed before integration. Integration does not by i
 
 - Replace stale 5.0 documentation with current project instructions and honest feature-status notes.
 - Update package/server version metadata to 8.1.5.
+- Add a visible Rook dog-tag collectible that appears after the loss sequence, disappears when collected, and resets on mission replay.
 - Extend the Chromium test from the insertion/initial-ambush slice through the Mission 01 story-state sequence and final debrief.
 - Add a human QA checklist covering gameplay, animation, environment, audio, mobile controls and device performance.
 - Keep the known visual and production limitations explicit.
@@ -33,9 +34,11 @@ The browser test checks:
 - Squad model bounds and weapon attachment transform bounds.
 - RMB aim hold/release and LMB continuous fire while moving.
 - Objective progression from the communications installation through power restoration, record recovery, ambush, Rook's loss, dog-tag recovery, extraction and the debrief.
+- The actual E-key input and on-screen interaction prompts for objective interactions.
+- Dog-tag pickup visibility, collection and hide state.
 - Squad support fire, hostile elimination state and browser console/page errors.
 
-The later story transitions use deterministic helpers that are enabled only when the page is opened with `?smoke=1`. These helpers test the campaign state machine; they do not replace natural player movement and combat.
+The test-only helpers are enabled only when the page is opened with `?smoke=1`. They place the player at objective zones, but objective interaction itself uses the real E-key event and checks that the prompt is visible. The hostile encounter is still force-completed by a test helper after squad support fire is observed; this does not validate natural player aiming, shooting, hits or clearing the encounter.
 
 ## Manual validation status
 
