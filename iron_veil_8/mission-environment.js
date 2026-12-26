@@ -661,7 +661,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       actor.group.add(model);
       actor.assetRoot = model;
       const finalBounds = new THREE.Box3().setFromObject(model);
-      actor.modelHeight = Number(finalBounds.getSize(new THREE.Vector3()).y.toFixed(3));
+      const finalSize = finalBounds.getSize(new THREE.Vector3());
+      actor.modelHeight = Number(finalSize.y.toFixed(3));
+      actor.modelDimensions = {
+        width: Number(finalSize.x.toFixed(3)),
+        height: Number(finalSize.y.toFixed(3)),
+        depth: Number(finalSize.z.toFixed(3))
+      };
       actor.mixer = new THREE.AnimationMixer(model);
       actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
       actor.activeAction = null;
@@ -741,7 +747,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       phase: Math.random() * 6.28, lost: false,
       mixer: null, activeAction: null, animationClips: [], animationState: '',
       assetRoot: null, assetStatus: 'fallback', assetSource: 'procedural',
-      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponHandBone: null, weaponAttached: false, modelHeight: 0,
+      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponHandBone: null, weaponAttached: false, modelHeight: 0, modelDimensions: null,
       weaponSupportError: null, rightHandPosition: null,
       poseWeights: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
       poseTargets: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
@@ -1280,7 +1286,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
-        modelHeight: actor.modelHeight || null, weaponVisible: !!actor.weaponProp?.visible,
+        modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions, weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
         weaponSupportError: actor.weaponSupportError,
         supportHandAvailable: !!actor.bones.handL?.bone,
