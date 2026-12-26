@@ -312,9 +312,32 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     terrainPositions.setZ(i, height);
   }
   terrainGeometry.computeVertexNormals();
+  // Broad biome tinting gives the existing terrain mesh damp channels, mineral
+  // shoulders and softer soil transitions without adding another material pass.
+  const terrainColorData = new Float32Array(terrainPositions.count * 3);
+  const soilTint = new THREE.Color(0xe2dfcb);
+  const wetSoilTint = new THREE.Color(0xb7c6c5);
+  const exposedRockTint = new THREE.Color(0xd1d4d1);
+  const terrainVertexColor = new THREE.Color();
+  for (let i = 0; i < terrainPositions.count; i++) {
+    const x = terrainPositions.getX(i);
+    const z = -terrainPositions.getY(i);
+    const edge = Math.max(Math.abs(x), Math.abs(z)) / 46;
+    const height = terrainPositions.getZ(i);
+    const drainage = 0.5 + 0.5 * Math.sin(x * 0.145 + z * 0.105 + Math.sin(z * 0.07));
+    const wetMask = THREE.MathUtils.clamp(0.07 + drainage * 0.19 + Math.max(0, 0.55 - edge) * 0.045, 0.06, 0.29);
+    const rockMask = THREE.MathUtils.clamp((edge - 0.43) * 0.72 + Math.max(0, height + 0.015) * 0.42, 0, 0.3);
+    terrainVertexColor.copy(soilTint).lerp(wetSoilTint, wetMask).lerp(exposedRockTint, rockMask);
+    terrainVertexColor.multiplyScalar(0.975 + 0.025 * Math.sin(x * 0.21 - z * 0.17));
+    const offset = i * 3;
+    terrainColorData[offset] = terrainVertexColor.r;
+    terrainColorData[offset + 1] = terrainVertexColor.g;
+    terrainColorData[offset + 2] = terrainVertexColor.b;
+  }
+  terrainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColorData, 3));
   const terrainMaterial = material(0xffffff, 0.82, 0.08, {
     map: groundTexture, normalMap: groundRelief.normalMap, roughnessMap: groundRelief.roughnessMap,
-    normalScale: new THREE.Vector2(0.64, 0.64)
+    normalScale: new THREE.Vector2(0.64, 0.64), vertexColors: true
   });
   const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
   terrain.rotation.x = -Math.PI / 2;
@@ -403,6 +426,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   gravelInstances.castShadow = false;
   gravelInstances.receiveShadow = true;
   const scatterDummy = new THREE.Object3D();
+  const gravelTint = new THREE.Color();
+  const gravelPalette = [0xb9c0b8, 0x939c98, 0xd0c9b7, 0x7f8987];
   let gravelPlaced = 0, attempts = 0;
   while (gravelPlaced < gravelInstances.count && attempts < 1800) {
     attempts++;
@@ -414,10 +439,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     scatterDummy.rotation.set(scatterRandom() * 0.45, scatterRandom() * Math.PI, scatterRandom() * 0.45);
     scatterDummy.scale.set(scale * (0.8 + scatterRandom() * 0.7), scale * (0.35 + scatterRandom() * 0.35), scale * (0.7 + scatterRandom() * 0.7));
     scatterDummy.updateMatrix();
-    gravelInstances.setMatrixAt(gravelPlaced++, scatterDummy.matrix);
+    gravelInstances.setMatrixAt(gravelPlaced, scatterDummy.matrix);
+    gravelInstances.setColorAt(gravelPlaced, gravelTint.setHex(gravelPalette[gravelPlaced % gravelPalette.length]));
+    gravelPlaced++;
   }
   gravelInstances.count = gravelPlaced;
   gravelInstances.instanceMatrix.needsUpdate = true;
+  if (gravelInstances.instanceColor) gravelInstances.instanceColor.needsUpdate = true;
   root.add(gravelInstances);
 
   const scrubPositions = [
@@ -431,9 +459,11 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   scrubGeometry.setIndex([0,1,2,3,4,5,6,7,8,9,10,11]);
   scrubGeometry.computeVertexNormals();
   const scrubMaterial = new THREE.MeshStandardMaterial({
-    color: 0x65715d, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide
+    color: 0xffffff, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide
   });
-  const scrubInstances = new THREE.InstancedMesh(scrubGeometry, scrubMaterial, 46);
+  const scrubInstances = new THREE.InstancedMesh(scrubGeometry, scrubMaterial, 64);
+  const scrubTint = new THREE.Color();
+  const scrubPalette = [0x65745e, 0x778069, 0x526758, 0x85856a, 0x596e60];
   scrubInstances.name = 'ALPINE_SCRUB_INSTANCED';
   scrubInstances.castShadow = false;
   scrubInstances.receiveShadow = true;
@@ -450,10 +480,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     scatterDummy.rotation.set(0, scatterRandom() * Math.PI * 2, 0);
     scatterDummy.scale.set(0.75 + scatterRandom() * 0.75, height, 0.75 + scatterRandom() * 0.75);
     scatterDummy.updateMatrix();
-    scrubInstances.setMatrixAt(scrubPlaced++, scatterDummy.matrix);
+    scrubInstances.setMatrixAt(scrubPlaced, scatterDummy.matrix);
+    scrubInstances.setColorAt(scrubPlaced, scrubTint.setHex(scrubPalette[scrubPlaced % scrubPalette.length]));
+    scrubPlaced++;
   }
   scrubInstances.count = scrubPlaced;
   scrubInstances.instanceMatrix.needsUpdate = true;
+  if (scrubInstances.instanceColor) scrubInstances.instanceColor.needsUpdate = true;
   root.add(scrubInstances);
 
 
@@ -524,6 +557,42 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   wallConduit.castShadow = false;
   root.add(wallConduit);
 
+  // Painted-steel window guards, door jambs and corner protection. All trim
+  // shares one instanced batch to keep the added compound detail draw-call cheap.
+  const facadeTrimSpecs = [];
+  for (const centerX of [-7.5, -2.5]) {
+    facadeTrimSpecs.push(
+      [centerX - 0.68, 2.05, -11.275, 0.06, 0.92, 0.1],
+      [centerX + 0.68, 2.05, -11.275, 0.06, 0.92, 0.1],
+      [centerX, 2.51, -11.275, 1.42, 0.06, 0.1],
+      [centerX, 1.59, -11.275, 1.42, 0.06, 0.1],
+      [centerX, 2.05, -11.275, 0.035, 0.82, 0.1]
+    );
+  }
+  facadeTrimSpecs.push(
+    [-5.9, 1.55, -11.29, 0.075, 2.24, 0.12],
+    [-4.1, 1.55, -11.29, 0.075, 2.24, 0.12],
+    [-5, 2.67, -11.29, 1.88, 0.075, 0.12],
+    [-9.37, 1.55, -11.29, 0.075, 3.02, 0.12],
+    [-0.63, 1.55, -11.29, 0.075, 3.02, 0.12]
+  );
+  const facadeTrimInstances = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1), steel, facadeTrimSpecs.length
+  );
+  facadeTrimInstances.name = 'COMMS_FACADE_TRIM_INSTANCED';
+  facadeTrimInstances.castShadow = false;
+  facadeTrimInstances.receiveShadow = true;
+  for (let i = 0; i < facadeTrimSpecs.length; i++) {
+    const [x, y, z, sx, sy, sz] = facadeTrimSpecs[i];
+    scatterDummy.position.set(x, y, z);
+    scatterDummy.rotation.set(0, 0, 0);
+    scatterDummy.scale.set(sx, sy, sz);
+    scatterDummy.updateMatrix();
+    facadeTrimInstances.setMatrixAt(i, scatterDummy.matrix);
+  }
+  facadeTrimInstances.instanceMatrix.needsUpdate = true;
+  root.add(facadeTrimInstances);
+
   const mast = new THREE.Group();
   mast.position.set(-17, 0, -19);
   root.add(mast);
@@ -558,19 +627,36 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     addBox(root, 20, 1.15, z, 0.13, 0.13, 0.13, steel);
   }
 
-  // Low profile ground puddles catch floodlight and lightning.
+  // Low-profile water collects in shallow depressions. One instanced draw keeps
+  // the eight reflective patches inexpensive on mobile GPUs.
   const puddleMaterial = new THREE.MeshStandardMaterial({
-    color: 0x25363b, metalness: 0.72, roughness: 0.16, transparent: true, opacity: 0.66
+    color: 0xffffff, metalness: 0.28, roughness: 0.2,
+    transparent: true, opacity: 0.42, depthWrite: false
   });
-  for (const [x, z, sx, sz] of [
-    [-12, 8, 4.6, 2.3], [3, 18, 5.2, 2.0], [15, 8, 3.5, 1.8], [-6, -4, 3.4, 1.4], [11, -17, 4.2, 1.7]
-  ]) {
-    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 28), puddleMaterial);
-    puddle.rotation.x = -Math.PI / 2;
-    puddle.position.set(x, -0.015, z);
-    puddle.scale.set(sx, sz, 1);
-    root.add(puddle);
+  const puddleSpecs = [
+    [-12, 8, 4.6, 2.3], [3, 18, 5.2, 2.0], [15, 8, 3.5, 1.8],
+    [-6, -4, 3.4, 1.4], [11, -17, 4.2, 1.7], [-25, -8, 2.2, 1.0],
+    [25, 8, 2.6, 1.1], [0, 30, 3.2, 1.2]
+  ];
+  const puddleGeometry = new THREE.CircleGeometry(1, 24);
+  const puddles = new THREE.InstancedMesh(puddleGeometry, puddleMaterial, puddleSpecs.length);
+  puddles.name = 'VALLEY_WATER_PUDDLES_INSTANCED';
+  puddles.castShadow = false;
+  puddles.receiveShadow = false;
+  const puddleTint = new THREE.Color();
+  const puddlePalette = [0x718b91, 0x839596, 0x5b747d, 0x91a0a0];
+  for (let i = 0; i < puddleSpecs.length; i++) {
+    const [x, z, sx, sz] = puddleSpecs[i];
+    scatterDummy.position.set(x, terrainHeightAt(x, z) + 0.009, z);
+    scatterDummy.rotation.set(-Math.PI / 2, 0, 0);
+    scatterDummy.scale.set(sx, sz, 1);
+    scatterDummy.updateMatrix();
+    puddles.setMatrixAt(i, scatterDummy.matrix);
+    puddles.setColorAt(i, puddleTint.setHex(puddlePalette[i % puddlePalette.length]));
   }
+  puddles.instanceMatrix.needsUpdate = true;
+  if (puddles.instanceColor) puddles.instanceColor.needsUpdate = true;
+  root.add(puddles);
 
   // Floodlights create pools of light through the rain.
   for (const [x, z, color] of [[-11, -12, 0xd5c28e], [14, -7, 0x8caeaf], [-20, -24, 0x8acbd3]]) {
@@ -1581,10 +1667,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     environmentDetailSnapshot() {
       return {
         terrainVertices: terrainGeometry.attributes.position.count,
+        terrainVertexColors: terrainGeometry.getAttribute('color')?.count || 0,
         distantPeakCount: peaks.length,
         gravelInstances: gravelInstances.count,
         scrubInstances: scrubInstances.count,
         roofRibInstances: roofRibs.count,
+        facadeTrimInstances: facadeTrimInstances.count,
+        puddleInstances: puddles.count,
         dynamicDetailLights: 0
       };
     },
