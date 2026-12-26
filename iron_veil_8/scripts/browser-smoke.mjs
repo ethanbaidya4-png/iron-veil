@@ -153,7 +153,10 @@ try {
   assert.equal(postInsertionState.weaponMaterials.length, 3, 'Expected metal, polymer and rubber PBR finishes on the VX-9.');
   assert.ok(postInsertionState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap && entry.textureSize === 128), 'VX-9 finishes must use complete 128px PBR maps.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
-  assert.ok(postInsertionState.squad[0].modelHeight <= 1.49 && postInsertionState.squad[1].modelHeight <= 1.45, 'Rook and Elena must use their new reduced target heights.');
+  assert.ok(postInsertionState.squad[0].modelHeight >= 1.36 && postInsertionState.squad[0].modelHeight <= 1.39, 'Rook must use the 1.38 m visual scale target.');
+  assert.ok(postInsertionState.squad[1].modelHeight >= 1.32 && postInsertionState.squad[1].modelHeight <= 1.35, 'Elena must use the 1.34 m visual scale target.');
+  assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.83), 'Squad scale must remain subordinate to Alex first-person eye height.');
+  assert.ok(postInsertionState.squad.every(actor => actor.playerDistance >= 10.0), 'Squad formation must remain far enough ahead of Alex to avoid dominating first-person framing.');
   assert.ok(postInsertionState.squad.every(actor => actor.modelDimensions && actor.modelDimensions.width > 0 && actor.modelDimensions.depth > 0), 'Both squad actors must expose measured normalized model dimensions for proportion review.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
   assert.ok(postInsertionState.squad.every(actor => actor.leftArmChainAvailable && actor.weaponGripMode === 'two-hand-ik' && actor.weaponSupportError !== null && actor.weaponSupportError < 0.22), 'Both squad rifles must be supported by the left hand at the foregrip.');
