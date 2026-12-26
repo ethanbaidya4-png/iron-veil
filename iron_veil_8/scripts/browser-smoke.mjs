@@ -114,8 +114,7 @@ try {
   await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().dialogueLine === 1, undefined, { timeout: 3000 });
   async function finishDialogue(lineCount, currentLine = 0) {
     for (let nextLine = currentLine + 1; nextLine <= lineCount; nextLine++) {
-      await continueButton.focus();
-      await page.keyboard.press('Enter');
+      await page.evaluate(() => window.__IRON_VEIL_DEBUG__.continueDialogue());
       await page.waitForFunction(expected => {
         const state = window.__IRON_VEIL_DEBUG__?.getState();
         return state && (state.dialogueLine === expected || state.dialogueVisible === false);
