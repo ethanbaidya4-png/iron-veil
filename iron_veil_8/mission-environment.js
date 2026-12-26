@@ -119,6 +119,69 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     return mesh;
   }
 
+  // Rook's tags are a physical mission pickup, revealed only after his loss sequence.
+  const rookDogTags = new THREE.Group();
+  rookDogTags.name = 'ROOK_DOG_TAGS';
+  rookDogTags.position.set(0, 0.055, 15);
+  rookDogTags.visible = false;
+  root.add(rookDogTags);
+  let rookDogTagsCollected = false;
+  const dogTagMetal = new THREE.MeshStandardMaterial({
+    color: 0xb9c4c1, metalness: 0.86, roughness: 0.26,
+    emissive: 0x4a3519, emissiveIntensity: 0.16, side: THREE.DoubleSide
+  });
+  const dogTagDark = new THREE.MeshStandardMaterial({
+    color: 0x303b3d, metalness: 0.74, roughness: 0.42
+  });
+  const dogTagGlow = new THREE.MeshBasicMaterial({
+    color: 0xd7b36e, transparent: true, opacity: 0.28,
+    side: THREE.DoubleSide, depthWrite: false
+  });
+  const pickupRing = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 32), dogTagGlow);
+  pickupRing.rotation.x = -Math.PI / 2;
+  pickupRing.position.y = -0.025;
+  rookDogTags.add(pickupRing);
+  const tagChain = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.009, 6, 24), dogTagMetal);
+  tagChain.rotation.x = -Math.PI / 2;
+  tagChain.position.set(0, 0.008, -0.055);
+  rookDogTags.add(tagChain);
+  function makeDogTag(x, z, rotation) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.075, 0.12);
+    shape.quadraticCurveTo(-0.11, 0.12, -0.11, 0.075);
+    shape.lineTo(-0.11, -0.075);
+    shape.quadraticCurveTo(-0.11, -0.12, -0.065, -0.12);
+    shape.lineTo(0.065, -0.12);
+    shape.quadraticCurveTo(0.11, -0.12, 0.11, -0.075);
+    shape.lineTo(0.11, 0.075);
+    shape.quadraticCurveTo(0.11, 0.12, 0.075, 0.12);
+    shape.lineTo(-0.075, 0.12);
+    const tag = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), dogTagMetal);
+    tag.rotation.x = -Math.PI / 2;
+    tag.rotation.z = rotation;
+    tag.position.set(x, 0.012, z);
+    rookDogTags.add(tag);
+    const hole = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.006, 6, 12), dogTagDark);
+    hole.rotation.x = -Math.PI / 2;
+    hole.position.set(x, 0.019, z - 0.082);
+    rookDogTags.add(hole);
+    const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.008, 0.018), dogTagDark);
+    stamp.position.set(x, 0.02, z + 0.022);
+    rookDogTags.add(stamp);
+  }
+  makeDogTag(-0.09, 0.015, -0.16);
+  makeDogTag(0.09, -0.035, 0.18);
+  function resetRookDogTags() {
+    rookDogTagsCollected = false;
+    rookDogTags.visible = false;
+  }
+  function collectRookDogTags() {
+    if (!rookDogTags.visible || rookDogTagsCollected) return false;
+    rookDogTagsCollected = true;
+    rookDogTags.visible = false;
+    return true;
+  }
+
   // Wet valley floor and distant angular ridgelines.
   const terrainGeometry = new THREE.PlaneGeometry(92, 92, 32, 32);
   const terrainPositions = terrainGeometry.attributes.position;
@@ -681,6 +744,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
 
   function resetSquad() {
+    resetRookDogTags();
     for (const actor of squadActors) {
       actor.mixer?.stopAllAction();
       if (actor.mixer && actor.assetRoot) actor.mixer.uncacheRoot(actor.assetRoot);
@@ -728,6 +792,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       rook.lost = true;
       rook.group.visible = false;
     }
+    if (!rookDogTagsCollected) rookDogTags.visible = true;
   }
 
   const oldBackground = scene.background ? scene.background.clone() : null;
@@ -1096,6 +1161,9 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     startArrival,
     resetSquad,
     markRookLost,
+    collectRookDogTags,
+    get rookDogTagsVisible() { return rookDogTags.visible; },
+    get rookDogTagsCollected() { return rookDogTagsCollected; },
     firstBlockDistance,
     update,
     get active() { return active; },
