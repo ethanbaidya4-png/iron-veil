@@ -838,13 +838,16 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     ROOK: {
       localUrl: new URL('./assets/characters/infantry-soldier.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
-      targetHeight: 1.48,
+      // Slightly smaller than the previous pass and kept back from Alex's camera.
+      // The visual target is deliberately conservative so the squad supports, not
+      // overwhelms, the player silhouette in first-person framing.
+      targetHeight: 1.38,
       yawOffset: Math.PI
     },
     ELENA: {
       localUrl: new URL('./assets/characters/combat-medic.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb',
-      targetHeight: 1.44,
+      targetHeight: 1.34,
       yawOffset: Math.PI
     }
   };
@@ -1140,7 +1143,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 8.4, right: -2.3 }, { forward: 8.0, right: 2.3 }];
+    const offsets = [{ forward: 10.8, right: -2.6 }, { forward: 10.5, right: 2.6 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -1476,7 +1479,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 8.4, right: -2.3 }, { forward: 8.0, right: 2.3 }];
+    const offsets = [{ forward: 10.8, right: -2.6 }, { forward: 10.5, right: 2.6 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
@@ -1691,7 +1694,11 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         ammo: actor.ammo, targeting: !!actor.combatTarget,
         aiming: actor.poseWeights.aim > 0.5, crouching: actor.poseWeights.crouch > 0.5,
         reloading: actor.reloadTimer > 0, firing: actor.muzzleTimer > 0,
-        lost: actor.lost, x: Number(actor.group.position.x.toFixed(2)), z: Number(actor.group.position.z.toFixed(2))
+        lost: actor.lost,
+        playerDistance: Number(Math.hypot(actor.group.position.x - player.x, actor.group.position.z - player.z).toFixed(2)),
+        playerEyeReference: 1.68,
+        heightToEyeRatio: actor.modelHeight ? Number((actor.modelHeight / 1.68).toFixed(3)) : null,
+        x: Number(actor.group.position.x.toFixed(2)), z: Number(actor.group.position.z.toFixed(2))
       }));
     }
   };
