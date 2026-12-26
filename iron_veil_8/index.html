@@ -1010,7 +1010,70 @@
     window.__IRON_VEIL_DEBUG__={
       startCampaign:startCampaignMission,
       continueDialogue:campaignContinue,
+      smokeWalkToStage:(expectedStage)=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==expectedStage)return {ok:false,reason:'Unexpected campaign stage.'};
+        const target=expectedStage===0?{x:-12,z:-18,r:5.2}:campaignTargets[expectedStage];
+        if(!target)return {ok:false,reason:'No navigable objective is defined for this stage.'};
+        const cell=0.75,goalRadius=1.45,keyOf=(x,z)=>x+','+z;
+        const start={x:Math.round(player.x/cell),z:Math.round(player.z/cell)};
+        const startKey=keyOf(start.x,start.z),queue=[start],cameFrom=new Map([[startKey,null]]);
+        const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+        let goalKey=null,visited=0;
+        for(let head=0;head<queue.length&&visited<7000;head++){
+          const current=queue[head],worldX=current.x*cell,worldZ=current.z*cell;
+          visited++;
+          if(Math.hypot(worldX-target.x,worldZ-target.z)<=goalRadius){goalKey=keyOf(current.x,current.z);break;}
+          for(const [dx,dz] of directions){
+            const nx=current.x+dx,nz=current.z+dz,nkey=keyOf(nx,nz);
+            if(cameFrom.has(nkey)||Math.abs(nx*cell)>27||Math.abs(nz*cell)>27)continue;
+            if(!canMove(nx*cell,nz*cell))continue;
+            cameFrom.set(nkey,keyOf(current.x,current.z));
+            queue.push({x:nx,z:nz});
+          }
+        }
+        if(!goalKey)return {ok:false,reason:'No collision-free walking route reaches this objective.',visited,from:[player.x,player.z],to:[target.x,target.z]};
+        const route=[];
+        for(let at=goalKey;at;at=cameFrom.get(at)){
+          const [x,z]=at.split(',').map(Number);
+          route.push({x:x*cell,z:z*cell});
+        }
+        route.reverse();
+        const dt=1/60;let frames=0,stalled=0;
+        player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+        player.sprint=false;player.crouch=false;player.slideTimer=0;
+        Object.keys(keys).forEach(key=>{keys[key]=false;});
+        moveX=0;moveY=0;
+        try{
+          for(let index=1;index<route.length;index++){
+            const waypoint=route[index];
+            while(Math.hypot(waypoint.x-player.x,waypoint.z-player.z)>0.13&&frames<9000&&campaign.stage===expectedStage&&!player.paused){
+              const dx=waypoint.x-player.x,dz=waypoint.z-player.z;
+              player.yaw=Math.atan2(-dx,-dz);
+              const before=Math.hypot(dx,dz);
+              keys.KeyW=true;
+              update(dt);
+              missionEnvironment.update(dt);
+              frames++;
+              const after=Math.hypot(waypoint.x-player.x,waypoint.z-player.z);
+              stalled=after>=before-0.0005?stalled+1:0;
+              if(stalled>36)break;
+            }
+            keys.KeyW=false;
+            if(stalled>36||frames>=9000||campaign.stage!==expectedStage||player.paused)break;
+          }
+        }finally{
+          keys.KeyW=false;moveX=0;moveY=0;
+          Object.keys(keys).forEach(key=>{if(key!=='KeyW')keys[key]=false;});
+        }
+        const distance=Math.hypot(player.x-target.x,player.z-target.z);
+        return {
+          ok:expectedStage===0?campaign.stage!==0:campaign.stage===expectedStage&&!player.paused&&distance<=target.r,
+          stage:campaign.stage,position:[Number(player.x.toFixed(2)),Number(player.z.toFixed(2))],
+          objectiveDistance:Number(distance.toFixed(2)),frames,routeNodes:route.length,visited
+        };
+      },
       smokeReachRelay:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==0)return false;
         if(!browserSmokeTest||!campaign.active||campaign.stage!==0)return false;
         player.active=true;player.paused=false;player.ended=false;
         player.x=-12;player.z=-18;camera.position.set(player.x,1.7,player.z);
@@ -1198,7 +1261,63 @@
           saveProfile();updateHud();
         }
       },
+      smokePlayerEliminateEnemies:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return {ok:false,reason:'Campaign ambush is not active.'};
+        const live=enemies.filter(enemy=>enemy.alive).sort((a,b)=>
+          Math.hypot(a.group.position.x-player.x,a.group.position.z-player.z)-
+          Math.hypot(b.group.position.x-player.x,b.group.position.z-player.z)
+        );
+        if(live.length!==4)return {ok:false,reason:'Expected four living campaign hostiles before player-led combat.',living:live.length};
+        const saved={yaw:player.yaw,pitch:player.pitch,ads:player.ads,ammo:player.ammo,reserve:player.reserve,
+          fireCooldown:player.fireCooldown,reloading:player.reloading,reloadTimer:player.reloadTimer,
+          weapon:currentWeapon,weaponScale:weapon.scale.clone(),desktopLocked,fireHeld};
+        const results=[];
+        try{
+          player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+          player.ads=true;player.reloading=false;player.reloadTimer=0;player.ammo=Math.max(player.ammo,30);
+          currentWeapon='assault';weapon.scale.set(...weaponDefs.assault.scale);
+          camera.position.set(player.x,1.68,player.z);
+          for(const enemy of live){
+            if(campaign.stage!==3)break;
+            if(!enemy.alive){results.push({position:[enemy.group.position.x,enemy.group.position.z],killedByPlayer:false,alreadyEliminated:true,shots:0});continue;}
+            const startHp=enemy.hp;
+            let shots=0;
+            while(enemy.alive&&shots<7&&player.ammo>0&&campaign.stage===3){
+              const head=enemy.group.position.clone().add(new THREE.Vector3(0,1.73,0));
+              const dx=head.x-camera.position.x,dy=head.y-camera.position.y,dz=head.z-camera.position.z;
+              player.yaw=Math.atan2(-dx,-dz);
+              player.pitch=Math.atan2(dy,Math.hypot(dx,dz));
+              camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+              camera.updateMatrixWorld(true);
+              player.fireCooldown=0;
+              const pointerId=70+shots;
+              fireButton.dispatchEvent(new PointerEvent('pointerdown',{pointerId,pointerType:'touch',clientX:window.innerWidth-42,clientY:window.innerHeight-42,bubbles:true,cancelable:true}));
+              fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId,pointerType:'touch',bubbles:true,cancelable:true}));
+              shots++;
+            }
+            results.push({
+              position:[Number(enemy.group.position.x.toFixed(2)),Number(enemy.group.position.z.toFixed(2))],
+              startingHealth:Number(startHp.toFixed(1)),shots,
+              killedByPlayer:!enemy.alive,remainingHealth:Math.max(0,Number(enemy.hp.toFixed(1)))
+            });
+          }
+          return {ok:results.length===4&&results.every(result=>result.killedByPlayer),results,stageAfter:campaign.stage,playerKills:player.kills};
+        }catch(error){
+          return {ok:false,reason:error?.message||String(error),results,stageAfter:campaign.stage};
+        }finally{
+          fireHeld=false;fireButton.classList.remove('active');
+          player.yaw=saved.yaw;player.pitch=saved.pitch;player.ads=saved.ads;
+          player.reserve=saved.reserve;player.fireCooldown=saved.fireCooldown;
+          player.reloading=saved.reloading;player.reloadTimer=saved.reloadTimer;
+          currentWeapon=saved.weapon;weapon.scale.copy(saved.weaponScale);
+          desktopLocked=saved.desktopLocked;fireHeld=saved.fireHeld;
+          camera.position.set(player.x,1.68,player.z);
+          camera.rotation.set(saved.pitch,saved.yaw,0,'YXZ');camera.updateMatrixWorld(true);
+          updateHud();
+        }
+      },
       smokeDefeatAllEnemies:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
         if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
         for(const enemy of [...enemies])if(enemy.alive)defeatEnemy(enemy,'SQUAD SUPPORT');
         return enemies.every(enemy=>!enemy.alive);
