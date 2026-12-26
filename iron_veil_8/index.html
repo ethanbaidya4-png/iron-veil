@@ -327,12 +327,17 @@
     import { createMissionEnvironment } from './mission-environment.js';
 
     const browserSmokeTest = new URLSearchParams(location.search).get('smoke') === '1';
+    const visualReviewMode = new URLSearchParams(location.search).get('review') === '1';
     const canvas = document.getElementById('game');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !browserSmokeTest, powerPreference: 'high-performance' });
-    const qualityScale = browserSmokeTest ? 0.55 : Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.7);
+    const renderer = new THREE.WebGLRenderer({
+      canvas, antialias: visualReviewMode || !browserSmokeTest, powerPreference: 'high-performance'
+    });
+    const qualityScale = visualReviewMode
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : browserSmokeTest ? 0.55 : Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.7);
     renderer.setPixelRatio(qualityScale);
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = !browserSmokeTest;
+    renderer.shadowMap.enabled = visualReviewMode || !browserSmokeTest;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1679,7 +1684,33 @@
         })),
         vx9DetailParts:weapon.children.filter(part=>part.name==='VX9_DETAIL_PART').length,
         squad:missionEnvironment.debugSnapshot()
-      })
+      }),
+      captureVisualReviewView: view => {
+        if (!visualReviewMode || !campaign.active || !missionEnvironment.active) {
+          return { ok: false, reason: 'Visual review mode requires an active campaign environment.' };
+        }
+        const position = view?.position;
+        const target = view?.target;
+        if (!Array.isArray(position) || !Array.isArray(target)
+          || position.length !== 3 || target.length !== 3
+          || ![...position, ...target].every(Number.isFinite)) {
+          return { ok: false, reason: 'Camera position and target must be finite three-number arrays.' };
+        }
+        player.active = true;
+        player.paused = true;
+        player.ended = false;
+        player.isDead = false;
+        player.ads = false;
+        player.recoil = 0;
+        weapon.visible = view.weapon === true;
+        camera.position.set(position[0], position[1], position[2]);
+        camera.rotation.order = 'YXZ';
+        camera.fov = THREE.MathUtils.clamp(Number(view.fov) || 60, 35, 85);
+        camera.lookAt(new THREE.Vector3(target[0], target[1], target[2]));
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld(true);
+        return { ok: true, weaponVisible: weapon.visible, position: camera.position.toArray(), fov: camera.fov };
+      }
     };
   </script>
 </body>
