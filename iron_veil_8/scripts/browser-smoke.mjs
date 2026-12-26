@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.IRON_VEIL_TEST_PORT || 17878);
 const origin = 'http://127.0.0.1:' + port;
-const dataDir = await mkdtemp(join(tmpdir(), 'iron-veil-813-data-'));
+const dataDir = await mkdtemp(join(tmpdir(), 'iron-veil-815-data-'));
 const artifacts = resolve(projectRoot, 'artifacts');
 await mkdir(artifacts, { recursive: true });
 const server = spawn(process.execPath, ['server.js'], {
@@ -36,7 +36,7 @@ try {
   }
   assert.equal(ready, true, 'Game server did not start. ' + serverOutput);
   const health = await (await fetch(origin + '/health')).json();
-  assert.equal(health.version, '8.1.4-prototype', 'Static server is not serving the expected 8.1.4 build.');
+  assert.equal(health.version, '8.1.5-prototype', 'Static server is not serving the expected 8.1.4 build.');
 
   browser = await chromium.launch({
     headless: true,
@@ -112,11 +112,18 @@ try {
     buttonGeometry.rect.y + buttonGeometry.rect.height / 2
   );
   await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().dialogueLine === 1, undefined, { timeout: 3000 });
-  for (let line = 1; line < 7; line++) {
-    await continueButton.focus();
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(expected => window.__IRON_VEIL_DEBUG__?.getState().dialogueLine === expected || window.__IRON_VEIL_DEBUG__?.getState().dialogueVisible === false, line + 1, { timeout: 3000 });
+  async function finishDialogue(lineCount, currentLine = 0) {
+    for (let nextLine = currentLine + 1; nextLine <= lineCount; nextLine++) {
+      await continueButton.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(expected => {
+        const state = window.__IRON_VEIL_DEBUG__?.getState();
+        return state && (state.dialogueLine === expected || state.dialogueVisible === false);
+      }, nextLine, { timeout: 3000 });
+    }
+    await page.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().dialogueVisible === false, undefined, { timeout: 3000 });
   }
+  await finishDialogue(7, 1);
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state && state.paused === false && state.campaignActive === true;
@@ -138,37 +145,82 @@ try {
   assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
   assert.equal(aimControlState.released, true, 'Releasing the right mouse button must disengage ADS.');
 
-  // Exercise the first combat encounter and confirm that the squad actually supports Alex.
-  await page.evaluate(() => window.__IRON_VEIL_DEBUG__.startSmokeAmbush());
+  // Exercise the entire Mission 01 objective and dialogue state sequence.
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeReachRelay()), true, 'Could not enter the communications installation objective.');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
-    return state?.dialogueVisible === true && state.dialogueLineCount === 3;
+    return state?.campaignStage === 1 && state.dialogueVisible === true && state.dialogueLineCount === 3;
   }, undefined, { timeout: 5000 });
-  for (let line = 0; line < 3; line++) {
-    await continueButton.focus();
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(expected => {
-      const state = window.__IRON_VEIL_DEBUG__?.getState();
-      return state && (state.dialogueLine === expected || (expected === 3 && state.dialogueVisible === false));
-    }, line + 1, { timeout: 3000 });
-  }
+  await finishDialogue(3);
+  assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).objective, 'RESTORE POWER TO THE SIGNAL ROOM');
+
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(1)), true, 'Could not interact with the signal-room objective.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 1 && state.dialogueVisible === true && state.dialogueLineCount === 2;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(2);
+  assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).campaignStage, 2);
+
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(2)), true, 'Could not interact with the transmission-record objective.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 2 && state.dialogueVisible === true && state.dialogueLineCount === 3;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(3);
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 3 && state.aliveEnemies === 4;
   }, undefined, { timeout: 5000 });
-  await page.waitForFunction(() => (window.__IRON_VEIL_DEBUG__?.getState().squadSupportShots || 0) > 0, undefined, { timeout: 25000 });
 
+  // Confirm squad support fire before using a deterministic combat completion helper.
+  await page.waitForFunction(() => (window.__IRON_VEIL_DEBUG__?.getState().squadSupportShots || 0) > 0, undefined, { timeout: 25000 });
   const fireMoveResult = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runFireMoveTest());
   assert.equal(fireMoveResult.mouseHeld, true, 'The left mouse button must set the continuous-fire input.');
   assert.ok(fireMoveResult.ammoAfter <= fireMoveResult.ammoBefore - 3, 'Holding the left mouse button must fire repeatedly.');
   assert.ok(fireMoveResult.zAfter < fireMoveResult.zBefore - 0.3, 'The player must continue moving while the left mouse button is held to fire.');
 
+  const combatState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.ok(combatState.squadSupportShots > 0, 'Expected at least one squad support shot during the ambush.');
+  assert.ok(combatState.squad.some(actor => actor.ammo < 24), 'Expected a companion rifle magazine to decrease during combat.');
+
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeDefeatAllEnemies()), true, 'Could not deterministically complete the hostile encounter.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 5;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(5);
+  let storyState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(storyState.campaignStage, 4);
+  assert.equal(storyState.objective, 'FIND ROOK AND RECOVER HIS DOG TAGS', 'Rook loss should advance the dog-tag recovery objective.');
+
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(4)), true, 'Could not reach the dog-tag objective.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 2;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(2);
+  storyState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(storyState.campaignStage, 5);
+  assert.equal(storyState.objective, 'REACH THE EXTRACTION POINT');
+
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(5)), true, 'Could not activate the extraction objective.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 5 && state.dialogueVisible === true && state.dialogueLineCount === 3;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(3);
+  await page.locator('#end-screen:not(.hide)').waitFor({ state: 'visible', timeout: 5000 });
+  const debriefCopy = await page.locator('#end-copy').textContent();
+  assert.match(debriefCopy || '', /transmission record is secured/i, 'Debrief must confirm the record was secured.');
+  assert.match(debriefCopy || '', /Rook is missing/i, 'Debrief must preserve the Rook story outcome.');
+
   const finalState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
-  assert.ok(finalState.squadSupportShots > 0, 'Expected at least one squad support shot during the ambush.');
-  assert.ok(finalState.squad.some(actor => actor.ammo < 24), 'Expected a companion rifle magazine to decrease during combat.');
+  assert.equal(finalState.ended, true, 'Mission flow should end in the debrief state.');
+  assert.equal(finalState.debriefVisible, true, 'Mission debrief should remain visible.');
   assert.deepEqual(pageErrors, [], 'Browser console/page errors were reported.');
 
-  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.4-browser-smoke.png'), fullPage: false });
+  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-browser-smoke.png'), fullPage: false });
   console.log(JSON.stringify({
     passed: true,
     dialogueButton: buttonGeometry,
@@ -177,9 +229,10 @@ try {
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponPosition: actor.weaponPosition })),
-    combatEncounter: { aliveEnemies: finalState.aliveEnemies, squadSupportShots: finalState.squadSupportShots, squadAmmo: finalState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
+    combatEncounter: { aliveEnemiesBeforeStoryTransition: combatState.aliveEnemies, squadSupportShots: combatState.squadSupportShots, squadAmmo: combatState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
+    missionFlow: { finalStage: finalState.campaignStage, debriefVisible: finalState.debriefVisible, debriefCopy },
     campaignActive: finalState.campaignActive,
-    screenshot: 'artifacts/iron-veil-8.1.4-browser-smoke.png'
+    screenshot: 'artifacts/iron-veil-8.1.5-browser-smoke.png'
   }, null, 2));
 } catch (error) {
   console.error(error);
