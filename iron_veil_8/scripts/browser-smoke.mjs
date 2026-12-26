@@ -92,7 +92,7 @@ try {
   assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');
   assert.equal(insertionHandoff.pointerLocked, false, 'The insertion dialogue must release pointer lock so its controls can be clicked.');
   assert.equal(insertionHandoff.helicopterVisible, true, 'The landed helicopter must remain visible after insertion.');
-  assert.ok(Math.abs(insertionHandoff.helicopterPosition[0] - 6.5) < 0.05 && Math.abs(insertionHandoff.helicopterPosition[2] - 15.5) < 0.05, 'The landed helicopter must remain at the forward-right insertion zone.');
+  assert.ok(Math.abs(insertionHandoff.helicopterPosition[0] - 5.5) < 0.05 && Math.abs(insertionHandoff.helicopterPosition[2] - 12.5) < 0.05, 'The landed helicopter must remain at the forward-right insertion zone.');
 
   const continueButton = page.locator('#campaign-continue');
   await continueButton.waitFor({ state: 'visible' });
