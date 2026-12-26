@@ -147,8 +147,10 @@ try {
   assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
   assert.equal(aimControlState.released, true, 'Releasing the right mouse button must disengage ADS.');
 
-  // Exercise the entire Mission 01 objective and dialogue state sequence.
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeReachRelay()), true, 'Could not enter the communications installation objective.');
+  // Walk to campaign objectives through the real movement and collision code.
+  const relayWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(0));
+  assert.equal(relayWalk.ok, true, `Could not walk to the communications installation: ${JSON.stringify(relayWalk)}`);
+  assert.equal(relayWalk.stage, 1, 'Walking to the relay must naturally trigger the first objective.');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 1 && state.dialogueVisible === true && state.dialogueLineCount === 3;
@@ -156,7 +158,8 @@ try {
   await finishDialogue(3);
   assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).objective, 'RESTORE POWER TO THE SIGNAL ROOM');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(1)), true, 'Could not move to the signal-room objective.');
+  const powerWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(1));
+  assert.equal(powerWalk.ok, true, `Could not walk to the signal-room objective: ${JSON.stringify(powerWalk)}`);
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /RESTORE POWER/i);
   await page.keyboard.press('E');
@@ -167,7 +170,8 @@ try {
   await finishDialogue(2);
   assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).campaignStage, 2);
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(2)), true, 'Could not move to the transmission-record objective.');
+  const recordWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(2));
+  assert.equal(recordWalk.ok, true, `Could not walk to the transmission-record objective: ${JSON.stringify(recordWalk)}`);
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /RECOVER RECORD/i);
   await page.keyboard.press('E');
@@ -205,7 +209,11 @@ try {
   assert.equal(playerCombatResult.desktopFireEliminated, true, 'The desktop mouse-fire handler must be able to eliminate the hostile.');
   assert.equal(playerCombatResult.eliminatedByPlayer, true, "The player's follow-up shot must eliminate the hostile.");
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeDefeatAllEnemies()), true, 'Could not deterministically complete the remaining hostile encounter.');
+  const playerAmbushClear = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlayerEliminateEnemies());
+  assert.equal(playerAmbushClear.ok, true, `The player must eliminate all live ambush hostiles through the real touchscreen fire control: ${JSON.stringify(playerAmbushClear)}`);
+  assert.equal(playerAmbushClear.results.length, 4, 'Player-led combat must account for all four original ambush hostiles.');
+  assert.ok(playerAmbushClear.results.every(result => result.killedByPlayer && result.shots > 0), 'Every living ambush hostile must be eliminated by player fire.');
+  assert.ok(playerAmbushClear.playerKills >= 4, 'Player kill count must reflect the four player-led eliminations.');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 5;
@@ -217,7 +225,8 @@ try {
   assert.equal(storyState.rookDogTagsVisible, true, 'Rook loss must reveal a physical dog-tag collectible.');
   assert.equal(storyState.rookDogTagsCollected, false, 'Dog tags must remain uncollected before interaction.');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(4)), true, 'Could not move to the dog-tag objective.');
+  const tagsWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(4));
+  assert.equal(tagsWalk.ok, true, `Could not walk to the dog-tag objective: ${JSON.stringify(tagsWalk)}`);
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /COLLECT DOG TAGS/i);
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-dog-tags.png'), fullPage: false });
@@ -234,7 +243,8 @@ try {
   assert.equal(storyState.campaignStage, 5);
   assert.equal(storyState.objective, 'REACH THE EXTRACTION POINT');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(5)), true, 'Could not move to the extraction objective.');
+  const extractionWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(5));
+  assert.equal(extractionWalk.ok, true, `Could not walk to the extraction objective: ${JSON.stringify(extractionWalk)}`);
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /CALL EXTRACTION/i);
   await page.keyboard.press('E');
@@ -262,7 +272,9 @@ try {
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, modelDimensions: actor.modelDimensions, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponSupportError: actor.weaponSupportError, supportHandAvailable: actor.supportHandAvailable, leftArmChainAvailable: actor.leftArmChainAvailable, rightHandPosition: actor.rightHandPosition, weaponPosition: actor.weaponPosition })),
+    objectiveWalking: { relay: relayWalk, power: powerWalk, record: recordWalk, tags: tagsWalk, extraction: extractionWalk },
     campaignPlayerCombat: campaignCombat,
+    playerAmbushClear,
     combatEncounter: { aliveEnemiesBeforeStoryTransition: combatState.aliveEnemies, squadSupportShots: combatState.squadSupportShots, squadAmmo: combatState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
     missionFlow: { finalStage: finalState.campaignStage, debriefVisible: finalState.debriefVisible, dogTagsCollected: true, debriefCopy },
     campaignActive: finalState.campaignActive,
