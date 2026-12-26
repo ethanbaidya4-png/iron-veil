@@ -28,7 +28,9 @@
 | Recover the damaged transmission record | NOT RUN | |
 | Trigger and complete the hostile ambush | NOT RUN | |
 | Confirm Rook's loss sequence triggers exactly once | NOT RUN | |
-| Find and recover Rook's dog tags | NOT RUN | |
+| Confirm Rook's dog tags visibly appear after the loss sequence | NOT RUN | |
+| Interact with the visible dog tags and confirm they disappear after pickup | NOT RUN | |
+| Confirm the mission cannot advance to extraction without collecting the tags | NOT RUN | | |
 | Reach and activate extraction | NOT RUN | |
 | Confirm the Mission 01 debrief appears with the expected story outcome | NOT RUN | |
 | Replay FIRST CONTACT and confirm a clean mission reset | NOT RUN | |
