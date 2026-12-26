@@ -11,13 +11,16 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Added generated tangent-space normal maps and roughness maps for the valley terrain, rock, concrete, and metal surfaces.
 - Matched each detail map's tiling to its colour texture so the material layers stay aligned.
 - Added a first VX-9 rifle construction-detail pass: upper receiver, side controls, top rail teeth, recessed handguard vents, barrel collars, magazine witness window and reinforcement ribs, trigger guard, and grip panels.
-- Exposed a small QA snapshot for the six core environment materials and physical VX-9 detail parts.
-- Extended the browser smoke test to require colour, normal, and roughness maps on all six core material entries and at least 40 added weapon-detail parts.
+- Exposed QA snapshots for core materials, environment instance budgets, VX-9 finishes, and renderer diagnostics.
+- Added weathered concrete runoff/chip detail, multi-frequency valley terrain relief, and irregular higher-segment distant ridgelines.
+- Added instanced gravel and sparse alpine scrub, plus communications-compound roof ribs, vents and conduit. These additions add no new dynamic detail lights and do not create collision bodies.
+- Added 128px procedural brushed-metal, molded-polymer and rubber PBR finishes to the first-person VX-9 and its selectable attachments.
+- Extended browser regression tests to validate material maps, geometry/instance budgets, zero added dynamic detail lights, and visual rendering in a phone-sized Chromium session.
 
 ## Verification still required
 
-- Run the full syntax and browser smoke pipelines on this branch.
-- Compare desktop and phone rendering; generated maps are deliberately kept lightweight, but actual-device GPU and memory performance still needs checking.
+- The first 8.2 pipeline completed successfully. The expanded validation for valley dressing, textured VX-9 finishes, and phone-sized scene rendering is being run now.
+- Compare desktop and actual-phone rendering; browser emulation is not a substitute for real-device GPU, memory, thermals and frame-time checks.
 - Review the weapon silhouette and scale in first-person view.
 - This pass is a procedural material foundation. It does **not** yet include photogrammetry/scanned terrain assets, a new photorealistic weapon model, or a fully rebuilt environment. Those remain follow-up work after the first pass is reviewed.
 
