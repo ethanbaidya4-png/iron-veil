@@ -1093,6 +1093,88 @@
         }
         return result;
       },
+      smokeCampaignCombat:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return {ok:false,reason:'Campaign ambush is not active.'};
+        const spawnPoints=[[-17,-5],[15,-3],[-9,7],[15,13]];
+        if(enemies.length<spawnPoints.length)return {ok:false,reason:'Expected all four campaign ambush hostiles.'};
+        const savedPlayer={...player};
+        const savedCameraPosition=camera.position.clone();
+        const savedCameraRotation=camera.rotation.clone();
+        const savedWeapon=currentWeapon;
+        const savedWeaponScale=weapon.scale.clone();
+        const savedWeaponAction=weaponAction;
+        const savedWeaponActionTimer=weaponActionTimer;
+        const savedProfile={kills:profile.kills,xp:profile.xp};
+        const savedEffectsLength=effects.length;
+        const enemySnapshots=enemies.map(enemy=>({
+          hp:enemy.hp,maxHp:enemy.maxHp,alive:enemy.alive,deadTimer:enemy.deadTimer,hitTimer:enemy.hitTimer,
+          state:enemy.state,coverTarget:enemy.coverTarget,visible:enemy.group.visible,
+          position:enemy.group.position.clone(),rotation:enemy.group.rotation.clone(),scale:enemy.group.scale.clone()
+        }));
+        const results=[];
+        try{
+          Object.assign(player,{active:true,paused:false,ended:false,isDead:false,ads:true,reloading:false,reloadTimer:0,fireCooldown:0,ammo:30,reserve:150,shots:0,hits:0,kills:0,recoil:0,firePose:0});
+          currentWeapon='assault';weaponAction='idle';weaponActionTimer=0;
+          for(let index=0;index<spawnPoints.length;index++){
+            for(let other=0;other<enemies.length;other++){
+              const enemy=enemies[other],snapshot=enemySnapshots[other];
+              enemy.hp=other===index?100:snapshot.hp;
+              enemy.alive=true;enemy.deadTimer=0;enemy.hitTimer=0;enemy.coverTarget=null;
+              enemy.group.visible=true;
+              if(other===index){
+                enemy.group.position.set(spawnPoints[index][0],0,spawnPoints[index][1]);
+                enemy.group.rotation.set(0,0,0);
+              }else{
+                enemy.group.position.set(100+other*8,0,1000+other*8);
+              }
+            }
+            const target=enemies[index];
+            player.x=9;player.z=-.15;player.yaw=0;player.pitch=0;player.fireCooldown=0;player.recoil=0;player.ammo=30;
+            camera.position.set(player.x,1.68,player.z);
+            const head=target.group.position.clone().add(new THREE.Vector3(0,1.73,0));
+            const dx=head.x-camera.position.x,dy=head.y-camera.position.y,dz=head.z-camera.position.z;
+            const horizontal=Math.hypot(dx,dz);
+            player.yaw=Math.atan2(-dx,-dz);
+            player.pitch=Math.atan2(dy,horizontal);
+            camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+            camera.updateMatrixWorld(true);
+            const aimDirection=camera.getWorldDirection(new THREE.Vector3()).normalize();
+            const blockDistance=missionEnvironment.firstBlockDistance(camera.position,aimDirection,55);
+            const initialHp=target.hp;
+            shoot();
+            const hpAfterFirstShot=target.hp;
+            player.fireCooldown=0;
+            shoot();
+            results.push({
+              spawn:spawnPoints[index],
+              firstShotDamage:Number((initialHp-hpAfterFirstShot).toFixed(2)),
+              eliminatedByPlayer:!target.alive,
+              obstructionDistance:Number(blockDistance.toFixed(2)),
+              targetDistance:Number(horizontal.toFixed(2))
+            });
+          }
+          return {ok:results.length===spawnPoints.length&&results.every(result=>result.firstShotDamage>0&&result.eliminatedByPlayer),results};
+        }catch(error){
+          return {ok:false,reason:error?.message||String(error),results};
+        }finally{
+          for(let index=0;index<enemies.length;index++){
+            const enemy=enemies[index],snapshot=enemySnapshots[index];
+            enemy.hp=snapshot.hp;enemy.maxHp=snapshot.maxHp;enemy.alive=snapshot.alive;
+            enemy.deadTimer=snapshot.deadTimer;enemy.hitTimer=snapshot.hitTimer;enemy.state=snapshot.state;enemy.coverTarget=snapshot.coverTarget;
+            enemy.group.visible=snapshot.visible;enemy.group.position.copy(snapshot.position);
+            enemy.group.rotation.copy(snapshot.rotation);enemy.group.scale.copy(snapshot.scale);
+          }
+          for(const effect of effects.splice(savedEffectsLength)){
+            scene.remove(effect.obj);effect.geo.dispose();effect.mat.dispose();
+          }
+          Object.assign(player,savedPlayer);
+          currentWeapon=savedWeapon;weapon.scale.copy(savedWeaponScale);
+          weaponAction=savedWeaponAction;weaponActionTimer=savedWeaponActionTimer;
+          profile.kills=savedProfile.kills;profile.xp=savedProfile.xp;
+          camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);camera.updateMatrixWorld(true);
+          saveProfile();updateHud();
+        }
+      },
       smokeDefeatAllEnemies:()=>{
         if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
         for(const enemy of [...enemies])if(enemy.alive)defeatEnemy(enemy,'SQUAD SUPPORT');
