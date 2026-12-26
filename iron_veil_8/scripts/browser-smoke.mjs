@@ -92,6 +92,7 @@ try {
   assert.equal(insertionHandoff.dialogueVisible, true, 'Insertion did not hand off to the opening squad dialogue.');
   assert.equal(insertionHandoff.pointerLocked, false, 'The insertion dialogue must release pointer lock so its controls can be clicked.');
   assert.equal(insertionHandoff.helicopterVisible, true, 'The landed helicopter must remain visible after insertion.');
+  assert.ok(Math.abs(insertionHandoff.helicopterPosition[0] - 6.5) < 0.05 && Math.abs(insertionHandoff.helicopterPosition[2] - 15.5) < 0.05, 'The landed helicopter must remain at the forward-right insertion zone.');
 
   const continueButton = page.locator('#campaign-continue');
   await continueButton.waitFor({ state: 'visible' });
@@ -136,7 +137,7 @@ try {
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle at the right-hand position.');
-  assert.ok(postInsertionState.squad.every(actor => actor.modelHeight && actor.modelHeight <= 1.62), 'Squad models must use the reduced in-game heights.');
+  assert.ok(postInsertionState.squad[0].modelHeight <= 1.49 && postInsertionState.squad[1].modelHeight <= 1.45, 'Rook and Elena must use their new reduced target heights.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
   assert.ok(postInsertionState.squad.every(actor => Math.abs(actor.weaponPosition[0]) < 0.2), 'Squad rifles must sit near the operator centreline.');
 
