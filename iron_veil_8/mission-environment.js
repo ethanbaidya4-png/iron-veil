@@ -773,7 +773,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 7.0, right: -2.7 }, { forward: 6.4, right: 2.7 }];
+    const offsets = [{ forward: 8.4, right: -2.3 }, { forward: 8.0, right: 2.3 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -1109,7 +1109,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 7.0, right: -2.7 }, { forward: 6.4, right: 2.7 }];
+    const offsets = [{ forward: 8.4, right: -2.3 }, { forward: 8.0, right: 2.3 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
