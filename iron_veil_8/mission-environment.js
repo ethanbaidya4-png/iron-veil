@@ -1,0 +1,507 @@
+export function createMissionEnvironment({ THREE, scene, player, onThunder = null }) {
+  const root = new THREE.Group();
+  root.name = 'IRON_VEIL_FIRST_CONTACT_ENVIRONMENT';
+  scene.add(root);
+  root.visible = false;
+
+  const material = (color, roughness = 0.82, metalness = 0.08, extra = {}) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+  const rock = material(0x303a3d, 0.96, 0.02);
+  const darkRock = material(0x202a30, 0.98, 0.01);
+  const wetConcrete = material(0x394346, 0.38, 0.32);
+  const steel = material(0x68787a, 0.42, 0.62);
+  const darkSteel = material(0x202b30, 0.54, 0.48);
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x385d68, emissive: 0x172c34, roughness: 0.22, metalness: 0.58
+  });
+  const amber = new THREE.MeshStandardMaterial({
+    color: 0xd9a75d, emissive: 0x6a3514, emissiveIntensity: 0.9, roughness: 0.4
+  });
+  const colliders = [];
+
+  function addBox(parent, x, y, z, sx, sy, sz, mat, collision = false) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    if (collision) colliders.push({ x, z, hx: sx / 2, hz: sz / 2, h: sy });
+    return mesh;
+  }
+
+  function addCylinder(parent, x, y, z, radius, height, mat, segments = 12) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, segments), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // Wet valley floor and distant angular ridgelines.
+  const terrainGeometry = new THREE.PlaneGeometry(92, 92, 32, 32);
+  const terrainPositions = terrainGeometry.attributes.position;
+  for (let i = 0; i < terrainPositions.count; i++) {
+    const x = terrainPositions.getX(i);
+    const y = terrainPositions.getY(i);
+    const edge = Math.max(Math.abs(x), Math.abs(y)) / 46;
+    terrainPositions.setZ(i, Math.sin(x * 0.24) * Math.cos(y * 0.18) * 0.12 * edge);
+  }
+  terrainGeometry.computeVertexNormals();
+  const terrain = new THREE.Mesh(terrainGeometry, material(0x343e40, 0.48, 0.22));
+  terrain.rotation.x = -Math.PI / 2;
+  terrain.position.y = -0.02;
+  terrain.receiveShadow = true;
+  root.add(terrain);
+
+  const peaks = [
+    [-48, -42, 24, 43], [-28, -53, 29, 52], [2, -57, 34, 57],
+    [34, -50, 27, 47], [53, -24, 25, 44], [-54, 12, 28, 49],
+    [50, 22, 30, 50], [-38, 48, 25, 42], [6, 55, 31, 54], [38, 48, 25, 43]
+  ];
+  for (let i = 0; i < peaks.length; i++) {
+    const [x, z, radius, height] = peaks[i];
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 5 + (i % 3), 1), i % 2 ? rock : darkRock);
+    peak.position.set(x, height * 0.38 - 2, z);
+    peak.rotation.y = i * 0.73;
+    peak.castShadow = true;
+    root.add(peak);
+    const shoulder = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.55, height * 0.57, 5 + (i % 3), 1), darkRock);
+    shoulder.position.set(x + radius * 0.13, height * 0.27 - 1, z - radius * 0.06);
+    shoulder.rotation.y = i * 0.73 + 0.2;
+    root.add(shoulder);
+  }
+
+  // Rock shoulders frame the playable approach without closing the sightline.
+  for (const [x, z, sx, sy, sz] of [
+    [-28, -4, 5, 8, 15], [28, -15, 7, 10, 12], [-25, 24, 7, 7, 11], [27, 27, 8, 9, 12]
+  ]) {
+    const outcrop = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rock);
+    outcrop.position.set(x, sy * 0.35, z);
+    outcrop.scale.set(sx, sy, sz);
+    outcrop.rotation.set(0.14, x * 0.03, 0.08);
+    outcrop.castShadow = true;
+    root.add(outcrop);
+  }
+
+  // Communications compound: relay hut, generator cabinet, antenna mast and fencing.
+  addBox(root, -5, 1.55, -15, 9, 3.1, 7, wetConcrete, true);
+  addBox(root, -5, 3.18, -15, 9.3, 0.18, 7.3, darkSteel);
+  addBox(root, -5, 1.55, -11.42, 1.65, 2.15, 0.12, darkSteel);
+  addBox(root, -7.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
+  addBox(root, -2.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
+  addBox(root, -1, 0.9, -10, 1.6, 1.8, 1.1, darkSteel, true);
+  addBox(root, -1, 1.88, -10, 1.68, 0.14, 1.18, amber);
+  addBox(root, 9, 1.45, -6, 8, 2.9, 8, wetConcrete, true);
+  addBox(root, 9, 2.97, -6, 8.25, 0.16, 8.25, darkSteel);
+  addBox(root, 9, 1.8, -1.92, 2.0, 1.0, 0.12, glass);
+  addBox(root, 12.3, 0.85, -1.9, 0.9, 1.7, 0.9, darkSteel);
+  addBox(root, 12.3, 1.8, -1.9, 0.95, 0.12, 0.95, amber);
+
+  const mast = new THREE.Group();
+  mast.position.set(-17, 0, -19);
+  root.add(mast);
+  addCylinder(mast, 0, 5.1, 0, 0.16, 10.2, steel, 8);
+  for (let y = 1.1; y < 9.5; y += 1.35) {
+    addBox(mast, 0, y, 0, 0.72, 0.07, 0.07, darkSteel);
+    addBox(mast, 0, y, 0, 0.07, 0.07, 0.72, darkSteel);
+  }
+  const dish = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.11, 8, 28), steel);
+  dish.position.set(0, 6.7, -0.48);
+  dish.rotation.x = 0.55;
+  mast.add(dish);
+  addCylinder(mast, 0, 6.7, -0.42, 0.055, 2.2, steel, 8);
+  const beacon = new THREE.PointLight(0x75c6d0, 2.0, 22);
+  beacon.position.set(-17, 10, -19);
+  root.add(beacon);
+  const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0x9ff7ed }));
+  beaconBulb.position.copy(beacon.position);
+  root.add(beaconBulb);
+
+  // Fence posts and rails define the compound perimeter.
+  for (const z of [-25, -20, -15, -10, -5, 0, 5, 10]) {
+    for (const x of [-22, 20]) {
+      addBox(root, x, 1.05, z, 0.13, 2.1, 0.13, darkSteel);
+    }
+  }
+  for (const x of [-22, -17, -12, -7, -2, 3, 8, 13, 18]) {
+    addBox(root, x, 1.55, -25, 0.13, 0.13, 0.13, steel);
+  }
+  for (const z of [-25, -20, -15, -10, -5, 0, 5, 10]) {
+    addBox(root, -22, 1.15, z, 0.13, 0.13, 0.13, steel);
+    addBox(root, 20, 1.15, z, 0.13, 0.13, 0.13, steel);
+  }
+
+  // Low profile ground puddles catch floodlight and lightning.
+  const puddleMaterial = new THREE.MeshStandardMaterial({
+    color: 0x25363b, metalness: 0.72, roughness: 0.16, transparent: true, opacity: 0.66
+  });
+  for (const [x, z, sx, sz] of [
+    [-12, 8, 4.6, 2.3], [3, 18, 5.2, 2.0], [15, 8, 3.5, 1.8], [-6, -4, 3.4, 1.4], [11, -17, 4.2, 1.7]
+  ]) {
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 28), puddleMaterial);
+    puddle.rotation.x = -Math.PI / 2;
+    puddle.position.set(x, -0.015, z);
+    puddle.scale.set(sx, sz, 1);
+    root.add(puddle);
+  }
+
+  // Floodlights create pools of light through the rain.
+  for (const [x, z, color] of [[-11, -12, 0xd5c28e], [14, -7, 0x8caeaf], [-20, -24, 0x8acbd3]]) {
+    const pole = addCylinder(root, x, 4.4, z, 0.12, 8.8, darkSteel, 8);
+    const arm = addBox(root, x + 0.7, 8.7, z, 1.55, 0.12, 0.12, steel);
+    const lamp = new THREE.PointLight(color, 1.65, 23, 2);
+    lamp.position.set(x + 1.2, 8.45, z);
+    root.add(lamp);
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.32), new THREE.MeshBasicMaterial({ color }));
+    bulb.position.copy(lamp.position);
+    root.add(bulb);
+    pole.userData.lamp = lamp;
+    arm.userData.lightFixture = true;
+  }
+
+  // Procedural rain streaks: updated in-place to keep per-frame allocations low.
+  const rainCount = 520;
+  const rainPositions = new Float32Array(rainCount * 6);
+  const rainData = [];
+  for (let i = 0; i < rainCount; i++) {
+    const drop = { x: (Math.random() - 0.5) * 82, y: Math.random() * 23 + 1, z: (Math.random() - 0.5) * 82 };
+    rainData.push(drop);
+    const o = i * 6;
+    rainPositions[o] = drop.x; rainPositions[o + 1] = drop.y; rainPositions[o + 2] = drop.z;
+    rainPositions[o + 3] = drop.x - 0.12; rainPositions[o + 4] = drop.y + 0.72; rainPositions[o + 5] = drop.z - 0.035;
+  }
+  const rainGeometry = new THREE.BufferGeometry();
+  rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+  const rain = new THREE.LineSegments(rainGeometry, new THREE.LineBasicMaterial({
+    color: 0xa9c5ca, transparent: true, opacity: 0.34, depthWrite: false
+  }));
+  root.add(rain);
+
+  const mistPositions = new Float32Array(150 * 3);
+  for (let i = 0; i < 150; i++) {
+    mistPositions[i * 3] = (Math.random() - 0.5) * 70;
+    mistPositions[i * 3 + 1] = 0.4 + Math.random() * 5.5;
+    mistPositions[i * 3 + 2] = (Math.random() - 0.5) * 70;
+  }
+  const mistGeometry = new THREE.BufferGeometry();
+  mistGeometry.setAttribute('position', new THREE.BufferAttribute(mistPositions, 3));
+  root.add(new THREE.Points(mistGeometry, new THREE.PointsMaterial({
+    color: 0x94b0b4, size: 0.32, transparent: true, opacity: 0.17, depthWrite: false
+  })));
+
+  // A compact original utility helicopter, animated as it approaches the landing zone.
+  const helicopter = new THREE.Group();
+  root.add(helicopter);
+  const heliBody = material(0x263438, 0.54, 0.48);
+  const heliTrim = material(0x879493, 0.42, 0.62);
+  const heliGlass = new THREE.MeshStandardMaterial({ color: 0x355c66, emissive: 0x14262c, roughness: 0.2, metalness: 0.55 });
+  addBox(helicopter, 0, 0, 0, 2.65, 1.22, 3.15, heliBody);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.86, 16, 12), heliBody);
+  nose.position.set(0, -0.08, -1.38);
+  nose.scale.set(1.05, 0.78, 0.85);
+  helicopter.add(nose);
+  addBox(helicopter, 0, 0.17, -2.02, 1.55, 0.7, 0.08, heliGlass);
+  addBox(helicopter, -0.73, 0.18, -1.36, 0.06, 0.58, 1.0, heliGlass);
+  addBox(helicopter, 0.73, 0.18, -1.36, 0.06, 0.58, 1.0, heliGlass);
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 3.5, 8), heliBody);
+  tail.rotation.x = Math.PI / 2;
+  tail.position.set(0, 0.25, 2.85);
+  helicopter.add(tail);
+  addBox(helicopter, 0, 0.25, 4.5, 1.25, 0.12, 0.72, heliBody);
+  const tailRotor = new THREE.Group();
+  tailRotor.position.set(0, 0.35, 4.52);
+  helicopter.add(tailRotor);
+  for (let i = 0; i < 2; i++) {
+    const blade = addBox(tailRotor, 0, 0, 0, 0.09, 1.05, 0.12, heliTrim);
+    blade.rotation.z = i * Math.PI / 2;
+  }
+  const skidMat = heliTrim;
+  for (const x of [-0.95, 0.95]) {
+    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.5, 8), skidMat);
+    skid.rotation.x = Math.PI / 2;
+    skid.position.set(x, -0.9, 0.15);
+    helicopter.add(skid);
+    for (const z of [-0.95, 1.12]) {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.9, 7), skidMat);
+      strut.position.set(x, -0.48, z);
+      helicopter.add(strut);
+    }
+  }
+  const rotorMast = addCylinder(helicopter, 0, 0.95, 0.15, 0.12, 0.58, heliTrim, 8);
+  const mainRotor = new THREE.Group();
+  mainRotor.position.set(0, 1.28, 0.15);
+  helicopter.add(mainRotor);
+  for (let i = 0; i < 4; i++) {
+    const blade = addBox(mainRotor, 0, 0, 0, 0.19, 0.07, 5.7, heliTrim);
+    blade.rotation.y = i * Math.PI / 2;
+  }
+  const navRed = new THREE.PointLight(0xff5147, 1.1, 8);
+  navRed.position.set(-1.3, 0.2, 0.3);
+  helicopter.add(navRed);
+  const navGreen = new THREE.PointLight(0x60dfb3, 1.1, 8);
+  navGreen.position.set(1.3, 0.2, 0.3);
+  helicopter.add(navGreen);
+  const searchLight = new THREE.SpotLight(0xe2eadc, 2.1, 26, Math.PI / 6, 0.4, 1.3);
+  searchLight.position.set(0, -0.25, -1.3);
+  searchLight.target.position.set(0, -7, -6);
+  helicopter.add(searchLight, searchLight.target);
+  helicopter.visible = false;
+
+  // Squad operator models use simple articulated pivots and readable silhouettes.
+  const squadActors = [];
+  const nameTexture = (name, color) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(5,13,18,.82)'; ctx.fillRect(0, 0, 256, 64);
+    ctx.fillStyle = color; ctx.font = 'bold 25px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(name, 128, 42);
+    const texture = new THREE.CanvasTexture(canvas);
+    return new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+  };
+
+  function makeSquadActor(name, role, primary, accent, medic = false) {
+    const group = new THREE.Group();
+    const primaryMat = material(primary, 0.72, 0.12);
+    const accentMat = material(accent, 0.62, 0.2);
+    const fabricMat = material(0x1b2529, 0.92, 0.02);
+    const skinMat = material(0x98765c, 0.92, 0.01);
+    const helmetMat = material(0x303b3a, 0.52, 0.28);
+    addBox(group, 0, 1.18, 0, 0.62, 0.78, 0.34, primaryMat);
+    addBox(group, 0, 1.17, -0.19, 0.65, 0.43, 0.13, accentMat);
+    addBox(group, 0, 0.89, 0.19, 0.5, 0.47, 0.24, fabricMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 12, 10), skinMat);
+    head.position.set(0, 1.82, -0.015); group.add(head);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.62), helmetMat);
+    helmet.position.set(0, 1.91, 0.01); helmet.scale.set(1, 0.86, 1.08); group.add(helmet);
+    addBox(group, 0, 1.75, -0.205, 0.32, 0.08, 0.035, darkSteel);
+    addBox(group, 0, 1.08, 0.25, 0.46, 0.56, fabricMat);
+    if (medic) {
+      addBox(group, 0, 1.18, -0.27, 0.2, 0.2, 0.04, new THREE.MeshStandardMaterial({ color: 0xe2e8df, emissive: 0x252d2a }));
+      addBox(group, 0, 1.18, -0.3, 0.055, 0.14, 0.025, accentMat);
+    }
+    const armL = new THREE.Group(); armL.position.set(-0.39, 1.47, -0.01); group.add(armL);
+    const armR = new THREE.Group(); armR.position.set(0.39, 1.47, -0.01); group.add(armR);
+    for (const arm of [armL, armR]) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.62, 0.2), fabricMat);
+      mesh.position.y = -0.29; arm.add(mesh);
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 7), fabricMat);
+      glove.position.set(0, -0.59, -0.025); arm.add(glove);
+    }
+    const legL = new THREE.Group(); legL.position.set(-0.18, 0.72, 0); group.add(legL);
+    const legR = new THREE.Group(); legR.position.set(0.18, 0.72, 0); group.add(legR);
+    for (const leg of [legL, legR]) {
+      addBox(leg, 0, -0.32, 0, 0.23, 0.69, 0.25, fabricMat);
+      addBox(leg, 0, -0.65, -0.07, 0.25, 0.16, 0.39, helmetMat);
+    }
+    addBox(group, 0.21, 1.0, -0.43, 0.1, 0.1, 0.72, darkSteel);
+    addBox(group, 0.21, 1.06, -0.76, 0.055, 0.055, 0.27, steel);
+    const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.28), accentMat);
+    shoulder.position.set(-0.44, 1.44, 0); group.add(shoulder);
+    const badge = nameTexture(name + ' · ' + role, '#d8ece7');
+    badge.position.set(0, 2.58, 0); badge.scale.set(1.8, 0.45, 1); group.add(badge);
+    group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+    root.add(group);
+    return { name, group, armL, armR, legL, legR, phase: Math.random() * 6.28, lost: false, role };
+  }
+
+  function resetSquad() {
+    for (const actor of squadActors) {
+      root.remove(actor.group);
+      actor.group.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(mat => { if (mat.map) mat.map.dispose(); mat.dispose(); });
+        }
+      });
+    }
+    squadActors.length = 0;
+    squadActors.push(makeSquadActor('ROOK', 'SCOUT', 0x354943, 0x6f9a83));
+    squadActors.push(makeSquadActor('ELENA', 'MEDIC', 0x485448, 0xc3d0c0, true));
+    const forwardX = -Math.sin(player.yaw);
+    const forwardZ = -Math.cos(player.yaw);
+    const rightX = Math.cos(player.yaw);
+    const rightZ = -Math.sin(player.yaw);
+    const offsets = [{ forward: 3.2, right: -1.65 }, { forward: 2.55, right: 1.65 }];
+    squadActors.forEach((actor, i) => {
+      const o = offsets[i];
+      actor.group.position.set(
+        player.x + forwardX * o.forward + rightX * o.right,
+        0,
+        player.z + forwardZ * o.forward + rightZ * o.right
+      );
+      actor.group.rotation.y = player.yaw;
+    });
+  }
+
+  function firstBlockDistance(origin, direction, maxDistance = 55) {
+    let nearest = maxDistance;
+    for (const block of colliders) {
+      for (let distance = 0.25; distance < nearest; distance += 0.28) {
+        const x = origin.x + direction.x * distance;
+        const y = origin.y + direction.y * distance;
+        const z = origin.z + direction.z * distance;
+        if (y >= 0 && y <= (block.h || 3.0) && Math.abs(x - block.x) <= block.hx && Math.abs(z - block.z) <= block.hz) {
+          nearest = distance;
+          break;
+        }
+      }
+    }
+    return nearest;
+  }
+
+  function markRookLost() {
+    const rook = squadActors.find(actor => actor.name === 'ROOK');
+    if (rook) {
+      rook.lost = true;
+      rook.group.visible = false;
+    }
+  }
+
+  const oldBackground = scene.background ? scene.background.clone() : null;
+  const oldFog = scene.fog ? scene.fog.clone() : null;
+  const stormFlash = new THREE.DirectionalLight(0xc9e6ee, 0);
+  stormFlash.position.set(-18, 46, -24);
+  scene.add(stormFlash);
+  let active = false;
+  let lightningTimer = 4.2 + Math.random() * 3.5;
+  let lightningPulse = 0;
+  let thunderDelay = -1;
+  let arrivalTime = -1;
+  let arrivalDuration = 5.8;
+
+  function activate() {
+    active = true;
+    root.visible = true;
+    scene.background = new THREE.Color(0x1c2a31);
+    scene.fog = new THREE.FogExp2(0x29383d, 0.019);
+    stormFlash.intensity = 0;
+  }
+
+  function deactivate() {
+    active = false;
+    root.visible = false;
+    stormFlash.intensity = 0;
+    if (oldBackground) scene.background.copy(oldBackground);
+    if (oldFog) {
+      if (scene.fog && scene.fog.isFogExp2) {
+        scene.fog.color.copy(oldFog.color);
+        scene.fog.density = oldFog.density;
+      } else scene.fog = oldFog.clone();
+    }
+  }
+
+  function startArrival() {
+    arrivalTime = 0;
+    helicopter.visible = true;
+    helicopter.position.set(10, 12.5, -1);
+    helicopter.rotation.set(0, Math.PI, 0);
+  }
+
+  function updateSquad(dt) {
+    if (!active || !player.active) return;
+    const fx = -Math.sin(player.yaw);
+    const fz = -Math.cos(player.yaw);
+    const rx = Math.cos(player.yaw);
+    const rz = -Math.sin(player.yaw);
+    const offsets = [{ forward: 3.2, right: -1.65 }, { forward: 2.55, right: 1.65 }];
+    squadActors.forEach((actor, i) => {
+      if (actor.lost) return;
+      const o = offsets[i];
+      const tx = player.x + fx * o.forward + rx * o.right;
+      const tz = player.z + fz * o.forward + rz * o.right;
+      const dx = tx - actor.group.position.x;
+      const dz = tz - actor.group.position.z;
+      const distance = Math.hypot(dx, dz);
+      if (!player.paused && distance > 0.16) {
+        const step = Math.min(distance, 5.6 * dt);
+        actor.group.position.x += dx / distance * step;
+        actor.group.position.z += dz / distance * step;
+      }
+      actor.group.rotation.y += (player.yaw - actor.group.rotation.y) * Math.min(1, dt * 4);
+      const moving = !player.paused && distance > 0.35;
+      actor.phase += dt * (moving ? 8.5 : 2.2);
+      const gait = moving ? Math.sin(actor.phase) * 0.48 : Math.sin(actor.phase) * 0.035;
+      actor.legL.rotation.x = gait;
+      actor.legR.rotation.x = -gait;
+      actor.armL.rotation.x = -0.22 - gait * 0.55;
+      actor.armR.rotation.x = -0.28 + gait * 0.55;
+      actor.group.position.y = moving ? Math.abs(Math.sin(actor.phase * 2)) * 0.035 : 0;
+    });
+  }
+
+  function update(dt) {
+    if (!active) return;
+    const p = rainGeometry.attributes.position.array;
+    for (let i = 0; i < rainCount; i++) {
+      const drop = rainData[i];
+      drop.y -= 34 * dt;
+      drop.x += 7.5 * dt;
+      drop.z += 2.4 * dt;
+      if (drop.y < -0.2) {
+        drop.x = (Math.random() - 0.5) * 82;
+        drop.y = 17 + Math.random() * 13;
+        drop.z = (Math.random() - 0.5) * 82;
+      }
+      const o = i * 6;
+      p[o] = drop.x; p[o + 1] = drop.y; p[o + 2] = drop.z;
+      p[o + 3] = drop.x - 0.16; p[o + 4] = drop.y + 0.78; p[o + 5] = drop.z - 0.05;
+    }
+    rainGeometry.attributes.position.needsUpdate = true;
+
+    if (arrivalTime >= 0) {
+      arrivalTime = Math.min(arrivalDuration, arrivalTime + dt);
+      const t = arrivalTime / arrivalDuration;
+      const eased = t * t * (3 - 2 * t);
+      helicopter.position.set(
+        10 + (-17 * eased),
+        12.5 + (-6.8 * eased) + Math.sin(t * Math.PI) * 0.65,
+        -1 + (18 * eased)
+      );
+      helicopter.rotation.y = Math.PI + Math.sin(t * Math.PI) * 0.08;
+      if (arrivalTime >= arrivalDuration) arrivalTime = -1;
+    }
+    const elapsed = performance.now() * 0.001;
+    const mainRotor = helicopter.children.find(child => child.type === 'Group' && child.position.y > 1.1);
+    if (mainRotor) mainRotor.rotation.y += dt * 38;
+    const tailGroup = helicopter.children.find(child => child.type === 'Group' && child.position.z > 4);
+    if (tailGroup) tailGroup.rotation.z += dt * 46;
+    if (helicopter.visible) {
+      helicopter.position.y += Math.sin(elapsed * 2.1) * dt * 0.035;
+      helicopter.rotation.z = Math.sin(elapsed * 1.4) * 0.018;
+    }
+
+    lightningTimer -= dt;
+    if (lightningTimer <= 0 && lightningPulse <= 0) {
+      lightningPulse = 0.18;
+      thunderDelay = 0.52;
+      lightningTimer = 6.5 + Math.random() * 8.5;
+    }
+    if (lightningPulse > 0) {
+      lightningPulse = Math.max(0, lightningPulse - dt);
+      stormFlash.intensity = lightningPulse > 0.11 ? 5.4 : 1.8;
+    } else {
+      stormFlash.intensity = 0;
+    }
+    if (thunderDelay >= 0) {
+      thunderDelay -= dt;
+      if (thunderDelay < 0 && onThunder) onThunder();
+    }
+    updateSquad(dt);
+  }
+
+  return {
+    root,
+    colliders,
+    activate,
+    deactivate,
+    startArrival,
+    resetSquad,
+    markRookLost,
+    firstBlockDistance,
+    update,
+    get active() { return active; }
+  };
+}

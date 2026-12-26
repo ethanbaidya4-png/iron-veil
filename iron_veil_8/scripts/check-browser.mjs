@@ -1,11 +1,16 @@
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+function checkSource(source, tempPath, label) {
+  writeFileSync(tempPath, source);
+  const result = spawnSync(process.execPath, ['--check', tempPath], { stdio: 'inherit' });
+  unlinkSync(tempPath);
+  if (result.status !== 0) throw new Error(label + ' syntax check failed');
+  console.log(label + ' syntax check passed.');
+}
 const html = readFileSync('index.html', 'utf8');
 const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!match) throw new Error('Could not find the game module script in index.html');
-const temp = '.iron-veil-module-check.mjs';
-writeFileSync(temp, match[1]);
-const result = spawnSync(process.execPath, ['--check', temp], { stdio: 'inherit' });
-unlinkSync(temp);
-if (result.status !== 0) process.exit(result.status ?? 1);
-console.log('Browser module syntax check passed.');
+const inlineSource = match[1].replace(/^\s*import\s+.*?;\s*$/gm, '');
+checkSource(inlineSource, '.iron-veil-inline-check.mjs', 'Inline browser module');
+const environmentSource = readFileSync('mission-environment.js', 'utf8');
+checkSource(environmentSource, '.iron-veil-environment-check.mjs', 'Mission environment module');

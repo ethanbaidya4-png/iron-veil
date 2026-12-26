@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090f16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>IRON VEIL 8.1 — Operation Ascension</title>
+  <title>IRON VEIL 8.1.1 — First Contact</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <style>
     :root { color-scheme: dark; --cyan:#70e8e5; --gold:#e8bc68; --red:#ff5b5b; --panel:rgba(8,15,22,.78); }
@@ -201,7 +201,7 @@
   <div class="vignette"></div>
   <div id="damage-flash"></div>
   <div class="topbar">
-    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1</div></div></div>
+    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1.1</div></div></div>
     <div class="mission"><div class="eyebrow">OPERATION // 07</div><div class="mission-name">DUST DISTRICT <span class="mode-chip">CO-OP READY</span></div></div>
     <div class="top-stats">
       <div class="stat"><b id="kills">00</b><small>ELIM</small></div>
@@ -239,7 +239,7 @@
   <div class="toast" id="toast">RELOADING</div>
   <div class="overlay" id="start-screen">
     <div class="panel">
-      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1</div>
+      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1.1</div>
       <h1>IRON <span>VEIL</span></h1>
       <div class="panel-sub">CINEMATIC MILITARY FPS · STORY CAMPAIGN PROTOTYPE</div>
       <div class="campaign-card">
@@ -319,6 +319,7 @@
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <script type="module">
     import * as THREE from 'three';
+    import { createMissionEnvironment } from './mission-environment.js';
 
     const canvas = document.getElementById('game');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -342,7 +343,8 @@
     const sun = new THREE.DirectionalLight(0xffdfb0, 3.0); sun.position.set(-18, 30, 12); sun.castShadow = true;
     sun.shadow.mapSize.set(window.innerWidth < 800 ? 768 : 1536,window.innerWidth < 800 ? 768 : 1536); sun.shadow.camera.left=-34; sun.shadow.camera.right=34; sun.shadow.camera.top=34; sun.shadow.camera.bottom=-34; sun.shadow.bias=-0.0002; scene.add(sun);
     const fill = new THREE.DirectionalLight(0x7bc5d2, .65); fill.position.set(22,12,-20); scene.add(fill);
-    for(const [x,z] of [[-25,-25],[25,-25],[-25,25],[25,25]]){const lamp=new THREE.PointLight(0x9bd8dc,.55,13,2);lamp.position.set(x,4.8,z);scene.add(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0x9bd8dc}));bulb.position.copy(lamp.position);scene.add(bulb);}
+    const legacyArenaItems=[];
+    for(const [x,z] of [[-25,-25],[25,-25],[-25,25],[25,25]]){const lamp=new THREE.PointLight(0x9bd8dc,.55,13,2);lamp.position.set(x,4.8,z);scene.add(lamp);legacyArenaItems.push(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0x9bd8dc}));bulb.position.copy(lamp.position);scene.add(bulb);legacyArenaItems.push(bulb);}
 
     const solids = [];
     const solidMeshes = [];
@@ -352,12 +354,12 @@
     };
     function addBox(x,y,z,sx,sy,sz,material,collide=true,shadow=true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz), material);
-      mesh.position.set(x,y,z); mesh.castShadow=shadow; mesh.receiveShadow=true; scene.add(mesh);
+      mesh.position.set(x,y,z); mesh.castShadow=shadow; mesh.receiveShadow=true; scene.add(mesh);legacyArenaItems.push(mesh);
       if (collide) { solids.push({x,z,hx:sx/2,hz:sz/2}); solidMeshes.push(mesh); }
       return mesh;
     }
     function addCylinder(x,y,z,r,h,material,collide=true) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material); mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),material); mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);legacyArenaItems.push(mesh);
       if(collide) { solids.push({x,z,hx:r,hz:r}); solidMeshes.push(mesh); } return mesh;
     }
 
@@ -365,17 +367,18 @@
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(64,64), materials.concrete); ground.rotation.x=-Math.PI/2; ground.position.y=-.04; ground.receiveShadow=true; scene.add(ground);
     const gridMat = new THREE.LineBasicMaterial({color:0x9b9a84,transparent:true,opacity:.14});
     const gridPts=[]; for(let i=-30;i<=30;i+=3){gridPts.push(new THREE.Vector3(i,.005,-30),new THREE.Vector3(i,.005,30),new THREE.Vector3(-30,.005,i),new THREE.Vector3(30,.005,i));}
-    const grid = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPts),gridMat); scene.add(grid);
+    const grid = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPts),gridMat); scene.add(grid);legacyArenaItems.push(grid);
     const stripeMat = new THREE.MeshBasicMaterial({color:0xc5a65e,transparent:true,opacity:.52});
-    for(let z=-22;z<24;z+=5){const s=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,2.1),stripeMat);s.position.set(0,.015,z);scene.add(s);}
+    for(let z=-22;z<24;z+=5){const s=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,2.1),stripeMat);s.position.set(0,.015,z);scene.add(s);legacyArenaItems.push(s);}
 
     // Perimeter and industrial cover.
     addBox(0,2.8,-30,62,5.6,1.2,materials.wall); addBox(0,2.8,30,62,5.6,1.2,materials.wall);
     addBox(-30,2.8,0,1.2,5.6,62,materials.wall); addBox(30,2.8,0,1.2,5.6,62,materials.wall);
     // Wall braces and warning panels.
     for(let x=-25;x<=25;x+=10){addBox(x,3.05,-29.28,.25,6,.18,materials.dark,false); addBox(x,3.05,29.28,.25,6,.18,materials.dark,false);}
+    const legacyContainerGroups=[];
     function container(x,z,colorMat,rot=0){
-      const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
+      const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; g.userData.legacyArenaProp=true; legacyContainerGroups.push(g); scene.add(g);
       const body=new THREE.Mesh(new THREE.BoxGeometry(6,2.65,2.55),colorMat); body.position.y=1.325; body.castShadow=true; body.receiveShadow=true; g.add(body);
       for(let i=-2.5;i<=2.5;i+=.5){const rib=new THREE.Mesh(new THREE.BoxGeometry(.07,2.5,.05),materials.dark);rib.position.set(i,1.34,1.29);g.add(rib);}
       const top=new THREE.Mesh(new THREE.BoxGeometry(6.05,.09,2.62),materials.dark);top.position.y=2.7;g.add(top);
@@ -398,13 +401,14 @@
     for(const [x,z] of [[-26,-20],[26,-20],[-26,20],[26,20]]){addCylinder(x,.6,z,.24,1.2,materials.yellow);}
 
     // Distant roofline silhouettes.
+    const legacySilhouettes=[];
     for(let i=0;i<14;i++){
       const x=-27+(i%7)*9, z=-27+Math.floor(i/7)*54;
-      const b=new THREE.Mesh(new THREE.BoxGeometry(3+Math.random()*2,2+Math.random()*3,2),materials.dark);b.position.set(x,5.8,z);scene.add(b);
+      const b=new THREE.Mesh(new THREE.BoxGeometry(3+Math.random()*2,2+Math.random()*3,2),materials.dark);b.position.set(x,5.8,z);legacySilhouettes.push(b);scene.add(b);legacyArenaItems.push(b);
     }
 
     // Low-cost dust motes catch the key light and add depth without heavy post-processing.
-    const dustGeo=new THREE.BufferGeometry(),dustCount=220,dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*58;dustPos[i*3+1]=.4+Math.random()*5;dustPos[i*3+2]=(Math.random()-.5)*58;}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xe5d7b6,size:.045,transparent:true,opacity:.28,depthWrite:false}));scene.add(dust);
+    const dustGeo=new THREE.BufferGeometry(),dustCount=220,dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*58;dustPos[i*3+1]=.4+Math.random()*5;dustPos[i*3+2]=(Math.random()-.5)*58;}dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xe5d7b6,size:.045,transparent:true,opacity:.28,depthWrite:false}));scene.add(dust);legacyArenaItems.push(dust);
 
     // The three combat zones share the core arena footprint but get unique cover,
     // lighting palettes and landmark silhouettes in this vertical-slice build.
@@ -510,8 +514,11 @@
       const shoulderL=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),armor),shoulderR=shoulderL.clone();shoulderL.position.set(-.43,1.42,0);shoulderR.position.set(.43,1.42,0);group.add(shoulderL,shoulderR);
       const kneeL=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.29),darkBot),kneeR=kneeL.clone();kneeL.position.set(-.19,.48,-.02);kneeR.position.set(.19,.48,-.02);group.add(kneeL,kneeR);
       const gun=new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.55),materials.black);gun.position.set(.22,1.02,-.34);group.add(gun);
+      const muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:0xffc46c,transparent:true,opacity:.9}));
+      muzzleFlash.position.set(.22,1.02,-.68);muzzleFlash.visible=false;group.add(muzzleFlash);
+      const muzzleLight=new THREE.PointLight(0xffa24d,0,3,2);muzzleLight.position.copy(muzzleFlash.position);group.add(muzzleLight);
       group.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-      const enemy={group,hp:100,maxHp:100,fire:1+Math.random(),phase:Math.random()*6.28,speed:1.15+Math.random()*.35,alive:true,armL,armR,legL,legR,torso,head};
+      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,armL,armR,legL,legR,torso,head,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:Math.random()<.34?'flanker':'rifle',coverTarget:null,state:'search'};
       enemies.push(enemy); return enemy;
     }
     function spawnWave(){
@@ -621,13 +628,35 @@
     }
     function connectSquad(quick=false,ranked=false){matchRanked=!!ranked;const state=document.getElementById('connection-state');if(!authToken||!account){document.getElementById('auth-status').textContent='Sign in or create an operator account before joining online matches.';showToast('ONLINE PLAY REQUIRES AN ACCOUNT');return;}if(netSocket&&netSocket.readyState===WebSocket.OPEN){netSocket.close();return;}currentMap=document.getElementById('map-select').value;currentMode=document.getElementById('mode-select').value;const room=(document.getElementById('room-code').value||'VEIL24').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'VEIL24';profile.name=(account?.callsign||document.getElementById('callsign').value||'OPERATOR').trim().slice(0,16)||'OPERATOR';const scheme=location.protocol==='https:'?'wss:':'ws:';const params=quick?`queue=1&ranked=${ranked?1:0}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`:`room=${encodeURIComponent(room)}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`;const url=`${scheme}//${location.host}/squad?${params}&token=${encodeURIComponent(authToken)}`;state.textContent=quick?(ranked?'RANKED QUEUE':'MATCHMAKING'):'CONNECTING';matchBanner(quick?(ranked?'SEARCHING RANKED · SEASON 01':'SEARCHING FOR OPERATORS'):'CONNECTING TO PRIVATE LOBBY',true);showToast(quick?(ranked?'SEARCHING RANKED MATCH':'SEARCHING FOR MATCH'):'CONNECTING TO SQUAD');try{netSocket=new WebSocket(url);}catch(err){state.textContent='OFFLINE';showToast('MATCH SERVER UNAVAILABLE');return;}netSocket.addEventListener('open',()=>{state.textContent='CONNECTED';document.getElementById('connect-squad').textContent='DISCONNECT';document.getElementById('quick-match').textContent='MATCHMAKING LINKED';showToast('MATCH SERVER CONNECTED');});netSocket.addEventListener('message',ev=>{let m;try{m=JSON.parse(ev.data);}catch{return;}handleNetMessage(m);});netSocket.addEventListener('close',()=>{state.textContent='OFFLINE';document.getElementById('connect-squad').textContent='JOIN';document.getElementById('quick-match').textContent='⌁  FIND QUICK MATCH';netId=null;netTeam=null;netPeers.forEach((r,id)=>removeRemote(id));updateSquadHud();matchBanner('MATCH LINK DISCONNECTED',false);});netSocket.addEventListener('error',()=>{state.textContent='SERVER ERROR';showToast('CHECK HOST SERVER / WI-FI');});}
     function teamSpawn(team){return team==='RED'?{x:26,z:22,yaw:Math.PI/2}:{x:-26,z:22,yaw:-Math.PI/2};}
-        function throwFrag(){if(!player.active||player.paused||player.isDead||player.frags<=0||player.fragCooldown>0)return;player.frags--;player.fragCooldown=1.1;if(isOnlineMatch())netSend({type:'grenade'});document.getElementById('grenade').textContent=`FRAG · ${player.frags}`;tone(370,.07,'sine',.035,160);const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);const grenade=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),materials.black);grenade.position.copy(origin).addScaledVector(dir,.7);scene.add(grenade);let life=.72;const velocity=dir.multiplyScalar(13).add(new THREE.Vector3(0,4.8,0));const tick=()=>{if(!grenade.parent)return;const dt=.016;velocity.y-=12*dt;grenade.position.addScaledVector(velocity,dt);grenade.rotation.x+=.14;grenade.rotation.z+=.12;life-=dt;if(life<=0||grenade.position.y<.15){const at=grenade.position.clone();scene.remove(grenade);const burst=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),new THREE.MeshBasicMaterial({color:0xffc06b,transparent:true,opacity:.9}));burst.position.copy(at);scene.add(burst);const light=new THREE.PointLight(0xff963d,5,11);light.position.copy(at);scene.add(light);for(const e of enemies){if(!e.alive)continue;const d=e.group.position.distanceTo(at);if(d<7){e.hp-=Math.round(105*(1-d/8));if(e.hp<=0){e.alive=false;player.kills++;profile.kills++;awardXP(10);scene.remove(e.group);showToast('FRAG ELIMINATION · +10 XP');setTimeout(()=>{if(player.active&&!player.ended&&player.kills<15)spawnWave();},850);}}}setTimeout(()=>{scene.remove(burst);scene.remove(light);burst.geometry.dispose();burst.material.dispose();},430);tone(52,.35,'sawtooth',.11,-20);updateHud();if(player.kills>=15)endGame(true,'All hostile units neutralized. District secured.');return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+        function throwFrag(){if(!player.active||player.paused||player.isDead||player.frags<=0||player.fragCooldown>0)return;player.frags--;player.fragCooldown=1.1;if(isOnlineMatch())netSend({type:'grenade'});document.getElementById('grenade').textContent=`FRAG · ${player.frags}`;tone(370,.07,'sine',.035,160);const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);const grenade=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),materials.black);grenade.position.copy(origin).addScaledVector(dir,.7);scene.add(grenade);let life=.72;const velocity=dir.multiplyScalar(13).add(new THREE.Vector3(0,4.8,0));const tick=()=>{if(!grenade.parent)return;const dt=.016;velocity.y-=12*dt;grenade.position.addScaledVector(velocity,dt);grenade.rotation.x+=.14;grenade.rotation.z+=.12;life-=dt;if(life<=0||grenade.position.y<.15){const at=grenade.position.clone();scene.remove(grenade);const burst=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),new THREE.MeshBasicMaterial({color:0xffc06b,transparent:true,opacity:.9}));burst.position.copy(at);scene.add(burst);const light=new THREE.PointLight(0xff963d,5,11);light.position.copy(at);scene.add(light);for(const e of enemies){if(!e.alive)continue;const d=e.group.position.distanceTo(at);if(d<7){e.hp-=Math.round(105*(1-d/8));if(e.hp<=0){e.alive=false;player.kills++;profile.kills++;awardXP(10);scene.remove(e.group);showToast('FRAG ELIMINATION · +10 XP');setTimeout(()=>{if(!campaign.active&&player.active&&!player.ended&&player.kills<15)spawnWave();},850);}}}setTimeout(()=>{scene.remove(burst);scene.remove(light);burst.geometry.dispose();burst.material.dispose();},430);tone(52,.35,'sawtooth',.11,-20);updateHud();if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All hostile units neutralized. District secured.');return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
     function cycleWeapon(){if(isOnlineMatch()&&matchStatus==='playing'&&player.active&&!player.isDead){showToast('LOADOUT LOCKED · CHANGE AFTER ELIMINATION');return;}const ids=Object.keys(weaponDefs),i=ids.indexOf(currentWeapon);setLoadout(ids[(i+1)%ids.length]);showToast(`${currentWeapon.toUpperCase()} LOADOUT`);}
     function showToast(message){ui.toast.textContent=message;ui.toast.classList.add('show');toastTimer=.95;}
     function showHit(){ui.hit.classList.add('show');hitTimer=.14;}
 
     const campaign={active:false,lastMission:false,stage:0,lines:[],lineIndex:0,afterDialogue:null};
-    const campaignTargets={1:{x:-4,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-6,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:0,z:24,r:4.6,label:'CALL EXTRACTION'}};
+    const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:0,z:24,r:4.6,label:'CALL EXTRACTION'}};
+    const missionEnvironment=createMissionEnvironment({THREE,scene,player,onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);}});
+    const baseLighting={hemi:hemi.intensity,sun:sun.intensity,fill:fill.intensity};
+    function setLegacyArenaVisible(visible){
+      legacyArenaItems.forEach(item=>{item.visible=visible;});
+      legacyContainerGroups.forEach(group=>{group.visible=visible;});
+      legacySilhouettes.forEach(mesh=>{mesh.visible=visible;});
+      grid.visible=visible;dust.visible=visible;
+    }
+    function activateCampaignEnvironment(){
+      clearMapDecor();
+      setLegacyArenaVisible(false);
+      ground.material.color.setHex(0x303a3d);
+      ground.material.roughness=0.42;ground.material.metalness=0.18;
+      hemi.intensity=.68;sun.intensity=.48;fill.intensity=.95;
+      missionEnvironment.activate();
+      missionEnvironment.startArrival();
+    }
+    function deactivateCampaignEnvironment(){
+      missionEnvironment.deactivate();
+      setLegacyArenaVisible(true);
+      hemi.intensity=baseLighting.hemi;sun.intensity=baseLighting.sun;fill.intensity=baseLighting.fill;
+    }
     function campaignObjective(text){campaign.objective=text;document.getElementById('objective-progress').textContent=text;document.getElementById('objective').classList.add('campaign-objective');document.getElementById('campaign-interact').classList.add('hide');}
     function campaignTalk(lines,done){campaign.lines=lines;campaign.lineIndex=0;campaign.afterDialogue=done||null;player.paused=true;document.getElementById('campaign-interact').classList.add('hide');document.getElementById('campaign-dialogue').classList.remove('hide');campaignRenderLine();}
     function campaignRenderLine(){const l=campaign.lines[campaign.lineIndex];if(!l)return;document.getElementById('campaign-dialogue-speaker').textContent=l.speaker;document.getElementById('campaign-dialogue-text').textContent=l.text;document.getElementById('campaign-dialogue-progress').textContent='MISSION 01 // '+(campaign.lineIndex+1)+' OF '+campaign.lines.length;document.getElementById('campaign-continue').textContent=campaign.lineIndex===campaign.lines.length-1?'CONTINUE':'NEXT';}
@@ -635,8 +664,8 @@
     function campaignDistance(p){return Math.hypot(player.x-p.x,player.z-p.z);}
     function campaignUpdate(){if(!campaign.active||!player.active||player.paused){document.getElementById('campaign-interact').classList.add('hide');return;}if(campaign.stage===0&&campaignDistance({x:-12,z:-18})<5.2){campaign.stage=1;campaignTalk([{speaker:'ROOK',text:'Relay station is ahead. Place is quieter than I expected.'},{speaker:'ELENA',text:'Quiet is not the same as safe. Stay close.'},{speaker:'ALEX',text:'We check the signal room, recover the record, and leave.'}],()=>campaignObjective('RESTORE POWER TO THE SIGNAL ROOM'));return;}if(campaign.stage===3){const n=enemies.filter(e=>e.alive).length;campaignObjective('NEUTRALIZE HOSTILES · '+n+' REMAINING');document.getElementById('campaign-interact').classList.add('hide');return;}const t=campaignTargets[campaign.stage];const b=document.getElementById('campaign-interact');if(!t){b.classList.add('hide');return;}const near=campaignDistance(t)<t.r;b.classList.toggle('hide',!near);if(near)b.textContent=t.label+' · E';}
     function campaignInteract(){if(!campaign.active||!player.active||player.paused)return;const t=campaignTargets[campaign.stage];if(!t||campaignDistance(t)>t.r)return;if(campaign.stage===1)campaignTalk([{speaker:'ELENA',text:'Backup power is dead. I can bridge the relay. Give me a moment.'},{speaker:'ROOK',text:'You hear that? Sounds like our quiet assignment.'}],()=>{campaign.stage=2;campaignObjective('RECOVER THE DAMAGED TRANSMISSION RECORD');});else if(campaign.stage===2)campaignTalk([{speaker:'ALEX',text:'This transmission has our route and arrival time.'},{speaker:'ELENA',text:'Someone knew exactly where we would be.'},{speaker:'ROOK',text:'Alex... movement outside. Multiple contacts.'}],()=>{campaign.stage=3;for(const p of [[-17,-5],[15,-3],[-9,7],[15,13]])makeEnemy(p[0],p[1]);campaignObjective('NEUTRALIZE HOSTILES · 4 REMAINING');});else if(campaign.stage===4)campaignTalk([{speaker:'ELENA',text:'Alex. I found them.'},{speaker:'ALEX',text:'...Keep them safe. We move together.'}],()=>{campaign.stage=5;campaignObjective('REACH THE EXTRACTION POINT');});else if(campaign.stage===5)campaignTalk([{speaker:'RADIO',text:'Extraction is inbound. Command is logging this as an operational failure.'},{speaker:'ELENA',text:'They knew our route. They knew we were coming.'},{speaker:'ALEX',text:'Then the report is a lie. We are taking the record with us.'}],()=>endGame(true,'The transmission record is secured. The operation was compromised, and Rook is missing. The official report will call this an operational failure.'));}
-    function campaignCombatCheck(){if(!campaign.active||campaign.stage!==3||enemies.some(e=>e.alive))return;campaign.stage=4;campaignTalk([{speaker:'ROOK',text:'The service door is jammed. I can hold it from this side.'},{speaker:'ALEX',text:'Negative, Rook. Fall back. That is an order.'},{speaker:'ROOK',text:'Get Elena out. I am right behind you.'},{speaker:'ELENA',text:'Alex, move! The structure is coming down!'},{speaker:'ALEX',text:'ROOK!'}],()=>campaignObjective('FIND ROOK AND RECOVER HIS DOG TAGS'));}
-    function startCampaignMission(){if(netSocket&&netSocket.readyState===WebSocket.OPEN)netSocket.close();campaign.active=true;campaign.lastMission=true;campaign.stage=0;currentMap='dust';currentMode='campaign';applyMapTheme('dust');objectiveMarkers.visible=false;document.querySelector('.mission .eyebrow').textContent='OPERATION ASCENSION // CHAPTER 01';document.querySelector('.mission-name').innerHTML='FIRST CONTACT <span class="mode-chip">CAMPAIGN</span>';resetGame();campaignTalk([{speaker:'ROOK',text:'You ever notice how every quiet assignment somehow starts with a helicopter ride in the rain?'},{speaker:'ELENA',text:'Maybe the weather is trying to tell you something.'},{speaker:'ROOK',text:'If it is, I hope it says there is coffee at the other end.'},{speaker:'ALEX',text:'Eyes up. We get in, find the relay, and get out. No improvising.'},{speaker:'ROOK',text:'You say that like you do not know me.'},{speaker:'ALEX',text:'That is exactly why I said it.'},{speaker:'ELENA',text:'For what it is worth, it is good to hear you two arguing again.'}],()=>campaignObjective('REACH THE COMMUNICATIONS INSTALLATION'));}
+    function campaignCombatCheck(){if(!campaign.active||campaign.stage!==3||enemies.some(e=>e.alive))return;campaign.stage=4;campaignTalk([{speaker:'ROOK',text:'The service door is jammed. I can hold it from this side.'},{speaker:'ALEX',text:'Negative, Rook. Fall back. That is an order.'},{speaker:'ROOK',text:'Get Elena out. I am right behind you.'},{speaker:'ELENA',text:'Alex, move! The structure is coming down!'},{speaker:'ALEX',text:'ROOK!'}],()=>{missionEnvironment.markRookLost();campaignObjective('FIND ROOK AND RECOVER HIS DOG TAGS');});}
+    function startCampaignMission(){if(netSocket&&netSocket.readyState===WebSocket.OPEN)netSocket.close();deactivateCampaignEnvironment();campaign.active=true;campaign.lastMission=true;campaign.stage=0;campaign.objective='REACH THE COMMUNICATIONS INSTALLATION';currentMap='signal';currentMode='campaign';activateCampaignEnvironment();objectiveMarkers.visible=false;document.querySelector('.mission .eyebrow').textContent='OPERATION ASCENSION // CHAPTER 01';document.querySelector('.mission-name').innerHTML='FIRST CONTACT <span class="mode-chip">CAMPAIGN</span>';resetGame();missionEnvironment.resetSquad();campaignTalk([{speaker:'ROOK',text:'You ever notice how every quiet assignment somehow starts with a helicopter ride in the rain?'},{speaker:'ELENA',text:'Maybe the weather is trying to tell you something.'},{speaker:'ROOK',text:'If it is, I hope it says there is coffee at the other end.'},{speaker:'ALEX',text:'Eyes up. We get in, find the relay, and get out. No improvising.'},{speaker:'ROOK',text:'You say that like you do not know me.'},{speaker:'ALEX',text:'That is exactly why I said it.'},{speaker:'ELENA',text:'For what it is worth, it is good to hear you two arguing again.'}],()=>campaignObjective('REACH THE COMMUNICATIONS INSTALLATION'));}
 
     function updateHud(){
       ui.kills.textContent=String(player.kills).padStart(2,'0');
@@ -646,7 +675,8 @@
     }
     function canMove(x,z){
       if(Math.abs(x)>27.8||Math.abs(z)>27.8)return false;
-      for(const b of solids){if(Math.abs(x-b.x)<b.hx+.48 && Math.abs(z-b.z)<b.hz+.48)return false;}
+      const blockers=currentMap==='signal'?missionEnvironment.colliders:solids;
+      for(const b of blockers){if(Math.abs(x-b.x)<b.hx+.48 && Math.abs(z-b.z)<b.hz+.48)return false;}
       return true;
     }
     function damagePlayer(amount){
@@ -667,7 +697,7 @@
       const spreadBase=player.ads?(document.getElementById('optic-select').value==='4x'?.0015:.0035):.012;
       const gripSpread=document.getElementById('grip-select').value==='vertical'?.82:1;
       dir.x+=(Math.random()-.5)*spreadBase*gripSpread;dir.y+=(Math.random()-.5)*spreadBase*gripSpread;dir.normalize();
-      let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=ray.intersectObjects(solidMeshes,false);const blockT=blockerHits.length?blockerHits[0].distance:55;
+      let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=currentMap==='signal'?[]:ray.intersectObjects(solidMeshes,false);const blockT=currentMap==='signal'?missionEnvironment.firstBlockDistance(origin,dir,55):(blockerHits.length?blockerHits[0].distance:55);
       for(const e of enemies){if(!e.alive)continue;const body=e.group.position.clone().add(new THREE.Vector3(0,1.18,0));const head=e.group.position.clone().add(new THREE.Vector3(0,1.73,0));for(const [point,isHead,radius] of [[head,true,.27],[body,false,.53]]){const to=point.clone().sub(origin);const t=to.dot(dir);if(t<=0||t>bestT||t>blockT)continue;const closest=origin.clone().addScaledVector(dir,t);const miss=closest.distanceTo(point);if(miss<radius){bestT=t;target=e;headshot=isHead;}}}
       if(target){target.hp-=w.damage*(headshot?1.7:1);player.hits++;showHit();if(headshot)showToast('HEADSHOT');if(target.hp<=0){target.alive=false;player.kills++;profile.kills++;awardXP(10);scene.remove(target.group);showToast('HOSTILE ELIMINATED · +10 XP');setTimeout(()=>{if(!campaign.active&&player.active&&!player.ended&&player.kills<15)spawnWave();},850);if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All priority hostiles neutralized. The Dust District is secure.');}}
       const kick = new THREE.Vector3((Math.random()-.5)*.012,(Math.random()-.5)*.012,-.025).applyQuaternion(camera.quaternion);addTracer(origin.clone().add(dir.clone().multiplyScalar(.65)),origin.clone().add(dir.clone().multiplyScalar(30)).add(kick),0xffc36b);netSend({type:'shot',x:player.x,z:player.z,yaw:player.yaw});
@@ -737,25 +767,83 @@
     document.getElementById('campaign-deploy').addEventListener('click',()=>{startCampaignMission();if(document.documentElement.requestFullscreen&&window.innerWidth<900)document.documentElement.requestFullscreen().catch(()=>{});});
     document.getElementById('campaign-continue').addEventListener('click',campaignContinue);
     document.getElementById('campaign-interact').addEventListener('click',campaignInteract);
-    document.getElementById('deploy').addEventListener('click',()=>{campaign.active=false;campaign.stage=0;document.getElementById('objective').classList.remove('campaign-objective');applyMapTheme(document.getElementById('map-select').value);currentMode=document.getElementById('mode-select').value;resetGame();if(document.documentElement.requestFullscreen&&window.innerWidth<900)document.documentElement.requestFullscreen().catch(()=>{});});
+    document.getElementById('deploy').addEventListener('click',()=>{campaign.active=false;campaign.stage=0;deactivateCampaignEnvironment();document.getElementById('objective').classList.remove('campaign-objective');applyMapTheme(document.getElementById('map-select').value);currentMode=document.getElementById('mode-select').value;resetGame();if(document.documentElement.requestFullscreen&&window.innerWidth<900)document.documentElement.requestFullscreen().catch(()=>{});});
     document.getElementById('again').addEventListener('click',()=>{if(campaign.lastMission){startCampaignMission();return;}if(isOnlineMatch()&&matchStatus==='ended'){document.getElementById('end-screen').classList.add('hide');document.getElementById('start-screen').classList.remove('hide');netSocket.close();}else resetGame();});
     function togglePause(){if(!player.active||player.ended)return;player.paused=!player.paused;document.getElementById('pause-screen').classList.toggle('hide',!player.paused);if(player.paused){fireHeld=false;if(document.exitPointerLock)document.exitPointerLock();}else if(matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();}
     document.getElementById('pause').addEventListener('click',togglePause);
     document.getElementById('resume').addEventListener('click',togglePause);
 
+    function enemyHasSight(x,z){
+      const dx=player.x-x,dz=player.z-z,blocks=currentMap==='signal'?missionEnvironment.colliders:solids;
+      for(const b of blocks){for(let i=1;i<12;i++){const t=i/12,sx=x+dx*t,sz=z+dz*t;if(Math.abs(sx-b.x)<b.hx+.1&&Math.abs(sz-b.z)<b.hz+.1)return false;}}
+      return true;
+    }
+    function chooseEnemyCover(enemy){
+      const p=enemy.group.position,blocks=currentMap==='signal'?missionEnvironment.colliders:solids;
+      let best=null,bestScore=Infinity;
+      for(const b of blocks){
+        const awayX=b.x-player.x,awayZ=b.z-player.z;
+        const x=b.x+Math.sign(awayX||1)*(b.hx+1.05),z=b.z+Math.sign(awayZ||1)*(b.hz+1.05);
+        const travel=Math.hypot(x-p.x,z-p.z),separation=Math.hypot(x-player.x,z-player.z);
+        if(travel<1.2||travel>10||separation<Math.hypot(p.x-player.x,p.z-player.z)+.4||!canMove(x,z))continue;
+        const score=travel+Math.max(0,9-separation)*.35;
+        if(score<bestScore){bestScore=score;best={x,z};}
+      }
+      return best;
+    }
     function updateEnemies(dt){
       if(isOnlineMatch())return;
-      for(const e of enemies){if(!e.alive)continue;const p=e.group.position;const dx=player.x-p.x,dz=player.z-p.z;const dist=Math.hypot(dx,dz);e.phase+=dt*5;
-        const gait=dist>4.5?Math.sin(e.phase)*.48:Math.sin(e.phase*.45)*.09;e.legL.rotation.x=gait;e.legR.rotation.x=-gait;e.armL.rotation.x=-gait*.62;e.armR.rotation.x=gait*.62;e.torso.rotation.z=Math.sin(e.phase*.5)*.025;
-        if(dist>5.7){const step=e.speed*dt;p.x+=dx/(dist||1)*step;p.z+=dz/(dist||1)*step;}
-        else if(dist<4.5){const step=e.speed*.62*dt;p.x-=dx/(dist||1)*step;p.z-=dz/(dist||1)*step;}
-        else {p.x+=Math.sin(e.phase)*dt*.45;p.z+=Math.cos(e.phase)*dt*.45;}
-        // Keep bots inside the combat space and out of solid cover.
-        p.x=Math.max(-27,Math.min(27,p.x));p.z=Math.max(-27,Math.min(27,p.z));
-        const botYaw=Math.atan2(-dx,-dz);e.group.rotation.y=botYaw;
-        e.group.position.y=Math.abs(Math.sin(e.phase*1.25))*.025;
+      for(const e of enemies){
+        if(!e.alive)continue;
+        const p=e.group.position,dx=player.x-p.x,dz=player.z-p.z,dist=Math.hypot(dx,dz)||.001;
+        const sees=dist<25&&enemyHasSight(p.x,p.z);
+        e.alert=sees?Math.min(1,(e.alert||0)+dt*1.8):Math.max(0,(e.alert||0)-dt*.45);
+        if(e.hp<46&&!e.coverTarget)e.coverTarget=chooseEnemyCover(e);
+        let vx=0,vz=0,moving=false;
+        if(e.coverTarget){
+          const cx=e.coverTarget.x-p.x,cz=e.coverTarget.z-p.z,cd=Math.hypot(cx,cz);
+          if(cd<1.0){e.coverTarget=null;e.state='engage';}
+          else{vx=cx/cd;vz=cz/cd;e.state='cover';moving=true;}
+        }
+        if(!e.coverTarget){
+          const nx=dx/dist,nz=dz/dist,sideX=-nz*e.strafeDir,sideZ=nx*e.strafeDir;
+          if(!sees&&dist>7){vx=nx*.72+sideX*.28;vz=nz*.72+sideZ*.28;e.state='search';}
+          else if(dist>(e.role==='flanker'?9:13)){vx=nx*(e.role==='flanker'?.72:.9)+sideX*(e.role==='flanker'?.72:.22);vz=nz*(e.role==='flanker'?.72:.9)+sideZ*(e.role==='flanker'?.72:.22);e.state=e.role==='flanker'?'flank':'advance';}
+          else if(dist<6.2){vx=-nx*.85+sideX*.35;vz=-nz*.85+sideZ*.35;e.state='reposition';}
+          else{vx=sideX*(e.role==='flanker'?.9:.52);vz=sideZ*(e.role==='flanker'?.9:.52);e.state=sees?'engage':'search';}
+          const len=Math.hypot(vx,vz)||1;vx/=len;vz/=len;
+          const pace=e.speed*(e.state==='cover'?1.25:e.state==='flank'?1.15:1);
+          if(moving){/* cover movement already has a normalized target */}
+          else moving=Math.hypot(vx,vz)>.08;
+          const step=pace*dt;
+          if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
+          if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+        }else{
+          const step=e.speed*1.25*dt;
+          if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
+          if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+          moving=true;
+        }
+        const targetYaw=Math.atan2(-dx,-dz),yawDelta=Math.atan2(Math.sin(targetYaw-e.group.rotation.y),Math.cos(targetYaw-e.group.rotation.y));
+        e.group.rotation.y+=yawDelta*Math.min(1,dt*7);
+        e.phase+=dt*(moving?9.2:2.3);
+        const gait=moving?Math.sin(e.phase)*.46:Math.sin(e.phase)*.025;
+        e.legL.rotation.x=gait;e.legR.rotation.x=-gait;
+        e.armL.rotation.x=-.48+gait*.12;e.armR.rotation.x=-.56-gait*.1;
+        e.torso.rotation.x=sees?-.045:0;e.torso.rotation.z=Math.sin(e.phase*.5)*.018;
+        e.head.rotation.x=sees?-.06:Math.sin(e.phase*.4)*.025;
+        e.group.position.y=Math.abs(Math.sin(e.phase*1.25))*(moving?.035:.008);
+        e.flashTimer=Math.max(0,e.flashTimer-dt);e.muzzleFlash.visible=e.flashTimer>0;e.muzzleLight.intensity=e.flashTimer>0?1.8:0;
+        if(sees)e.aimTimer=Math.min(.9,e.aimTimer+dt);else e.aimTimer=Math.max(0,e.aimTimer-dt*.8);
         e.fire-=dt;
-        if(dist<24&&e.fire<=0){e.fire=1.05+Math.random()*.6;const start=p.clone().add(new THREE.Vector3(0,1.35,0));const end=camera.position.clone();addTracer(start,end,0xe65e4f);if(Math.random()>(dist>16?.73:.52))damagePlayer(dist>16?5:8);}
+        if(sees&&e.aimTimer>.48&&e.fire<=0){
+          e.fire=(e.role==='flanker'?1.15:1.45)+Math.random()*.55;e.flashTimer=.075;
+          const start=p.clone().add(new THREE.Vector3(.22,1.04,-.72)),end=camera.position.clone();
+          addTracer(start,end,0xe68a63);
+          const hitChance=dist>17?.27:dist>10?.39:.52;
+          if(Math.random()<hitChance)damagePlayer(dist>17?4:dist>10?6:8);
+          if(Math.random()<.14)e.strafeDir*=-1;
+        }
       }
     }
     function update(dt){
@@ -793,7 +881,7 @@
       if(performance.now()-lastHud>100){updateHud();lastHud=performance.now();}
     }
     let last=performance.now();
-    function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera);}
+    function loop(now){requestAnimationFrame(loop);const dt=Math.min(.04,(now-last)/1000);last=now;update(dt);missionEnvironment.update(dt);renderer.render(scene,camera);}
     requestAnimationFrame(loop);
     window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<800?1.25:1.7));});
     applyAttachments();

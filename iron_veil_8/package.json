@@ -1,15 +1,15 @@
 {
   "name": "iron-veil-8",
-  "version": "8.1.0",
+  "version": "8.1.1",
   "private": true,
-  "description": "IRON VEIL 8.1 campaign vertical-slice prototype with retained multiplayer scaffold",
+  "description": "IRON VEIL 8.1.1 cinematic Mission 01 environment and campaign prototype",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js",
+    "check": "node --check server.js && node scripts/check-browser.mjs",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
-    "check:all": "node --check server.js",
+    "check:all": "node --check server.js && node scripts/check-browser.mjs",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d"
   },
   "engines": {

@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feature/8.1-campaign-mission-foundation
+      - feature/8.1.1-cinematic-mission-environment
   pull_request:
   workflow_dispatch:
 jobs:
