@@ -154,7 +154,10 @@ try {
   await finishDialogue(3);
   assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).objective, 'RESTORE POWER TO THE SIGNAL ROOM');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(1)), true, 'Could not interact with the signal-room objective.');
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(1)), true, 'Could not move to the signal-room objective.');
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /RESTORE POWER/i);
+  await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 1 && state.dialogueVisible === true && state.dialogueLineCount === 2;
@@ -162,7 +165,10 @@ try {
   await finishDialogue(2);
   assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).campaignStage, 2);
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(2)), true, 'Could not interact with the transmission-record objective.');
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(2)), true, 'Could not move to the transmission-record objective.');
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /RECOVER RECORD/i);
+  await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 2 && state.dialogueVisible === true && state.dialogueLineCount === 3;
@@ -193,18 +199,29 @@ try {
   let storyState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(storyState.campaignStage, 4);
   assert.equal(storyState.objective, 'FIND ROOK AND RECOVER HIS DOG TAGS', 'Rook loss should advance the dog-tag recovery objective.');
+  assert.equal(storyState.rookDogTagsVisible, true, 'Rook loss must reveal a physical dog-tag collectible.');
+  assert.equal(storyState.rookDogTagsCollected, false, 'Dog tags must remain uncollected before interaction.');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(4)), true, 'Could not reach the dog-tag objective.');
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(4)), true, 'Could not move to the dog-tag objective.');
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /COLLECT DOG TAGS/i);
+  await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 2;
   }, undefined, { timeout: 5000 });
+  storyState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(storyState.rookDogTagsCollected, true, 'E must collect and hide the dog tags.');
+  assert.equal(storyState.rookDogTagsVisible, false, 'Collected dog tags must no longer be visible.');
   await finishDialogue(2);
   storyState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(storyState.campaignStage, 5);
   assert.equal(storyState.objective, 'REACH THE EXTRACTION POINT');
 
-  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeInteractAtTarget(5)), true, 'Could not activate the extraction objective.');
+  assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlaceAtTarget(5)), true, 'Could not move to the extraction objective.');
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /CALL EXTRACTION/i);
+  await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state?.campaignStage === 5 && state.dialogueVisible === true && state.dialogueLineCount === 3;
@@ -230,7 +247,7 @@ try {
     fireWhileMoving: fireMoveResult,
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponPosition: actor.weaponPosition })),
     combatEncounter: { aliveEnemiesBeforeStoryTransition: combatState.aliveEnemies, squadSupportShots: combatState.squadSupportShots, squadAmmo: combatState.squad.map(actor => ({ name: actor.name, ammo: actor.ammo, targeting: actor.targeting })) },
-    missionFlow: { finalStage: finalState.campaignStage, debriefVisible: finalState.debriefVisible, debriefCopy },
+    missionFlow: { finalStage: finalState.campaignStage, debriefVisible: finalState.debriefVisible, dogTagsCollected: true, debriefCopy },
     campaignActive: finalState.campaignActive,
     screenshot: 'artifacts/iron-veil-8.1.5-browser-smoke.png'
   }, null, 2));
