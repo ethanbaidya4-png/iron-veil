@@ -133,17 +133,30 @@ try {
 
   await page.waitForFunction(() => {
     const squad = window.__IRON_VEIL_DEBUG__?.getState().squad || [];
-    return squad.length === 2 && squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local');
+    return squad.length === 2
+      && squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local' && actor.playerDistance >= 12.8);
   }, undefined, { timeout: 45000 });
+  await page.waitForFunction(() => {
+    const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
+    return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0;
+  }, undefined, { timeout: 30000 });
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
-  assert.equal(postInsertionState.visualMaterials.length, 6, 'Expected PBR QA for terrain, rock, concrete and steel materials.');
+  assert.equal(postInsertionState.visualMaterials.length, 7, 'Expected PBR QA for terrain, rock, concrete, steel and photo-based mountain rock.');
   assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
+  const mountainMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'mountainRock');
+  assert.ok(mountainMaterial && mountainMaterial.hasColorMap && mountainMaterial.hasNormalMap && mountainMaterial.hasRoughnessMap, 'Mountain ridges must use the local photo-based PBR rock material.');
+
   assert.ok(postInsertionState.vx9DetailParts >= 100, `Expected the enhanced VX-9 receiver, controls and attachment details; found ${postInsertionState.vx9DetailParts} physical parts.`);
   assert.ok(postInsertionState.environmentDetails.terrainVertices >= 2401, 'Valley terrain must use the denser 48-segment mesh.');
   assert.equal(postInsertionState.environmentDetails.terrainVertexColors, postInsertionState.environmentDetails.terrainVertices, 'Terrain must expose one biome colour per existing terrain vertex.');
   assert.equal(postInsertionState.environmentDetails.distantPeakCount, 10, 'All ten distant valley ridges must remain present.');
+  assert.ok(postInsertionState.environmentDetails.distantRidgeVertices >= 50000, 'Distant mountain ridges must use the denser multi-crest height-field geometry.');
+  assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 4000, 'Near-valley outcrops must no longer use low-poly dodecahedra.');
+  assert.equal(postInsertionState.environmentDetails.photoRockMapsLoaded, 4, 'All four local photographic rock PBR maps must load.');
+  assert.equal(postInsertionState.environmentDetails.photoRockMapsFailed, 0, 'Photographic rock materials must not fall back because of missing local assets.');
+
   assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
   assert.ok(postInsertionState.environmentDetails.scrubInstances >= 52 && postInsertionState.environmentDetails.scrubInstances <= 64, 'Instanced alpine scrub must fill the updated low-cost coverage budget.');
   assert.equal(postInsertionState.environmentDetails.roofRibInstances, 16, 'Communications compound roof detailing must be instanced.');
@@ -156,7 +169,7 @@ try {
   assert.ok(postInsertionState.squad[0].modelHeight >= 1.36 && postInsertionState.squad[0].modelHeight <= 1.39, 'Rook must use the 1.38 m visual scale target.');
   assert.ok(postInsertionState.squad[1].modelHeight >= 1.32 && postInsertionState.squad[1].modelHeight <= 1.35, 'Elena must use the 1.34 m visual scale target.');
   assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.83), 'Squad scale must remain subordinate to Alex first-person eye height.');
-  assert.ok(postInsertionState.squad.every(actor => actor.playerDistance >= 10.0), 'Squad formation must remain far enough ahead of Alex to avoid dominating first-person framing.');
+  assert.ok(postInsertionState.squad.every(actor => actor.playerDistance >= 13.0), 'Squad formation must remain far enough ahead of Alex to reduce first-person screen presence.');
   assert.ok(postInsertionState.squad.every(actor => actor.modelDimensions && actor.modelDimensions.width > 0 && actor.modelDimensions.depth > 0), 'Both squad actors must expose measured normalized model dimensions for proportion review.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
   assert.ok(postInsertionState.squad.every(actor => actor.leftArmChainAvailable && actor.weaponGripMode === 'two-hand-ik' && actor.weaponSupportError !== null && actor.weaponSupportError < 0.22), 'Both squad rifles must be supported by the left hand at the foregrip.');
@@ -354,6 +367,10 @@ try {
     return state && state.campaignActive && !state.paused && state.squad.length === 2
       && state.squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local');
   }, undefined, { timeout: 45000 });
+  await reviewPage.waitForFunction(() => {
+    const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
+    return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0;
+  }, undefined, { timeout: 30000 });
 
   // Keep only the Three.js canvas and its cinematic vignette visible in each still.
   await reviewPage.addStyleTag({ content: `
@@ -376,7 +393,7 @@ try {
     { file: '05-rocky-valley-approach.png', title: 'Rocky valley approach', note: 'Rock shoulders, alpine vegetation and distant mountain layers.', position: [-23, 7, 20], target: [-34, 8, -5], fov: 59 },
     { file: '06-wet-ground-and-vegetation.png', title: 'Wet ground and vegetation', note: 'Close ground-level view of surface colour, water patches and scrub.', position: [17, 2.5, 15], target: [7, 0.35, 6], fov: 55 },
     { file: '07-helicopter-insertion-zone.png', title: 'Helicopter insertion zone', note: 'Landed helicopter and the forward-right insertion area.', position: [17, 5.8, 23], target: [5.5, 2.2, 12.5], fov: 57 },
-    { file: '08-squad-formation.png', title: 'Squad formation', note: 'Current Rook and Elena model scale and spacing.', position: [squadCentre.x + 7, 3.8, squadCentre.z + 9], target: [squadCentre.x, 1.15, squadCentre.z], fov: 58 },
+    { file: '08-squad-formation.png', title: 'Squad formation — player view', note: 'First-person eye-height view of Rook and Elena at their wider gameplay follow distance.', position: [0, 1.68, 21], target: [0, 1.48, 4], fov: 76 },
     { file: '09-vx9-first-person.png', title: 'VX-9 first-person view', note: 'First-person weapon silhouette, proportions and material finish.', position: [0, 1.68, 21], target: [0, 1.55, 4], fov: 76, weapon: true }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
