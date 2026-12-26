@@ -672,7 +672,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       actor.weaponFlash = rifle.flash;
       const hand = actor.bones.handR?.bone || null;
       actor.weaponHandBone = hand;
-      actor.group.add(actor.weaponProp);
+      actor.assetRoot.add(actor.weaponProp);
       actor.weaponProp.position.set(0.02, 1.08, 0.48);
       actor.weaponProp.rotation.set(0, Math.PI / 2, 0);
       actor.weaponAttached = !!hand;
@@ -1044,8 +1044,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     if (actor.weaponHandBone && actor.assetRoot) {
       actor.group.updateWorldMatrix(true, true);
       actor.assetRoot.updateWorldMatrix(true, true);
-      const handPosition = actor.weaponHandBone.getWorldPosition(new THREE.Vector3());
-      actor.group.worldToLocal(handPosition);
+      const handWorldPosition = actor.weaponHandBone.getWorldPosition(new THREE.Vector3());
+      const handPosition = actor.assetRoot.worldToLocal(handWorldPosition);
       // Imported locomotion clips can contain unusual joint transforms. Do not let a
       // malformed wrist position send the rifle above the operator's head.
       actor.rightHandPosition = handPosition.toArray().map(value => Number(value.toFixed(3)));
