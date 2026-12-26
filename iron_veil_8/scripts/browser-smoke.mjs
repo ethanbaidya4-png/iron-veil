@@ -139,12 +139,15 @@ try {
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
   assert.equal(postInsertionState.visualMaterials.length, 6, 'Expected PBR QA for terrain, rock, concrete and steel materials.');
   assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
-  assert.ok(postInsertionState.vx9DetailParts >= 40, `Expected the VX-9 detail pass to add 40+ physical parts; found ${postInsertionState.vx9DetailParts}.`);
+  assert.ok(postInsertionState.vx9DetailParts >= 100, `Expected the enhanced VX-9 receiver, controls and attachment details; found ${postInsertionState.vx9DetailParts} physical parts.`);
   assert.ok(postInsertionState.environmentDetails.terrainVertices >= 2401, 'Valley terrain must use the denser 48-segment mesh.');
+  assert.equal(postInsertionState.environmentDetails.terrainVertexColors, postInsertionState.environmentDetails.terrainVertices, 'Terrain must expose one biome colour per existing terrain vertex.');
   assert.equal(postInsertionState.environmentDetails.distantPeakCount, 10, 'All ten distant valley ridges must remain present.');
   assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
-  assert.ok(postInsertionState.environmentDetails.scrubInstances >= 30 && postInsertionState.environmentDetails.scrubInstances <= 46, 'Instanced alpine scrub must stay within its mobile geometry budget.');
+  assert.ok(postInsertionState.environmentDetails.scrubInstances >= 52 && postInsertionState.environmentDetails.scrubInstances <= 64, 'Instanced alpine scrub must fill the updated low-cost coverage budget.');
   assert.equal(postInsertionState.environmentDetails.roofRibInstances, 16, 'Communications compound roof detailing must be instanced.');
+  assert.equal(postInsertionState.environmentDetails.facadeTrimInstances, 15, 'Window guards, door jambs and corner protection must use one facade-detail batch.');
+  assert.equal(postInsertionState.environmentDetails.puddleInstances, 8, 'Reflective wet-ground patches must be combined into one eight-instance batch.');
   assert.equal(postInsertionState.environmentDetails.dynamicDetailLights, 0, 'Visual dressing must not add costly dynamic point lights.');
   assert.equal(postInsertionState.weaponMaterials.length, 3, 'Expected metal, polymer and rubber PBR finishes on the VX-9.');
   assert.ok(postInsertionState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap && entry.textureSize === 128), 'VX-9 finishes must use complete 128px PBR maps.');
