@@ -127,8 +127,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   root.add(rookDogTags);
   let rookDogTagsCollected = false;
   const dogTagMetal = new THREE.MeshStandardMaterial({
-    color: 0xb9c4c1, metalness: 0.86, roughness: 0.26,
-    emissive: 0x4a3519, emissiveIntensity: 0.16, side: THREE.DoubleSide
+    color: 0xd7dfdc, metalness: 0.72, roughness: 0.24,
+    emissive: 0x78613b, emissiveIntensity: 0.38, side: THREE.DoubleSide
   });
   const dogTagDark = new THREE.MeshStandardMaterial({
     color: 0x303b3d, metalness: 0.74, roughness: 0.42
@@ -159,7 +159,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const tag = new THREE.Mesh(new THREE.ShapeGeometry(shape, 10), dogTagMetal);
     tag.rotation.x = -Math.PI / 2;
     tag.rotation.z = rotation;
-    tag.position.set(x, 0.012, z);
+    tag.scale.setScalar(1.22);
+    tag.position.set(x, 0.024, z);
     rookDogTags.add(tag);
     const hole = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.006, 6, 12), dogTagDark);
     hole.rotation.x = -Math.PI / 2;
