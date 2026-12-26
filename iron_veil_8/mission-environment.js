@@ -106,7 +106,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
-    if (collision) colliders.push({ x, z, hx: sx / 2, hz: sz / 2, h: sy });
+    if (collision) colliders.push({ x, y, z, hx: sx / 2, hy: sy / 2, hz: sz / 2 });
     return mesh;
   }
 
@@ -779,18 +779,34 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     });
   }
 
+  function rayBoxEntryDistance(origin, direction, block, maxDistance) {
+    const bounds = [
+      [origin.x, direction.x, block.x - block.hx, block.x + block.hx],
+      [origin.y, direction.y, block.y - block.hy, block.y + block.hy],
+      [origin.z, direction.z, block.z - block.hz, block.z + block.hz]
+    ];
+    let entry = 0;
+    let exit = maxDistance;
+    for (const [position, velocity, min, max] of bounds) {
+      if (Math.abs(velocity) < 1e-8) {
+        if (position < min || position > max) return maxDistance;
+        continue;
+      }
+      let near = (min - position) / velocity;
+      let far = (max - position) / velocity;
+      if (near > far) [near, far] = [far, near];
+      entry = Math.max(entry, near);
+      exit = Math.min(exit, far);
+      if (entry > exit) return maxDistance;
+    }
+    if (exit < 0 || entry > maxDistance) return maxDistance;
+    return Math.max(0, entry);
+  }
+
   function firstBlockDistance(origin, direction, maxDistance = 55) {
     let nearest = maxDistance;
     for (const block of colliders) {
-      for (let distance = 0.25; distance < nearest; distance += 0.28) {
-        const x = origin.x + direction.x * distance;
-        const y = origin.y + direction.y * distance;
-        const z = origin.z + direction.z * distance;
-        if (y >= 0 && y <= (block.h || 3.0) && Math.abs(x - block.x) <= block.hx && Math.abs(z - block.z) <= block.hz) {
-          nearest = distance;
-          break;
-        }
-      }
+      nearest = Math.min(nearest, rayBoxEntryDistance(origin, direction, block, maxDistance));
     }
     return nearest;
   }
