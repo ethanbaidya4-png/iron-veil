@@ -207,6 +207,44 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap,
     normalScale: new THREE.Vector2(0.38, 0.38)
   });
+
+  // Photo-based PBR rock maps are downloaded locally by "npm run assets:vendor".
+  // The generated maps remain a safe fallback for users who have not vendored them.
+  const mountainRock = material(0xffffff, 0.96, 0.015, {
+    map: rockTexture,
+    normalMap: rockRelief.normalMap,
+    roughnessMap: rockRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.86, 0.86),
+    displacementScale: 0.28,
+    displacementBias: -0.12
+  });
+  const photoRockTextureState = { loaded: 0, failed: 0 };
+  const photoRockTextureLoader = new THREE.TextureLoader();
+  const photoRockTextureAssets = [
+    ['map', 'dark-rock-albedo-2k.jpg', THREE.SRGBColorSpace],
+    ['normalMap', 'dark-rock-normal-2k.jpg', THREE.NoColorSpace],
+    ['roughnessMap', 'dark-rock-roughness-2k.jpg', THREE.NoColorSpace],
+    ['displacementMap', 'dark-rock-displacement-2k.jpg', THREE.NoColorSpace]
+  ];
+  for (const [slot, filename, colorSpace] of photoRockTextureAssets) {
+    const url = new URL('./assets/environment/' + filename, import.meta.url).href;
+    photoRockTextureLoader.load(url, texture => {
+      texture.colorSpace = colorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(6, 3);
+      texture.anisotropy = 4;
+      texture.generateMipmaps = true;
+      mountainRock[slot] = texture;
+      if (slot === 'displacementMap') {
+        mountainRock.displacementScale = 0.32;
+        mountainRock.displacementBias = -0.15;
+      }
+      mountainRock.needsUpdate = true;
+      photoRockTextureState.loaded++;
+    }, undefined, () => {
+      photoRockTextureState.failed++;
+    });
+  }
   const glass = new THREE.MeshStandardMaterial({
     color: 0x385d68, emissive: 0x172c34, roughness: 0.22, metalness: 0.58
   });
@@ -350,50 +388,87 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     [34, -50, 27, 47], [53, -24, 25, 44], [-54, 12, 28, 49],
     [50, 22, 30, 50], [-38, 48, 25, 42], [6, 55, 31, 54], [38, 48, 25, 43]
   ];
-  for (let i = 0; i < peaks.length; i++) {
-    const [x, z, radius, height] = peaks[i];
-    const segments = 10 + (i % 4) * 2;
-    const peakGeometry = new THREE.ConeGeometry(radius, height, segments, 4);
-    const vertices = peakGeometry.attributes.position;
-    for (let vertex = 0; vertex < vertices.count; vertex++) {
-      const px = vertices.getX(vertex), py = vertices.getY(vertex), pz = vertices.getZ(vertex);
-      const radial = Math.hypot(px, pz) / Math.max(radius, 0.001);
-      const angle = Math.atan2(pz, px);
-      const strata = Math.sin(angle * (3 + i % 3) + py * 0.31 + i) * 0.035;
-      const fracture = Math.sin(angle * 11 + py * 0.17 + i * 1.7) * 0.018;
-      const scale = 1 + (strata + fracture) * Math.min(1, radial * 1.7);
-      vertices.setX(vertex, px * scale);
-      vertices.setZ(vertex, pz * scale);
-      if (radial > 0.08 && py > -height * 0.43) {
-        vertices.setY(vertex, py + Math.sin(angle * 5 + i) * 0.035 * height * radial);
+
+  // A broad height-field ridge replaces the repeated cone silhouette. Its crest
+  // has multiple uneven summits, eroded shoulders and layered low-frequency forms.
+  function createRidgeGeometry(radius, height, seed) {
+    const widthSegments = 80;
+    const depthSegments = 44;
+    const positions = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 3);
+    const uvs = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 2);
+    const indices = [];
+    const clamp01 = value => Math.max(0, Math.min(1, value));
+    for (let row = 0; row <= depthSegments; row++) {
+      const v = row / depthSegments;
+      const across = (v - 0.5) * 2;
+      for (let column = 0; column <= widthSegments; column++) {
+        const u = column / widthSegments;
+        const along = (u - 0.5) * 2;
+        const taper = Math.pow(clamp01(1 - Math.pow(Math.abs(along), 1.48)), 0.68);
+        const crossSection = Math.pow(clamp01(1 - Math.abs(across)), 0.82);
+        const crest = 0.58
+          + 0.17 * Math.sin(along * 5.1 + seed * 1.7)
+          + 0.13 * Math.sin(along * 10.8 - seed)
+          + 0.06 * Math.sin(along * 19.2 + seed * 0.43);
+        const broadNoise = Math.sin(along * 13.7 + across * 7.2 + seed) * 0.48
+          + Math.sin(along * 28.4 - across * 15.1 + seed * 0.71) * 0.32
+          + Math.sin(along * 53.2 + across * 31.6 - seed * 1.31) * 0.20;
+        const ridgeBody = height * taper * crossSection * Math.max(0.22, crest);
+        const strata = height * taper * crossSection
+          * (0.022 * broadNoise
+            + 0.009 * Math.sin(along * 36 + across * 5.5 + seed * 2.1));
+        const vertex = row * (widthSegments + 1) + column;
+        positions[vertex * 3] = along * radius;
+        positions[vertex * 3 + 1] = Math.max(0, ridgeBody + strata);
+        positions[vertex * 3 + 2] = across * radius * 0.82
+          + broadNoise * 0.62 * taper * crossSection;
+        uvs[vertex * 2] = u;
+        uvs[vertex * 2 + 1] = v;
+        if (row < depthSegments && column < widthSegments) {
+          const a = vertex;
+          const b = vertex + 1;
+          const c = vertex + widthSegments + 1;
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
       }
     }
-    peakGeometry.computeVertexNormals();
-    const peak = new THREE.Mesh(peakGeometry, i % 2 ? rock : darkRock);
-    peak.position.set(x, height * 0.38 - 2, z);
-    peak.rotation.y = i * 0.73;
-    peak.castShadow = true;
-    peak.receiveShadow = true;
-    root.add(peak);
-
-    const shoulderGeometry = new THREE.ConeGeometry(radius * 0.55, height * 0.57, segments, 3);
-    const shoulderVertices = shoulderGeometry.attributes.position;
-    for (let vertex = 0; vertex < shoulderVertices.count; vertex++) {
-      const px = shoulderVertices.getX(vertex), py = shoulderVertices.getY(vertex), pz = shoulderVertices.getZ(vertex);
-      const angle = Math.atan2(pz, px);
-      const radial = Math.hypot(px, pz) / Math.max(radius * 0.55, 0.001);
-      const scale = 1 + Math.sin(angle * 7 + py * 0.29 + i) * 0.032 * radial;
-      shoulderVertices.setX(vertex, px * scale);
-      shoulderVertices.setZ(vertex, pz * scale);
-    }
-    shoulderGeometry.computeVertexNormals();
-    const shoulder = new THREE.Mesh(shoulderGeometry, darkRock);
-    shoulder.position.set(x + radius * 0.13, height * 0.27 - 1, z - radius * 0.06);
-    shoulder.rotation.y = i * 0.73 + 0.2;
-    shoulder.castShadow = true;
-    shoulder.receiveShadow = true;
-    root.add(shoulder);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
   }
+
+  let distantRidgeVertices = 0;
+  for (let i = 0; i < peaks.length; i++) {
+    const [x, z, radius, height] = peaks[i];
+    const ridgeGeometry = createRidgeGeometry(radius, height, i + 1.7);
+    distantRidgeVertices += ridgeGeometry.attributes.position.count;
+    const ridge = new THREE.Mesh(ridgeGeometry, mountainRock);
+    ridge.name = 'PHOTO_PBR_VALLEY_RIDGE_' + i;
+    ridge.position.set(x, -1.8, z);
+    ridge.rotation.y = i * 0.73;
+    ridge.castShadow = false;
+    ridge.receiveShadow = true;
+    root.add(ridge);
+
+    // Five lower overlapping spurs break up the skyline into connected rock masses.
+    if (i % 2 === 0) {
+      const spurGeometry = createRidgeGeometry(radius * 0.72, height * 0.43, i + 19.4);
+      distantRidgeVertices += spurGeometry.attributes.position.count;
+      const spur = new THREE.Mesh(spurGeometry, mountainRock);
+      spur.name = 'PHOTO_PBR_VALLEY_SPUR_' + i;
+      spur.position.set(x + radius * 0.18, -1.72, z + radius * 0.22);
+      spur.rotation.y = i * 0.73 + 0.31;
+      spur.castShadow = false;
+      spur.receiveShadow = true;
+      root.add(spur);
+    }
+  }
+
 
   // Lightweight environmental dressing: one instanced batch of gravel and one
   // instanced batch of hardy alpine scrub. Instances do not add collision bodies.
@@ -492,14 +567,37 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
 
   // Rock shoulders frame the playable approach without closing the sightline.
-  for (const [x, z, sx, sy, sz] of [
+  function createWeatheredOutcropGeometry(seed) {
+    const geometry = new THREE.IcosahedronGeometry(1, 3);
+    const position = geometry.attributes.position;
+    for (let vertex = 0; vertex < position.count; vertex++) {
+      const x = position.getX(vertex);
+      const y = position.getY(vertex);
+      const z = position.getZ(vertex);
+      const broad = Math.sin(x * 4.7 + y * 2.9 + seed)
+        * Math.cos(z * 4.1 - y * 3.2 + seed * 0.7);
+      const fracture = Math.sin(x * 15.3 + z * 11.2 + seed * 1.9)
+        * Math.cos(y * 13.4 - z * 8.6 + seed);
+      const scale = 1 + broad * 0.085 + fracture * 0.035;
+      position.setXYZ(vertex, x * scale, y * scale, z * scale);
+    }
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+  let outcropTriangleCount = 0;
+  for (const [index, [x, z, sx, sy, sz]] of [
     [-28, -4, 5, 8, 15], [28, -15, 7, 10, 12], [-25, 24, 7, 7, 11], [27, 27, 8, 9, 12]
-  ]) {
-    const outcrop = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rock);
+  ].entries()) {
+    const geometry = createWeatheredOutcropGeometry(index + 4.2);
+    outcropTriangleCount += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
+    const outcrop = new THREE.Mesh(geometry, mountainRock);
+    outcrop.name = 'PHOTO_PBR_WEATHERED_OUTCROP_' + index;
     outcrop.position.set(x, sy * 0.35, z);
     outcrop.scale.set(sx, sy, sz);
     outcrop.rotation.set(0.14, x * 0.03, 0.08);
     outcrop.castShadow = true;
+    outcrop.receiveShadow = true;
     root.add(outcrop);
   }
 
@@ -1143,7 +1241,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 10.8, right: -2.6 }, { forward: 10.5, right: 2.6 }];
+    const offsets = [{ forward: 14.0, right: -3.0 }, { forward: 14.0, right: 3.0 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -1479,7 +1577,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 10.8, right: -2.6 }, { forward: 10.5, right: 2.6 }];
+    const offsets = [{ forward: 14.0, right: -3.0 }, { forward: 14.0, right: 3.0 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
@@ -1659,7 +1757,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         ['darkRock', darkRock],
         ['concrete', wetConcrete],
         ['steel', steel],
-        ['darkSteel', darkSteel]
+        ['darkSteel', darkSteel],
+        ['mountainRock', mountainRock]
       ].map(([name, entry]) => ({
         name,
         hasColorMap: !!entry.map,
@@ -1672,6 +1771,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         terrainVertices: terrainGeometry.attributes.position.count,
         terrainVertexColors: terrainGeometry.getAttribute('color')?.count || 0,
         distantPeakCount: peaks.length,
+        distantRidgeVertices,
+        outcropTriangleCount,
+        photoRockMapsLoaded: photoRockTextureState.loaded,
+        photoRockMapsFailed: photoRockTextureState.failed,
         gravelInstances: gravelInstances.count,
         scrubInstances: scrubInstances.count,
         roofRibInstances: roofRibs.count,
