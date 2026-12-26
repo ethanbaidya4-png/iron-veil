@@ -1025,6 +1025,7 @@
         if(expectedStage===4){player.yaw=Math.PI;player.pitch=-0.42;}
         camera.position.set(player.x,1.7,player.z);
         camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+        campaignUpdate();
         return true;
       },
       smokePressInteractKey:()=>{
@@ -1071,6 +1072,7 @@
         helicopterVisible:missionEnvironment.helicopterVisible,helicopterPosition:missionEnvironment.helicopterPosition,
         dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
         dialogueLine:campaign.lineIndex,dialogueLineCount:campaign.lines.length,
+        interactPromptVisible:!document.getElementById('campaign-interact').classList.contains('hide'),
         pointerLocked:document.pointerLockElement===canvas,ads:player.ads,cameraFov:Number(camera.fov.toFixed(2)),
         ammo:player.ammo,x:Number(player.x.toFixed(2)),z:Number(player.z.toFixed(2)),fireHeld,
         aliveEnemies:enemies.filter(enemy=>enemy.alive).length,squadSupportShots,
