@@ -138,24 +138,29 @@ try {
   }, undefined, { timeout: 45000 });
   await page.waitForFunction(() => {
     const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
-    return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0;
+    return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0
+      && details.photoBoulderMapsLoaded === 4 && details.photoBoulderMapsFailed === 0;
   }, undefined, { timeout: 30000 });
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
-  assert.equal(postInsertionState.visualMaterials.length, 7, 'Expected PBR QA for terrain, rock, concrete, steel and photo-based mountain rock.');
+  assert.equal(postInsertionState.visualMaterials.length, 8, 'Expected PBR QA for terrain, rock, concrete, steel, mountain rock and foreground boulder rock.');
   assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
   const mountainMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'mountainRock');
   assert.ok(mountainMaterial && mountainMaterial.hasColorMap && mountainMaterial.hasNormalMap && mountainMaterial.hasRoughnessMap, 'Mountain ridges must use the local photo-based PBR rock material.');
+  const boulderMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'weatheredBoulder');
+  assert.ok(boulderMaterial && boulderMaterial.hasColorMap && boulderMaterial.hasNormalMap && boulderMaterial.hasRoughnessMap, 'Close cliff faces must use the local weathered photographic boulder PBR material.');
 
   assert.ok(postInsertionState.vx9DetailParts >= 100, `Expected the enhanced VX-9 receiver, controls and attachment details; found ${postInsertionState.vx9DetailParts} physical parts.`);
   assert.ok(postInsertionState.environmentDetails.terrainVertices >= 2401, 'Valley terrain must use the denser 48-segment mesh.');
   assert.equal(postInsertionState.environmentDetails.terrainVertexColors, postInsertionState.environmentDetails.terrainVertices, 'Terrain must expose one biome colour per existing terrain vertex.');
   assert.equal(postInsertionState.environmentDetails.distantPeakCount, 10, 'All ten distant valley ridges must remain present.');
-  assert.ok(postInsertionState.environmentDetails.distantRidgeVertices >= 50000, 'Distant mountain ridges must use the denser multi-crest height-field geometry.');
-  assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 10000, 'Near-valley outcrops must use dense, smoothly shaded rock meshes.');
+  assert.ok(postInsertionState.environmentDetails.distantRidgeVertices >= 70000, 'Distant mountain ridges must use the denser multi-crest height-field geometry.');
+  assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 24000, 'Near-valley outcrops must use dense, smoothly shaded rock meshes.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsLoaded, 4, 'All four local photographic rock PBR maps must load.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsFailed, 0, 'Photographic rock materials must not fall back because of missing local assets.');
+  assert.equal(postInsertionState.environmentDetails.photoBoulderMapsLoaded, 4, 'All four local weathered-boulder PBR maps must load.');
+  assert.equal(postInsertionState.environmentDetails.photoBoulderMapsFailed, 0, 'Weathered-boulder materials must not fall back because of missing local assets.');
 
   assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
   assert.ok(postInsertionState.environmentDetails.scrubInstances >= 52 && postInsertionState.environmentDetails.scrubInstances <= 64, 'Instanced alpine scrub must fill the updated low-cost coverage budget.');
