@@ -336,6 +336,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   })));
 
   // Rounded utility helicopter with a glazed cockpit, engine cowling, tapered tail and working rotors.
+  const helicopterLanding = new THREE.Vector3(6.5, 1.2, 15.5);
   const helicopter = new THREE.Group();
   helicopter.name = 'IRON_VEIL_INSERTION_HELICOPTER';
   root.add(helicopter);
@@ -470,13 +471,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     ROOK: {
       localUrl: new URL('./assets/characters/infantry-soldier.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
-      targetHeight: 1.62,
+      targetHeight: 1.48,
       yawOffset: Math.PI
     },
     ELENA: {
       localUrl: new URL('./assets/characters/combat-medic.glb', import.meta.url).href,
       remoteUrl: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb',
-      targetHeight: 1.56,
+      targetHeight: 1.44,
       yawOffset: Math.PI
     }
   };
@@ -562,7 +563,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     return { group, flash };
   }
 
-  function setSquadAnimation(actor, state, fadeSeconds = 0.2) {
+  function setSquadAnimation(actor, state, fadeSeconds = 0.28) {
     if (!actor.mixer || actor.animationState === state) return;
     const aliases = {
       idle: [/idle/i, /relax/i, /stand/i, /t.?pose/i],
@@ -575,14 +576,19 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const clips = actor.animationClips || [];
     const patterns = aliases[state] || aliases.idle;
     let clip = clips.find(entry => patterns.some(pattern => pattern.test(entry.name || '')));
+    let runUsesWalkFallback = false;
     if (!clip && state === 'run') {
       clip = clips.find(entry => aliases.walk.some(pattern => pattern.test(entry.name || '')));
+      runUsesWalkFallback = !!clip;
     }
     if (!clip) clip = clips.find(entry => aliases.idle.some(pattern => pattern.test(entry.name || '')));
     if (!clip) clip = clips[0];
     if (!clip) return;
 
     const next = actor.mixer.clipAction(clip);
+    next.enabled = true;
+    next.setEffectiveWeight(1);
+    next.setEffectiveTimeScale(runUsesWalkFallback ? 1.16 : 1);
     if (actor.activeAction !== next) {
       next.reset().play();
       if (actor.activeAction) next.crossFadeFrom(actor.activeAction, fadeSeconds, true);
@@ -654,7 +660,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       });
       actor.group.add(model);
       actor.assetRoot = model;
-      actor.modelHeight = spec.targetHeight;
+      const finalBounds = new THREE.Box3().setFromObject(model);
+      actor.modelHeight = Number(finalBounds.getSize(new THREE.Vector3()).y.toFixed(3));
       actor.mixer = new THREE.AnimationMixer(model);
       actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
       actor.activeAction = null;
@@ -735,6 +742,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       mixer: null, activeAction: null, animationClips: [], animationState: '',
       assetRoot: null, assetStatus: 'fallback', assetSource: 'procedural',
       loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponHandBone: null, weaponAttached: false, modelHeight: 0,
+      weaponSupportError: null,
       poseWeights: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
       poseTargets: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
       fireTimer: 0.55 + Math.random() * 0.65, reloadTimer: 0, ammo: 24, muzzleTimer: 0,
@@ -812,8 +820,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   const arrivalCameraLook = new THREE.Vector3();
   const arrivalCameraFrames = [
     { at: 0, position: new THREE.Vector3(15, 10, 17), target: new THREE.Vector3(3, 5, 2) },
-    { at: 0.34, position: new THREE.Vector3(-12, 6.5, 10), target: new THREE.Vector3(-2, 4.5, 8) },
-    { at: 0.7, position: new THREE.Vector3(-8.5, 3.8, 20), target: new THREE.Vector3(-7, 1.5, 17) },
+    { at: 0.34, position: new THREE.Vector3(17, 8, 11), target: new THREE.Vector3(9, 6, 3) },
+    { at: 0.7, position: new THREE.Vector3(15, 5.5, 20), target: new THREE.Vector3(7.2, 1.5, 12.2) },
     { at: 1, position: new THREE.Vector3(), target: new THREE.Vector3() }
   ];
 
@@ -961,6 +969,75 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     for (const key of ['lowerLegL', 'lowerLegR']) if (actor.bones[key]) actor.bones[key].bone.rotation.x -= crouch * 0.72;
   }
 
+
+  function rotateJointTowardChild(actor, jointKey, childKey, targetWorld) {
+    const joint = actor.bones[jointKey]?.bone;
+    const child = actor.bones[childKey]?.bone;
+    if (!joint || !child || !joint.parent) return false;
+    actor.group.updateMatrixWorld(true);
+    const jointPosition = joint.getWorldPosition(new THREE.Vector3());
+    const childPosition = child.getWorldPosition(new THREE.Vector3());
+    const currentDirection = childPosition.sub(jointPosition);
+    const desiredDirection = targetWorld.clone().sub(jointPosition);
+    if (currentDirection.lengthSq() < 1e-6 || desiredDirection.lengthSq() < 1e-6) return false;
+    const swing = new THREE.Quaternion().setFromUnitVectors(
+      currentDirection.normalize(), desiredDirection.normalize()
+    );
+    const currentWorldRotation = joint.getWorldQuaternion(new THREE.Quaternion());
+    const desiredWorldRotation = swing.multiply(currentWorldRotation);
+    const parentWorldInverse = joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    joint.quaternion.copy(parentWorldInverse.multiply(desiredWorldRotation));
+    actor.group.updateMatrixWorld(true);
+    return true;
+  }
+
+  function placeSupportHandOnRifle(actor, targetWorld) {
+    const upper = actor.bones.upperArmL?.bone;
+    const lower = actor.bones.lowerArmL?.bone;
+    const hand = actor.bones.handL?.bone;
+    if (!upper || !lower || !hand) return false;
+
+    actor.group.updateMatrixWorld(true);
+    const shoulder = upper.getWorldPosition(new THREE.Vector3());
+    const elbow = lower.getWorldPosition(new THREE.Vector3());
+    const wrist = hand.getWorldPosition(new THREE.Vector3());
+    const upperLength = shoulder.distanceTo(elbow);
+    const lowerLength = elbow.distanceTo(wrist);
+    if (upperLength < 0.06 || lowerLength < 0.06) return false;
+
+    const toTarget = targetWorld.clone().sub(shoulder);
+    const rawDistance = toTarget.length();
+    if (rawDistance < 1e-4) return false;
+    const distance = THREE.MathUtils.clamp(
+      rawDistance,
+      Math.abs(upperLength - lowerLength) + 0.02,
+      upperLength + lowerLength - 0.02
+    );
+    const direction = toTarget.normalize();
+    const reachableTarget = shoulder.clone().addScaledVector(direction, distance);
+
+    let bend = elbow.clone().sub(shoulder);
+    bend.addScaledVector(direction, -bend.dot(direction));
+    if (bend.lengthSq() < 1e-5) {
+      bend.crossVectors(direction, new THREE.Vector3(0, 1, 0));
+      if (bend.lengthSq() < 1e-5) bend.crossVectors(direction, new THREE.Vector3(1, 0, 0));
+    }
+    bend.normalize();
+
+    const along = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2 * distance);
+    const height = Math.sqrt(Math.max(0, upperLength * upperLength - along * along));
+    const elbowTarget = shoulder.clone()
+      .addScaledVector(direction, along)
+      .addScaledVector(bend, height);
+
+    if (!rotateJointTowardChild(actor, 'upperArmL', 'lowerArmL', elbowTarget)) return false;
+    if (!rotateJointTowardChild(actor, 'lowerArmL', 'handL', reachableTarget)) return false;
+
+    const actualWrist = hand.getWorldPosition(new THREE.Vector3());
+    actor.weaponSupportError = Number(actualWrist.distanceTo(reachableTarget).toFixed(3));
+    return actor.weaponSupportError < 0.22;
+  }
+
   function updateRifleGrip(actor) {
     if (!actor.weaponProp) return;
     let handGripValid = false;
@@ -978,19 +1055,26 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         handPosition.y > 0.68 && handPosition.y < 1.72 &&
         handPosition.z > -0.12 && handPosition.z < 0.82;
       if (handGripValid) {
-        actor.weaponProp.position.copy(handPosition);
-        actor.weaponProp.position.x += 0.015;
-        actor.weaponProp.position.y -= 0.025;
-        actor.weaponProp.position.z += 0.04;
+        actor.weaponProp.rotation.set(0, Math.PI / 2, 0);
+        const pistolGripOffset = new THREE.Vector3(0, -0.13, 0.015)
+          .applyQuaternion(actor.weaponProp.quaternion);
+        actor.weaponProp.position.copy(handPosition).sub(pistolGripOffset);
       }
     }
     if (!handGripValid) {
       // Human-scale low-ready fallback, in front of the chest and aligned with the
       // operator's forward axis; this stays visible even if a vendor wrist rig differs.
       actor.weaponProp.position.set(0.02, 1.08, 0.48);
+      actor.weaponProp.rotation.set(0, Math.PI / 2, 0);
+      actor.weaponGripMode = 'ready-pose';
+      actor.weaponSupportError = null;
+      return;
     }
-    actor.weaponGripMode = handGripValid ? 'right-hand' : 'ready-pose';
-    actor.weaponProp.rotation.set(0, Math.PI / 2, 0);
+
+    actor.group.updateMatrixWorld(true);
+    const supportTarget = actor.weaponProp.localToWorld(new THREE.Vector3(0, 0.012, -0.39));
+    const supportHandValid = placeSupportHandOnRifle(actor, supportTarget);
+    actor.weaponGripMode = supportHandValid ? 'two-hand-ik' : 'right-hand';
   }
 
   function updateSquad(dt) {
@@ -1104,16 +1188,16 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       const t = arrivalTime / arrivalDuration;
       const eased = t * t * (3 - 2 * t);
       helicopter.position.set(
-        10 + (-11.5 * eased),
-        12.5 + (-11.3 * eased) + Math.sin(t * Math.PI) * 0.5,
-        -1 + (27.5 * eased)
+        10 + (helicopterLanding.x - 10) * eased,
+        12.5 + (helicopterLanding.y - 12.5) * eased + Math.sin(t * Math.PI) * 0.5,
+        -1 + (helicopterLanding.z + 1) * eased
       );
       helicopter.rotation.y = Math.PI * (1 - eased) + Math.sin(t * Math.PI) * 0.045;
       helicopter.rotation.z = Math.sin(t * Math.PI * 2) * 0.025;
       updateArrivalCamera(t);
       if (arrivalTime >= arrivalDuration) {
         arrivalTime = -1;
-        helicopter.position.set(-1.5, 1.2, 26.5);
+        helicopter.position.copy(helicopterLanding);
         helicopter.rotation.set(0, 0, 0);
         if (camera) {
           camera.position.set(player.x, 1.68, player.z);
@@ -1178,6 +1262,8 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
         modelHeight: actor.modelHeight || null, weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
+        weaponSupportError: actor.weaponSupportError,
+        supportHandAvailable: !!actor.bones.handL?.bone,
         weaponPosition: actor.weaponProp ? actor.weaponProp.position.toArray().map(value => Number(value.toFixed(2))) : null,
         ammo: actor.ammo, targeting: !!actor.combatTarget,
         aiming: actor.poseWeights.aim > 0.5, crouching: actor.poseWeights.crouch > 0.5,
