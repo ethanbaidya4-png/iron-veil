@@ -1,6 +1,6 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export function createMissionEnvironment({ THREE, scene, player, camera = null, onThunder = null }) {
+export function createMissionEnvironment({ THREE, scene, player, camera = null, onThunder = null, getThreats = null, getCombatActive = null, onSquadFire = null }) {
   const root = new THREE.Group();
   root.name = 'IRON_VEIL_FIRST_CONTACT_ENVIRONMENT';
   scene.add(root);
@@ -267,16 +267,78 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   squadModelLoader.setCrossOrigin('anonymous');
   const squadModelSpecs = {
     ROOK: {
-      url: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
+      localUrl: new URL('./assets/characters/infantry-soldier.glb', import.meta.url).href,
+      remoteUrl: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
       targetHeight: 1.81,
       yawOffset: Math.PI
     },
     ELENA: {
-      url: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb',
+      localUrl: new URL('./assets/characters/combat-medic.glb', import.meta.url).href,
+      remoteUrl: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb',
       targetHeight: 1.67,
       yawOffset: Math.PI
     }
   };
+
+  function findRigBone(model, part, side = '') {
+    const aliases = {
+      hips: ['hips', 'pelvis'], spine: ['spine'], chest: ['chest', 'spine2', 'spine1'],
+      head: ['head'], upperArm: ['upperarm', 'uparm'], lowerArm: ['lowerarm', 'forearm'],
+      hand: ['hand', 'wrist'], upperLeg: ['upperleg', 'thigh'], lowerLeg: ['lowerleg', 'calf', 'shin']
+    };
+    const matches = [];
+    model.traverse(node => {
+      if (!node.isBone) return;
+      const name = String(node.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!(aliases[part] || []).some(alias => name.includes(alias))) return;
+      if (side === 'left' && !(/left/.test(name) || /l$/.test(name))) return;
+      if (side === 'right' && !(/right/.test(name) || /r$/.test(name))) return;
+      matches.push(node);
+    });
+    return matches[0] || null;
+  }
+
+  function captureRigBones(model) {
+    const definitions = [
+      ['hips', 'hips'], ['spine', 'spine'], ['chest', 'chest'], ['head', 'head'],
+      ['upperArmL', 'upperArm', 'left'], ['upperArmR', 'upperArm', 'right'],
+      ['lowerArmL', 'lowerArm', 'left'], ['lowerArmR', 'lowerArm', 'right'],
+      ['handL', 'hand', 'left'], ['handR', 'hand', 'right'],
+      ['upperLegL', 'upperLeg', 'left'], ['upperLegR', 'upperLeg', 'right'],
+      ['lowerLegL', 'lowerLeg', 'left'], ['lowerLegR', 'lowerLeg', 'right']
+    ];
+    const bones = {};
+    for (const [key, part, side] of definitions) {
+      const bone = findRigBone(model, part, side || '');
+      if (bone) bones[key] = { bone, bindPosition: bone.position.clone(), bindQuaternion: bone.quaternion.clone() };
+    }
+    return bones;
+  }
+
+  function createSquadRifle() {
+    const group = new THREE.Group();
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.095, 0.36), material(0x20292b, 0.62, 0.42));
+    receiver.position.z = -0.12;
+    group.add(receiver);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.34, 8), material(0x586463, 0.42, 0.66));
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.015, -0.43);
+    group.add(barrel);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), material(0x20292b, 0.62, 0.42));
+    stock.position.z = 0.12;
+    group.add(stock);
+    const magazine = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.075), material(0x20292b, 0.62, 0.42));
+    magazine.position.set(0, -0.105, -0.13);
+    group.add(magazine);
+    const flash = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 7), new THREE.MeshBasicMaterial({ color: 0xffd18a }));
+    flash.rotation.x = -Math.PI / 2;
+    flash.position.set(0, 0.015, -0.62);
+    flash.visible = false;
+    group.add(flash);
+    group.scale.setScalar(0.78);
+    group.traverse(node => { if (node.isMesh) node.castShadow = true; });
+    return { group, flash };
+  }
 
   function setSquadAnimation(actor, state, fadeSeconds = 0.2) {
     if (!actor.mixer || actor.animationState === state) return;
@@ -323,61 +385,82 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     });
   }
 
-  function loadRiggedSquadModel(actor) {
+  async function loadRiggedSquadModel(actor) {
     const spec = squadModelSpecs[actor.name];
     if (!spec) return;
     actor.assetStatus = 'loading';
-    squadModelLoader.load(
-      spec.url,
-      gltf => {
-        if (!squadActors.includes(actor) || actor.group.parent !== root || actor.lost) {
-          disposeSquadObject(gltf.scene);
-          return;
-        }
-        try {
-          const model = gltf.scene;
-          const initialBounds = new THREE.Box3().setFromObject(model);
-          const initialSize = new THREE.Vector3();
-          initialBounds.getSize(initialSize);
-          if (!Number.isFinite(initialSize.y) || initialSize.y < 0.05) {
-            throw new Error('The model has no usable vertical bounds.');
-          }
-
-          model.scale.multiplyScalar(spec.targetHeight / initialSize.y);
-          model.rotation.y = spec.yawOffset;
-          const normalizedBounds = new THREE.Box3().setFromObject(model);
-          model.position.y -= normalizedBounds.min.y;
-          model.traverse(node => {
-            if (node.isMesh) {
-              node.castShadow = true;
-              node.receiveShadow = true;
-              node.frustumCulled = true;
-            }
-          });
-
-          actor.group.add(model);
-          actor.assetRoot = model;
-          actor.mixer = new THREE.AnimationMixer(model);
-          actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
-          actor.activeAction = null;
-          actor.animationState = '';
-          actor.fallback.visible = false;
-          actor.assetStatus = 'ready';
-          setSquadAnimation(actor, 'idle', 0);
-        } catch (error) {
-          actor.assetStatus = 'fallback';
-          console.warn('IRON VEIL: could not prepare the ' + actor.name + ' GLB; using the procedural fallback.', error);
-          disposeSquadObject(gltf.scene);
-        }
-      },
-      undefined,
-      error => {
-        actor.assetStatus = 'fallback';
-        console.warn('IRON VEIL: could not load the ' + actor.name + ' GLB; using the procedural fallback.', error);
+    const sources = [
+      { url: spec.localUrl, source: 'local' },
+      { url: spec.remoteUrl, source: 'remote' }
+    ];
+    let loaded = null;
+    for (const source of sources) {
+      try {
+        const gltf = await squadModelLoader.loadAsync(source.url);
+        loaded = { gltf, source: source.source };
+        break;
+      } catch (error) {
+        actor.loadErrors.push({ source: source.source, message: error?.message || String(error) });
       }
-    );
+    }
+    if (!loaded) {
+      actor.assetStatus = 'fallback';
+      console.warn('IRON VEIL: local and publisher-hosted models failed for ' + actor.name + '; using the procedural fallback.', actor.loadErrors);
+      return;
+    }
+    const { gltf, source } = loaded;
+    if (!squadActors.includes(actor) || actor.group.parent !== root || actor.lost) {
+      disposeSquadObject(gltf.scene);
+      return;
+    }
+    try {
+      const model = gltf.scene;
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      bounds.getSize(size);
+      if (!Number.isFinite(size.y) || size.y < 0.05) throw new Error('The model has no usable vertical bounds.');
+      model.scale.multiplyScalar(spec.targetHeight / size.y);
+      model.rotation.y = spec.yawOffset;
+      const normalized = new THREE.Box3().setFromObject(model);
+      model.position.y -= normalized.min.y;
+      model.traverse(node => {
+        if (node.isMesh) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+          node.frustumCulled = true;
+        }
+      });
+      actor.group.add(model);
+      actor.assetRoot = model;
+      actor.mixer = new THREE.AnimationMixer(model);
+      actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
+      actor.activeAction = null;
+      actor.animationState = '';
+      actor.bones = captureRigBones(model);
+      const rifle = createSquadRifle();
+      actor.weaponProp = rifle.group;
+      actor.weaponFlash = rifle.flash;
+      const hand = actor.bones.handR?.bone;
+      if (hand) {
+        hand.add(actor.weaponProp);
+        actor.weaponProp.position.set(0.025, -0.025, -0.13);
+        actor.weaponProp.rotation.set(Math.PI / 2, 0, Math.PI);
+        actor.weaponAttached = true;
+      } else {
+        actor.group.add(actor.weaponProp);
+        actor.weaponProp.position.set(0.32, 1.05, -0.25);
+        actor.weaponAttached = false;
+      }
+      actor.fallback.visible = false;
+      actor.assetStatus = 'ready';
+      actor.assetSource = source;
+      setSquadAnimation(actor, 'idle', 0);
+    } catch (error) {
+      actor.assetStatus = 'fallback';
+      console.warn('IRON VEIL: could not prepare the ' + actor.name + ' GLB; using the procedural fallback.', error);
+      disposeSquadObject(gltf.scene);
+    }
   }
-
   function makeSquadActor(name, role, primary, accent, medic = false) {
     const group = new THREE.Group();
     const fallback = new THREE.Group();
@@ -395,7 +478,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.62), helmetMat);
     helmet.position.set(0, 1.91, 0.01); helmet.scale.set(1, 0.86, 1.08); fallback.add(helmet);
     addBox(fallback, 0, 1.75, -0.205, 0.32, 0.08, 0.035, darkSteel);
-    addBox(fallback, 0, 1.08, 0.25, 0.46, 0.56, fabricMat);
+    addBox(fallback, 0, 1.08, 0.25, 0.46, 0.56, 0.24, fabricMat);
     if (medic) {
       addBox(fallback, 0, 1.18, -0.27, 0.2, 0.2, 0.04, new THREE.MeshStandardMaterial({ color: 0xe2e8df, emissive: 0x252d2a }));
       addBox(fallback, 0, 1.18, -0.3, 0.055, 0.14, 0.025, accentMat);
@@ -422,11 +505,21 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     badge.position.set(0, 2.35, 0); badge.scale.set(1.8, 0.45, 1); group.add(badge);
     group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     root.add(group);
+    const muzzleFlash = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 7), new THREE.MeshBasicMaterial({ color: 0xffd18a, transparent: true, opacity: 0.9 }));
+    muzzleFlash.position.set(0.25, 1.12, -0.78);
+    muzzleFlash.rotation.x = Math.PI / 2;
+    muzzleFlash.visible = false;
+    group.add(muzzleFlash);
     const actor = {
-      name, role, group, fallback, armL, armR, legL, legR,
+      name, role, group, fallback, armL, armR, legL, legR, muzzleFlash,
       phase: Math.random() * 6.28, lost: false,
       mixer: null, activeAction: null, animationClips: [], animationState: '',
-      assetRoot: null, assetStatus: 'fallback'
+      assetRoot: null, assetStatus: 'fallback', assetSource: 'procedural',
+      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponAttached: false,
+      poseWeights: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
+      poseTargets: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
+      fireTimer: 0.55 + Math.random() * 0.65, reloadTimer: 0, ammo: 24, muzzleTimer: 0,
+      healTimer: 2.5 + Math.random() * 2, locomotionState: 'idle'
     };
     loadRiggedSquadModel(actor);
     return actor;
@@ -492,6 +585,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   let lightningPulse = 0;
   let thunderDelay = -1;
   let arrivalTime = -1;
+  let arrivalStartedAt = 0;
   let arrivalDuration = 7.4;
   let arrivalCallback = null;
   const arrivalCameraLook = new THREE.Vector3();
@@ -548,6 +642,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   function startArrival(onComplete = null) {
     arrivalTime = 0;
+    arrivalStartedAt = performance.now();
     arrivalCallback = typeof onComplete === 'function' ? onComplete : null;
     helicopter.visible = true;
     helicopter.position.set(10, 12.5, -1);
@@ -598,6 +693,43 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     return { moved: Math.hypot(movedX, movedZ), distance, movedX, movedZ };
   }
 
+  function applyRigPose(actor, dt) {
+    const weights = actor.poseWeights;
+    for (const key of Object.keys(weights)) {
+      weights[key] += (actor.poseTargets[key] - weights[key]) * Math.min(1, dt * 11);
+    }
+    if (!actor.mixer || !actor.assetRoot) return;
+
+    // Restore the bind pose before the locomotion mixer, then layer combat posture on top.
+    for (const entry of Object.values(actor.bones)) {
+      entry.bone.position.copy(entry.bindPosition);
+      entry.bone.quaternion.copy(entry.bindQuaternion);
+    }
+    actor.mixer.update(dt);
+    const rotate = (key, x, y = 0, z = 0) => {
+      const entry = actor.bones[key];
+      if (!entry) return;
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+        x * (weights.aim + weights.fire * 0.35 + weights.reload * 0.6 + weights.crouch * 0.15),
+        y * weights.aim,
+        z * (weights.aim + weights.crouch * 0.25)
+      ));
+      entry.bone.quaternion.multiply(q);
+    };
+    rotate('upperArmR', -0.64, 0.02, -0.18);
+    rotate('upperArmL', -0.52, -0.02, 0.19);
+    rotate('lowerArmR', -0.42, 0, -0.03);
+    rotate('lowerArmL', -0.34, 0, 0.05);
+    rotate('handR', -0.12, 0, 0.03);
+    rotate('handL', -0.1, 0, -0.03);
+    rotate('chest', 0.08 + weights.hit * 0.32, 0, weights.hit * 0.25);
+    rotate('spine', -0.1, 0, 0);
+    const crouch = weights.crouch;
+    if (actor.bones.hips) actor.bones.hips.bone.position.y -= crouch * 0.2;
+    for (const key of ['upperLegL', 'upperLegR']) if (actor.bones[key]) actor.bones[key].bone.rotation.x += crouch * 0.48;
+    for (const key of ['lowerLegL', 'lowerLegR']) if (actor.bones[key]) actor.bones[key].bone.rotation.x -= crouch * 0.72;
+  }
+
   function updateSquad(dt) {
     if (!active || !player.active) return;
     const fx = -Math.sin(player.yaw);
@@ -605,43 +737,85 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
     const offsets = [{ forward: 3.2, right: -1.65 }, { forward: 2.55, right: 1.65 }];
+    const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
+    const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
+
     squadActors.forEach((actor, i) => {
       if (actor.lost) return;
       const o = offsets[i];
-      const tx = player.x + fx * o.forward + rx * o.right;
-      const tz = player.z + fz * o.forward + rz * o.right;
+      let tx = player.x + fx * o.forward + rx * o.right;
+      let tz = player.z + fz * o.forward + rz * o.right;
+      actor.combatTarget = null;
+      if (combatActive && threats.length) {
+        let nearest = null, nearestDistance = Infinity;
+        for (const threat of threats) {
+          const distance = Math.hypot(threat.group.position.x - actor.group.position.x, threat.group.position.z - actor.group.position.z);
+          if (distance < nearestDistance) { nearest = threat; nearestDistance = distance; }
+        }
+        actor.combatTarget = nearest;
+        if (nearest && actor.name === 'ROOK') {
+          const dx = player.x - nearest.group.position.x, dz = player.z - nearest.group.position.z;
+          const length = Math.hypot(dx, dz) || 1, side = 2.4;
+          const flankX = nearest.group.position.x + dx / length * 6.2 - dz / length * side;
+          const flankZ = nearest.group.position.z + dz / length * 6.2 + dx / length * side;
+          if (squadPositionIsClear(flankX, flankZ)) { tx = flankX; tz = flankZ; }
+        }
+      }
+
       const targetDistance = Math.hypot(tx - actor.group.position.x, tz - actor.group.position.z);
-      const result = !player.paused
-        ? moveSquadActor(actor, tx, tz, 5.8 * dt)
-        : { moved: 0, distance: targetDistance };
+      const result = !player.paused ? moveSquadActor(actor, tx, tz, (targetDistance > 6 ? 6.8 : 4.1) * dt) : { moved: 0, distance: targetDistance };
       const moving = result.moved > 0.012;
-      const targetYaw = moving
-        ? Math.atan2(-result.movedX, -result.movedZ)
-        : player.yaw;
-      const yawDelta = Math.atan2(
-        Math.sin(targetYaw - actor.group.rotation.y),
-        Math.cos(targetYaw - actor.group.rotation.y)
-      );
+      const target = actor.combatTarget;
+      const threatDistance = target ? Math.hypot(target.group.position.x - actor.group.position.x, target.group.position.z - actor.group.position.z) : Infinity;
+      const targetYaw = target
+        ? Math.atan2(target.group.position.x - actor.group.position.x, target.group.position.z - actor.group.position.z)
+        : moving ? Math.atan2(-result.movedX, -result.movedZ) : player.yaw;
+      const yawDelta = Math.atan2(Math.sin(targetYaw - actor.group.rotation.y), Math.cos(targetYaw - actor.group.rotation.y));
       actor.group.rotation.y += yawDelta * Math.min(1, dt * 7.5);
 
-      const state = moving ? (targetDistance > 5.5 ? 'run' : 'walk') : 'idle';
+      const state = moving ? (targetDistance > 6 ? 'run' : 'walk') : 'idle';
       setSquadAnimation(actor, state);
-      if (actor.mixer) actor.mixer.update(dt);
+      actor.poseTargets.aim = target && threatDistance < 25 ? 1 : 0;
+      actor.poseTargets.crouch = target && (threatDistance < 8.5 || (actor.name === 'ELENA' && player.health < 58)) ? 1 : 0;
+      actor.poseTargets.hit = Math.max(0, actor.poseTargets.hit - dt * 2.8);
+      actor.poseTargets.reload = actor.reloadTimer > 0 ? 1 : 0;
+      actor.fireTimer = Math.max(0, actor.fireTimer - dt);
+      actor.muzzleTimer = Math.max(0, actor.muzzleTimer - dt);
+      if (actor.reloadTimer > 0) {
+        actor.reloadTimer = Math.max(0, actor.reloadTimer - dt);
+        if (actor.reloadTimer === 0) actor.ammo = 24;
+      }
+      if (target && threatDistance < 23 && actor.ammo <= 0 && actor.reloadTimer <= 0) actor.reloadTimer = actor.name === 'ROOK' ? 1.65 : 1.9;
+      if (target && threatDistance < 23 && actor.ammo > 0 && actor.fireTimer <= 0 && actor.reloadTimer <= 0) {
+        actor.fireTimer = actor.name === 'ROOK' ? 1.08 : 1.52;
+        actor.ammo -= 1;
+        actor.muzzleTimer = 0.12;
+        actor.poseTargets.fire = 1;
+        if (typeof onSquadFire === 'function') onSquadFire(actor.name, target);
+      }
+      actor.poseTargets.fire = actor.muzzleTimer > 0 ? 1 : 0;
+      actor.muzzleFlash.visible = actor.muzzleTimer > 0;
+      if (actor.weaponFlash) actor.weaponFlash.visible = actor.muzzleTimer > 0;
 
+      // Elena provides measured field aid outside immediate contact rather than charging enemies.
+      actor.healTimer = Math.max(0, actor.healTimer - dt);
+      const medicDistance = Math.hypot(player.x - actor.group.position.x, player.z - actor.group.position.z);
+      if (actor.name === 'ELENA' && combatActive && player.health < 78 && medicDistance < 8.5 && actor.healTimer <= 0) {
+        player.health = Math.min(100, player.health + 10);
+        actor.healTimer = 8;
+      }
+      if (actor.mixer) applyRigPose(actor, dt);
       if (actor.fallback.visible) {
         actor.phase += dt * (moving ? (state === 'run' ? 11 : 8.5) : 2.1);
         const gait = moving ? Math.sin(actor.phase) * (state === 'run' ? 0.58 : 0.43) : Math.sin(actor.phase) * 0.025;
-        actor.legL.rotation.x = gait;
-        actor.legR.rotation.x = -gait;
-        actor.armL.rotation.x = -0.22 - gait * 0.55;
-        actor.armR.rotation.x = -0.28 + gait * 0.55;
+        actor.legL.rotation.x = gait + actor.poseTargets.crouch * 0.45;
+        actor.legR.rotation.x = -gait + actor.poseTargets.crouch * 0.45;
+        actor.armL.rotation.x = actor.poseTargets.aim ? -0.72 : -0.22 - gait * 0.55;
+        actor.armR.rotation.x = actor.poseTargets.aim ? -0.78 : -0.28 + gait * 0.55;
         actor.group.position.y = moving ? Math.abs(Math.sin(actor.phase * 2)) * 0.035 : 0;
-      } else {
-        actor.group.position.y = 0;
-      }
+      } else actor.group.position.y = 0;
     });
   }
-
   function update(dt) {
     if (!active) return;
     const p = rainGeometry.attributes.position.array;
@@ -662,7 +836,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     rainGeometry.attributes.position.needsUpdate = true;
 
     if (arrivalTime >= 0) {
-      arrivalTime = Math.min(arrivalDuration, arrivalTime + dt);
+      arrivalTime = Math.min(arrivalDuration, Math.max(0, (performance.now() - arrivalStartedAt) / 1000));
       const t = arrivalTime / arrivalDuration;
       const eased = t * t * (3 - 2 * t);
       helicopter.position.set(
@@ -726,6 +900,18 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     markRookLost,
     firstBlockDistance,
     update,
-    get active() { return active; }
+    get active() { return active; },
+    get arrivalActive() { return arrivalTime >= 0; },
+    get arrivalProgress() { return arrivalTime < 0 ? 1 : THREE.MathUtils.clamp(arrivalTime / arrivalDuration, 0, 1); },
+    debugSnapshot() {
+      return squadActors.map(actor => ({
+        name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
+        animationState: actor.animationState, weaponAttached: actor.weaponAttached,
+        ammo: actor.ammo, targeting: !!actor.combatTarget,
+        aiming: actor.poseWeights.aim > 0.5, crouching: actor.poseWeights.crouch > 0.5,
+        reloading: actor.reloadTimer > 0, firing: actor.muzzleTimer > 0,
+        lost: actor.lost, x: Number(actor.group.position.x.toFixed(2)), z: Number(actor.group.position.z.toFixed(2))
+      }));
+    }
   };
 }

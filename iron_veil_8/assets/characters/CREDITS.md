@@ -1,13 +1,16 @@
 # Third-party character asset credits
 
-The Mission 01 prototype loads the following GLB assets at runtime:
+Mission 01 uses the following rigged GLB characters:
 
 - **Infantry Soldier** — model by **vinish.dev**. Source: https://vinish.dev/free-3d-models/soldiers
 - **Combat Medic** — model by **vinish.dev**. Source: https://vinish.dev/free-3d-models/soldiers
 
-Both assets are identified by the publisher as licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**:
+The publisher lists both models under **Creative Commons Attribution 4.0 International (CC BY 4.0)**:
 https://creativecommons.org/licenses/by/4.0/
 
-Attribution: "Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0."
+Required attribution:
+"Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0."
 
-No model alterations are intended in this prototype. Keep this attribution with any distribution of these assets and verify the asset pages and license before a production release. The prototype currently loads the model files from the publisher's public host; this repository does not contain local copies of the binary GLB assets.
+The publisher page identifies the models as rigged GLB files with a shared 17-bone humanoid skeleton and Idle, Walk and Run clips. The game's loader prefers local copies in this folder, then falls back to the publisher's public host if local files are not present.
+
+Use `npm run assets:vendor` to fetch and validate the binary assets into this directory. The repository workflow also vendors the files to the milestone branch and commits them. Retain this attribution with any distribution, and check the live publisher page and license again before a production release.

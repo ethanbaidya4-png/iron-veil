@@ -14,3 +14,6 @@ const inlineSource = match[1].replace(/^\s*import\s+.*?;\s*$/gm, '');
 checkSource(inlineSource, '.iron-veil-inline-check.mjs', 'Inline browser module');
 const environmentSource = readFileSync('mission-environment.js', 'utf8');
 checkSource(environmentSource, '.iron-veil-environment-check.mjs', 'Mission environment module');
+for (const script of ['scripts/vendor-character-assets.mjs', 'scripts/browser-smoke.mjs']) {
+  checkSource(readFileSync(script, 'utf8'), '.iron-veil-script-check.mjs', script);
+}

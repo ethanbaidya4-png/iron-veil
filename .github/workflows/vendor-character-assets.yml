@@ -1,0 +1,31 @@
+name: Vendor licensed IRON VEIL character assets
+on:
+  push:
+    branches:
+      - feature/8.1.3-character-completion
+permissions:
+  contents: write
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download and validate CC BY 4.0 character GLBs
+        working-directory: iron_veil_8
+        run: node scripts/vendor-character-assets.mjs
+      - name: Commit character assets to the milestone branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add iron_veil_8/assets/characters/infantry-soldier.glb iron_veil_8/assets/characters/combat-medic.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Vendor CC BY 4.0 squad character assets"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Both character assets are already present."
+          fi

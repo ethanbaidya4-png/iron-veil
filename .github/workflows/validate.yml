@@ -6,6 +6,7 @@ on:
       - feature/8.1-campaign-mission-foundation
       - feature/8.1.1-cinematic-mission-environment
       - feature/8.1.2-character-animation
+      - feature/8.1.3-character-completion
   pull_request:
   workflow_dispatch:
 jobs:
@@ -25,3 +26,18 @@ jobs:
         run: node --check server.js
       - name: Check browser module syntax
         run: node scripts/check-browser.mjs
+      - name: Install test dependencies
+        run: npm install --no-package-lock
+      - name: Vendor licensed squad models for browser test
+        run: npm run assets:vendor
+      - name: Install headless Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run mission browser smoke test
+        run: npm run test:browser
+      - name: Upload insertion test screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-8-1-3-browser-smoke
+          path: iron_veil_8/artifacts/iron-veil-8.1.3-browser-*.png
+          if-no-files-found: ignore
