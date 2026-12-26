@@ -595,7 +595,7 @@
     const sightDot = new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.025),new THREE.MeshBasicMaterial({color:0x74e6da})); sightDot.position.set(.28,.001,-.55); weapon.add(sightDot);
     const foregrip = new THREE.Mesh(new THREE.BoxGeometry(.1,.18,.12),weaponRubber);foregrip.position.set(.28,-.36,-.91);weapon.add(foregrip);
     const magazine = new THREE.Mesh(new THREE.BoxGeometry(.13,.27,.2),weaponPolymer);magazine.position.set(.28,-.39,-.52);weapon.add(magazine);
-    const spareMagazine = new THREE.Mesh(new THREE.BoxGeometry(.13,.27,.2),materials.black);spareMagazine.position.set(.08,-.7,-.9);spareMagazine.visible=false;weapon.add(spareMagazine);
+    const spareMagazine = new THREE.Mesh(new THREE.BoxGeometry(.13,.27,.2),weaponPolymer);spareMagazine.position.set(.08,-.7,-.9);spareMagazine.visible=false;weapon.add(spareMagazine);
     const flash = new THREE.Mesh(new THREE.ConeGeometry(.12,.35,10),new THREE.MeshBasicMaterial({color:0xffc76a,transparent:true,opacity:.9}));flash.rotation.x=-Math.PI/2;flash.position.set(.28,-.205,-1.55);flash.visible=false;weapon.add(flash);
     const flashLight = new THREE.PointLight(0xffa04a,0,5); flashLight.position.set(.28,-.2,-1.42);weapon.add(flashLight);
     // First-person sleeve and glove silhouettes anchor the rifle to the operator.
@@ -1626,6 +1626,13 @@
           textureSize:entry.map?.image?.width||0
         })),
         vx9DetailParts:weapon.children.filter(part=>part.name==='VX9_DETAIL_PART').length,
+        rendererDiagnostics:{
+          pixelRatio:renderer.getPixelRatio(),
+          geometryCount:renderer.info.memory.geometries,
+          textureCount:renderer.info.memory.textures,
+          drawCalls:renderer.info.render.calls,
+          triangles:renderer.info.render.triangles
+        },
         squad:missionEnvironment.debugSnapshot()
       })
     };
