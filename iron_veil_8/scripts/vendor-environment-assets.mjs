@@ -4,12 +4,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const targetDir = resolve(root, 'assets/environment');
-const baseUrl = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock/';
+const baseUrl = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/';
 const assets = [
   { name: 'dark-rock-albedo-2k.jpg', source: 'dark_rock_diff_2k.jpg' },
   { name: 'dark-rock-normal-2k.jpg', source: 'dark_rock_nor_gl_2k.jpg' },
   { name: 'dark-rock-roughness-2k.jpg', source: 'dark_rock_rough_2k.jpg' },
-  { name: 'dark-rock-displacement-2k.jpg', source: 'dark_rock_disp_2k.jpg' }
+  { name: 'dark-rock-displacement-2k.jpg', source: 'dark_rock/dark_rock_disp_2k.jpg' },
+  { name: 'weathered-rock-albedo-2k.jpg', source: 'rock_boulder_dry/rock_boulder_dry_diff_2k.jpg' },
+  { name: 'weathered-rock-normal-2k.jpg', source: 'rock_boulder_dry/rock_boulder_dry_nor_gl_2k.jpg' },
+  { name: 'weathered-rock-roughness-2k.jpg', source: 'rock_boulder_dry/rock_boulder_dry_rough_2k.jpg' },
+  { name: 'weathered-rock-displacement-2k.jpg', source: 'rock_boulder_dry/rock_boulder_dry_disp_2k.jpg' }
 ];
 
 function validateJpeg(buffer, name) {
@@ -50,4 +54,4 @@ for (const asset of assets) {
   console.log('Vendored:', asset.name, Math.round(bytes.length / 1024), 'KiB');
 }
 
-console.log('Environment PBR source: Dark Rock by Amal Kumar / Poly Haven (CC0).');
+console.log('Environment PBR sources: Dark Rock by Amal Kumar and Rock Boulder Dry photographed by Dimitrios Savva, processed by Rico Cilliers / Poly Haven (CC0).');
