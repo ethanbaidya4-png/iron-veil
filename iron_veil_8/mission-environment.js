@@ -106,7 +106,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     parent.add(mesh);
-    if (collision) colliders.push({ x, z, hx: sx / 2, hz: sz / 2, h: sy });
+    if (collision) colliders.push({ x, y, z, hx: sx / 2, hy: sy / 2, hz: sz / 2 });
     return mesh;
   }
 
@@ -661,7 +661,13 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       actor.group.add(model);
       actor.assetRoot = model;
       const finalBounds = new THREE.Box3().setFromObject(model);
-      actor.modelHeight = Number(finalBounds.getSize(new THREE.Vector3()).y.toFixed(3));
+      const finalSize = finalBounds.getSize(new THREE.Vector3());
+      actor.modelHeight = Number(finalSize.y.toFixed(3));
+      actor.modelDimensions = {
+        width: Number(finalSize.x.toFixed(3)),
+        height: Number(finalSize.y.toFixed(3)),
+        depth: Number(finalSize.z.toFixed(3))
+      };
       actor.mixer = new THREE.AnimationMixer(model);
       actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
       actor.activeAction = null;
@@ -741,7 +747,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       phase: Math.random() * 6.28, lost: false,
       mixer: null, activeAction: null, animationClips: [], animationState: '',
       assetRoot: null, assetStatus: 'fallback', assetSource: 'procedural',
-      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponHandBone: null, weaponAttached: false, modelHeight: 0,
+      loadErrors: [], bones: {}, weaponProp: null, weaponFlash: null, weaponHandBone: null, weaponAttached: false, modelHeight: 0, modelDimensions: null,
       weaponSupportError: null, rightHandPosition: null,
       poseWeights: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
       poseTargets: { aim: 0, crouch: 0, reload: 0, hit: 0, fire: 0 },
@@ -767,7 +773,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const forwardZ = -Math.cos(player.yaw);
     const rightX = Math.cos(player.yaw);
     const rightZ = -Math.sin(player.yaw);
-    const offsets = [{ forward: 7.0, right: -2.7 }, { forward: 6.4, right: 2.7 }];
+    const offsets = [{ forward: 8.4, right: -2.3 }, { forward: 8.0, right: 2.3 }];
     squadActors.forEach((actor, i) => {
       const o = offsets[i];
       actor.group.position.set(
@@ -779,18 +785,34 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     });
   }
 
+  function rayBoxEntryDistance(origin, direction, block, maxDistance) {
+    const bounds = [
+      [origin.x, direction.x, block.x - block.hx, block.x + block.hx],
+      [origin.y, direction.y, block.y - block.hy, block.y + block.hy],
+      [origin.z, direction.z, block.z - block.hz, block.z + block.hz]
+    ];
+    let entry = 0;
+    let exit = maxDistance;
+    for (const [position, velocity, min, max] of bounds) {
+      if (Math.abs(velocity) < 1e-8) {
+        if (position < min || position > max) return maxDistance;
+        continue;
+      }
+      let near = (min - position) / velocity;
+      let far = (max - position) / velocity;
+      if (near > far) [near, far] = [far, near];
+      entry = Math.max(entry, near);
+      exit = Math.min(exit, far);
+      if (entry > exit) return maxDistance;
+    }
+    if (exit < 0 || entry > maxDistance) return maxDistance;
+    return Math.max(0, entry);
+  }
+
   function firstBlockDistance(origin, direction, maxDistance = 55) {
     let nearest = maxDistance;
     for (const block of colliders) {
-      for (let distance = 0.25; distance < nearest; distance += 0.28) {
-        const x = origin.x + direction.x * distance;
-        const y = origin.y + direction.y * distance;
-        const z = origin.z + direction.z * distance;
-        if (y >= 0 && y <= (block.h || 3.0) && Math.abs(x - block.x) <= block.hx && Math.abs(z - block.z) <= block.hz) {
-          nearest = distance;
-          break;
-        }
-      }
+      nearest = Math.min(nearest, rayBoxEntryDistance(origin, direction, block, maxDistance));
     }
     return nearest;
   }
@@ -1087,7 +1109,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const fz = -Math.cos(player.yaw);
     const rx = Math.cos(player.yaw);
     const rz = -Math.sin(player.yaw);
-    const offsets = [{ forward: 7.0, right: -2.7 }, { forward: 6.4, right: 2.7 }];
+    const offsets = [{ forward: 8.4, right: -2.3 }, { forward: 8.0, right: 2.3 }];
     const combatActive = !player.paused && typeof getCombatActive === 'function' && getCombatActive();
     const threats = combatActive && typeof getThreats === 'function' ? (getThreats() || []).filter(enemy => enemy?.alive && enemy.group?.position) : [];
 
@@ -1264,7 +1286,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
-        modelHeight: actor.modelHeight || null, weaponVisible: !!actor.weaponProp?.visible,
+        modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions, weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
         weaponSupportError: actor.weaponSupportError,
         supportHandAvailable: !!actor.bones.handL?.bone,

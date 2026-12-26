@@ -652,7 +652,7 @@
 
     const campaign={active:false,lastMission:false,stage:0,lines:[],lineIndex:0,afterDialogue:null};
     let squadSupportShots=0;
-    const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:5.5,z:12.5,r:4.6,label:'CALL EXTRACTION'}};
+    const campaignTargets={1:{x:-1,z:-8.6,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:5.5,z:12.5,r:4.6,label:'CALL EXTRACTION'}};
     const missionEnvironment=createMissionEnvironment({
       THREE, scene, player, camera,
       onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);},
@@ -692,7 +692,7 @@
     function campaignContinue(){if(document.getElementById('campaign-dialogue').classList.contains('hide'))return;campaign.lineIndex++;if(campaign.lineIndex<campaign.lines.length){campaignRenderLine();return;}document.getElementById('campaign-dialogue').classList.add('hide');player.paused=false;const done=campaign.afterDialogue;campaign.afterDialogue=null;if(done)done();if(matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();}
     function campaignDistance(p){return Math.hypot(player.x-p.x,player.z-p.z);}
     function campaignUpdate(){if(!campaign.active||!player.active||player.paused){document.getElementById('campaign-interact').classList.add('hide');return;}if(campaign.stage===0&&campaignDistance({x:-12,z:-18})<5.2){campaign.stage=1;campaignTalk([{speaker:'ROOK',text:'Relay station is ahead. Place is quieter than I expected.'},{speaker:'ELENA',text:'Quiet is not the same as safe. Stay close.'},{speaker:'ALEX',text:'We check the signal room, recover the record, and leave.'}],()=>campaignObjective('RESTORE POWER TO THE SIGNAL ROOM'));return;}if(campaign.stage===3){const n=enemies.filter(e=>e.alive).length;campaignObjective('NEUTRALIZE HOSTILES · '+n+' REMAINING');document.getElementById('campaign-interact').classList.add('hide');return;}const t=campaignTargets[campaign.stage];const b=document.getElementById('campaign-interact');if(!t){b.classList.add('hide');return;}const near=campaignDistance(t)<t.r;b.classList.toggle('hide',!near);if(near)b.textContent=t.label+' · E';}
-    function campaignInteract(){if(!campaign.active||!player.active||player.paused)return;const t=campaignTargets[campaign.stage];if(!t||campaignDistance(t)>t.r)return;if(campaign.stage===1)campaignTalk([{speaker:'ELENA',text:'Backup power is dead. I can bridge the relay. Give me a moment.'},{speaker:'ROOK',text:'You hear that? Sounds like our quiet assignment.'}],()=>{campaign.stage=2;campaignObjective('RECOVER THE DAMAGED TRANSMISSION RECORD');});else if(campaign.stage===2)campaignTalk([{speaker:'ALEX',text:'This transmission has our route and arrival time.'},{speaker:'ELENA',text:'Someone knew exactly where we would be.'},{speaker:'ROOK',text:'Alex... movement outside. Multiple contacts.'}],()=>{campaign.stage=3;for(const p of [[-17,-5],[15,-3],[-9,7],[15,13]])makeEnemy(p[0],p[1]);campaignObjective('NEUTRALIZE HOSTILES · 4 REMAINING');});else if(campaign.stage===4){if(!missionEnvironment.collectRookDogTags())return;showToast('ROOK’S DOG TAGS RECOVERED');campaignTalk([{speaker:'ELENA',text:'Alex. I found them.'},{speaker:'ALEX',text:'...Keep them safe. We move together.'}],()=>{campaign.stage=5;campaignObjective('REACH THE EXTRACTION POINT');});}else if(campaign.stage===5)campaignTalk([{speaker:'RADIO',text:'Extraction is inbound. Command is logging this as an operational failure.'},{speaker:'ELENA',text:'They knew our route. They knew we were coming.'},{speaker:'ALEX',text:'Then the report is a lie. We are taking the record with us.'}],()=>endGame(true,'The transmission record is secured. The operation was compromised, and Rook is missing. The official report will call this an operational failure.'));}
+    function campaignInteract(){if(!campaign.active||!player.active||player.paused)return;const t=campaignTargets[campaign.stage];if(!t||campaignDistance(t)>t.r)return;if(campaign.stage===1)campaignTalk([{speaker:'ELENA',text:'Backup power is dead. I can bridge the relay. Give me a moment.'},{speaker:'ROOK',text:'You hear that? Sounds like our quiet assignment.'}],()=>{campaign.stage=2;campaignObjective('RECOVER THE DAMAGED TRANSMISSION RECORD');});else if(campaign.stage===2)campaignTalk([{speaker:'ALEX',text:'This transmission has our route and arrival time.'},{speaker:'ELENA',text:'Someone knew exactly where we would be.'},{speaker:'ROOK',text:'Alex... movement outside. Multiple contacts.'}],()=>{campaign.stage=3;for(const p of [[-17,-5],[16,1],[-9,7],[15,13]])makeEnemy(p[0],p[1]);campaignObjective('NEUTRALIZE HOSTILES · 4 REMAINING');});else if(campaign.stage===4){if(!missionEnvironment.collectRookDogTags())return;showToast('ROOK’S DOG TAGS RECOVERED');campaignTalk([{speaker:'ELENA',text:'Alex. I found them.'},{speaker:'ALEX',text:'...Keep them safe. We move together.'}],()=>{campaign.stage=5;campaignObjective('REACH THE EXTRACTION POINT');});}else if(campaign.stage===5)campaignTalk([{speaker:'RADIO',text:'Extraction is inbound. Command is logging this as an operational failure.'},{speaker:'ELENA',text:'They knew our route. They knew we were coming.'},{speaker:'ALEX',text:'Then the report is a lie. We are taking the record with us.'}],()=>endGame(true,'The transmission record is secured. The operation was compromised, and Rook is missing. The official report will call this an operational failure.'));}
     function campaignCombatCheck(){if(!campaign.active||campaign.stage!==3||enemies.some(e=>e.alive))return;campaign.stage=4;campaignTalk([{speaker:'ROOK',text:'The service door is jammed. I can hold it from this side.'},{speaker:'ALEX',text:'Negative, Rook. Fall back. That is an order.'},{speaker:'ROOK',text:'Get Elena out. I am right behind you.'},{speaker:'ELENA',text:'Alex, move! The structure is coming down!'},{speaker:'ALEX',text:'ROOK!'}],()=>{missionEnvironment.markRookLost();campaignObjective('FIND ROOK AND RECOVER HIS DOG TAGS');});}
     function startCampaignMission(){
       if(netSocket&&netSocket.readyState===WebSocket.OPEN)netSocket.close();
@@ -779,7 +779,7 @@
     canvas.addEventListener('pointerdown',e=>{
       if(!player.active||player.paused)return;
       if(e.pointerType==='mouse'){canvas.requestPointerLock?.();return;}
-      if(e.clientX>window.innerWidth*.34){lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);}
+      if(e.clientX>window.innerWidth*.34){lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture?.(e.pointerId);}catch{}}
     });
     canvas.addEventListener('pointermove',e=>{
       if(lookPointer&&lookPointer.id===e.pointerId){const dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;player.yaw-=dx*.0065;player.pitch=Math.max(-1.25,Math.min(1.15,player.pitch-dy*.0055));lookPointer.x=e.clientX;lookPointer.y=e.clientY;}
@@ -796,7 +796,7 @@
     // Virtual movement stick.
     const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null;
     function setJoy(e){const rect=joystick.getBoundingClientRect();const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=rect.width*.34;const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}moveX=dx/max;moveY=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`;}
-    joystick.addEventListener('pointerdown',e=>{if(!player.active||player.paused)return;joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);setJoy(e);});
+    joystick.addEventListener('pointerdown',e=>{if(!player.active||player.paused)return;joyId=e.pointerId;try{joystick.setPointerCapture(e.pointerId);}catch{}setJoy(e);});
     joystick.addEventListener('pointermove',e=>{if(joyId===e.pointerId)setJoy(e);});
     function releaseJoy(){joyId=null;moveX=0;moveY=0;stick.style.transform='translate(0,0)';}
     joystick.addEventListener('pointerup',releaseJoy);joystick.addEventListener('pointercancel',releaseJoy);
@@ -1010,7 +1010,118 @@
     window.__IRON_VEIL_DEBUG__={
       startCampaign:startCampaignMission,
       continueDialogue:campaignContinue,
+      smokeTouchControls:()=>{
+        if(!browserSmokeTest||!player.active||player.paused)return {ok:false,reason:'Touch control test requires active gameplay.'};
+        const saved={x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,ammo:player.ammo,reserve:player.reserve,
+          shots:player.shots,hits:player.hits,kills:player.kills,fireCooldown:player.fireCooldown,
+          ads:player.ads,fireHeld,moveX,moveY,lookPointer,desktopLocked};
+        const savedCameraPosition=camera.position.clone(),savedCameraRotation=camera.rotation.clone();
+        const savedFireActive=fireButton.classList.contains('active');
+        const rect=joystick.getBoundingClientRect();
+        const visible=rect.width>40&&rect.height>40;
+        let joystickForward=0,movementDistance=0,touchLookChanged=false,touchLookReleased=false,touchFireAmmoDelta=0;
+        try{
+          if(!visible)return {ok:false,reason:'Virtual movement joystick is not visible at the mobile viewport.',joystickSize:[rect.width,rect.height]};
+          const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2,max=rect.width*.34;
+          const movePointer=111;
+          joystick.dispatchEvent(new PointerEvent('pointerdown',{pointerId:movePointer,pointerType:'touch',clientX:centerX,clientY:centerY-max,bubbles:true,cancelable:true}));
+          joystickForward=-moveY;
+          const startX=player.x,startZ=player.z;
+          for(let frame=0;frame<12;frame++)update(1/60);
+          movementDistance=Number(Math.hypot(player.x-startX,player.z-startZ).toFixed(3));
+          joystick.dispatchEvent(new PointerEvent('pointerup',{pointerId:movePointer,pointerType:'touch',clientX:centerX,clientY:centerY-max,bubbles:true,cancelable:true}));
+          const joystickReleased=moveX===0&&moveY===0&&joyId===null;
+          const lookPointerId=112,yawBefore=player.yaw,pitchBefore=player.pitch;
+          const lookX=window.innerWidth*.78,lookY=window.innerHeight*.48;
+          canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:lookPointerId,pointerType:'touch',clientX:lookX,clientY:lookY,bubbles:true,cancelable:true}));
+          canvas.dispatchEvent(new PointerEvent('pointermove',{pointerId:lookPointerId,pointerType:'touch',clientX:lookX+32,clientY:lookY+18,bubbles:true,cancelable:true}));
+          touchLookChanged=Math.abs(player.yaw-yawBefore)>.01||Math.abs(player.pitch-pitchBefore)>.01;
+          canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:lookPointerId,pointerType:'touch',clientX:lookX+32,clientY:lookY+18,bubbles:true,cancelable:true}));
+          touchLookReleased=lookPointer===null;
+          player.fireCooldown=0;
+          const ammoBefore=player.ammo;
+          fireButton.dispatchEvent(new PointerEvent('pointerdown',{pointerId:113,pointerType:'touch',clientX:window.innerWidth-42,clientY:window.innerHeight-42,bubbles:true,cancelable:true}));
+          fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId:113,pointerType:'touch',bubbles:true,cancelable:true}));
+          touchFireAmmoDelta=ammoBefore-player.ammo;
+          return {ok:joystickForward>.9&&movementDistance>.3&&joystickReleased&&touchLookChanged&&touchLookReleased&&touchFireAmmoDelta===1,
+            joystickVisible:visible,joystickForward,movementDistance,joystickReleased,touchLookChanged,touchLookReleased,touchFireAmmoDelta};
+        }catch(error){
+          return {ok:false,reason:error?.message||String(error),joystickVisible:visible,joystickForward,movementDistance,touchLookChanged,touchLookReleased,touchFireAmmoDelta};
+        }finally{
+          releaseJoy();lookPointer=null;
+          player.x=saved.x;player.z=saved.z;player.yaw=saved.yaw;player.pitch=saved.pitch;
+          player.ammo=saved.ammo;player.reserve=saved.reserve;player.shots=saved.shots;player.hits=saved.hits;player.kills=saved.kills;
+          player.fireCooldown=saved.fireCooldown;player.ads=saved.ads;fireHeld=saved.fireHeld;
+          moveX=saved.moveX;moveY=saved.moveY;desktopLocked=saved.desktopLocked;
+          fireButton.classList.toggle('active',savedFireActive);
+          camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);camera.updateMatrixWorld(true);
+          updateHud();
+        }
+      },
+      smokeWalkToStage:(expectedStage)=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==expectedStage)return {ok:false,reason:'Unexpected campaign stage.'};
+        const target=expectedStage===0?{x:-12,z:-18,r:5.2}:campaignTargets[expectedStage];
+        if(!target)return {ok:false,reason:'No navigable objective is defined for this stage.'};
+        const cell=0.75,goalRadius=1.45,keyOf=(x,z)=>x+','+z;
+        const start={x:Math.round(player.x/cell),z:Math.round(player.z/cell)};
+        const startKey=keyOf(start.x,start.z),queue=[start],cameFrom=new Map([[startKey,null]]);
+        const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+        let goalKey=null,visited=0;
+        for(let head=0;head<queue.length&&visited<7000;head++){
+          const current=queue[head],worldX=current.x*cell,worldZ=current.z*cell;
+          visited++;
+          if(Math.hypot(worldX-target.x,worldZ-target.z)<=goalRadius){goalKey=keyOf(current.x,current.z);break;}
+          for(const [dx,dz] of directions){
+            const nx=current.x+dx,nz=current.z+dz,nkey=keyOf(nx,nz);
+            if(cameFrom.has(nkey)||Math.abs(nx*cell)>27||Math.abs(nz*cell)>27)continue;
+            if(!canMove(nx*cell,nz*cell))continue;
+            cameFrom.set(nkey,keyOf(current.x,current.z));
+            queue.push({x:nx,z:nz});
+          }
+        }
+        if(!goalKey)return {ok:false,reason:'No collision-free walking route reaches this objective.',visited,from:[player.x,player.z],to:[target.x,target.z]};
+        const route=[];
+        for(let at=goalKey;at;at=cameFrom.get(at)){
+          const [x,z]=at.split(',').map(Number);
+          route.push({x:x*cell,z:z*cell});
+        }
+        route.reverse();
+        const dt=1/60;let frames=0,stalled=0;
+        player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+        player.sprint=false;player.crouch=false;player.slideTimer=0;
+        Object.keys(keys).forEach(key=>{keys[key]=false;});
+        moveX=0;moveY=0;
+        try{
+          for(let index=1;index<route.length;index++){
+            const waypoint=route[index];
+            while(Math.hypot(waypoint.x-player.x,waypoint.z-player.z)>0.13&&frames<9000&&campaign.stage===expectedStage&&!player.paused){
+              const dx=waypoint.x-player.x,dz=waypoint.z-player.z;
+              player.yaw=Math.atan2(-dx,-dz);
+              const before=Math.hypot(dx,dz);
+              keys.KeyW=true;
+              update(dt);
+              missionEnvironment.update(dt);
+              frames++;
+              const after=Math.hypot(waypoint.x-player.x,waypoint.z-player.z);
+              stalled=after>=before-0.0005?stalled+1:0;
+              if(stalled>36)break;
+            }
+            keys.KeyW=false;
+            if(stalled>36||frames>=9000||campaign.stage!==expectedStage||player.paused)break;
+          }
+        }finally{
+          keys.KeyW=false;moveX=0;moveY=0;
+          Object.keys(keys).forEach(key=>{if(key!=='KeyW')keys[key]=false;});
+        }
+        const distance=Math.hypot(player.x-target.x,player.z-target.z);
+        return {
+          ok:expectedStage===0?campaign.stage!==0:campaign.stage===expectedStage&&!player.paused&&distance<=target.r,
+          stage:campaign.stage,position:[Number(player.x.toFixed(2)),Number(player.z.toFixed(2))],
+          objectiveDistance:Number(distance.toFixed(2)),frames,routeNodes:route.length,visited
+        };
+      },
       smokeReachRelay:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==0)return false;
         if(!browserSmokeTest||!campaign.active||campaign.stage!==0)return false;
         player.active=true;player.paused=false;player.ended=false;
         player.x=-12;player.z=-18;camera.position.set(player.x,1.7,player.z);
@@ -1034,7 +1145,227 @@
         window.dispatchEvent(new KeyboardEvent('keyup',{key:'e',code:'KeyE',bubbles:true,cancelable:true}));
         return true;
       },
+      smokePlayerCombat:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return {ok:false,reason:'Campaign ambush is not active.'};
+        const savedPlayer={
+          x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,active:player.active,paused:player.paused,
+          ended:player.ended,isDead:player.isDead,ads:player.ads,ammo:player.ammo,reserve:player.reserve,
+          fireCooldown:player.fireCooldown,reloading:player.reloading,reloadTimer:player.reloadTimer,
+          shots:player.shots,hits:player.hits,kills:player.kills,recoil:player.recoil,firePose:player.firePose
+        };
+        const savedCameraPosition=camera.position.clone();
+        const savedCameraRotation=camera.rotation.clone();
+        const savedWeapon=currentWeapon;
+        const savedWeaponAction=weaponAction;
+        const savedWeaponActionTimer=weaponActionTimer;
+        const savedProfile={kills:profile.kills,xp:profile.xp};
+        const savedDesktopLocked=desktopLocked;
+        const savedFireHeld=fireHeld;
+        const fireWasActive=fireButton.classList.contains('active');
+        const testEnemy=makeEnemy(0,-8);
+        let result={ok:false,reason:'Player shots did not damage and eliminate the test hostile.'};
+        try{
+          player.x=0;player.z=0;player.yaw=0;player.pitch=0;
+          player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+          player.ads=true;player.reloading=false;player.reloadTimer=0;player.fireCooldown=0;
+          player.ammo=30;player.reserve=150;player.shots=0;player.hits=0;player.recoil=0;player.firePose=0;
+          currentWeapon='assault';weaponAction='idle';weaponActionTimer=0;
+          camera.position.set(0,1.68,0);
+          camera.rotation.set(0,0,0,'YXZ');
+          camera.updateMatrixWorld(true);
+          const initialHp=testEnemy.hp;
+          // Exercise the real touchscreen fire-button pointer handler.
+          fireButton.dispatchEvent(new PointerEvent('pointerdown',{pointerId:41,pointerType:'touch',clientX:window.innerWidth-42,clientY:window.innerHeight-42,bubbles:true,cancelable:true}));
+          const hpAfterTouchShot=testEnemy.hp;
+          const touchFireRegistered=hpAfterTouchShot<initialHp;
+          fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId:41,pointerType:'touch',bubbles:true,cancelable:true}));
+          // Exercise the desktop mouse handler while pointer lock is active.
+          desktopLocked=true;
+          let desktopShots=0;
+          while(testEnemy.alive&&desktopShots<4){
+            player.fireCooldown=0;
+            window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
+            window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
+            desktopShots++;
+          }
+          result={
+            ok:touchFireRegistered&&!testEnemy.alive,
+            initialHp,
+            hpAfterFirstShot:hpAfterTouchShot,
+            damageAfterFirstShot:Number((initialHp-hpAfterTouchShot).toFixed(2)),
+            touchFireRegistered,
+            desktopFireDamage:Number((hpAfterTouchShot-testEnemy.hp).toFixed(2)),
+            desktopShots,
+            desktopFireEliminated:!testEnemy.alive,
+            eliminatedByPlayer:!testEnemy.alive,
+            playerKillCounted:player.kills===savedPlayer.kills+1
+          };
+        }catch(error){
+          result={ok:false,reason:error?.message||String(error)};
+        }finally{
+          const testIndex=enemies.indexOf(testEnemy);
+          if(testIndex>=0)enemies.splice(testIndex,1);
+          scene.remove(testEnemy.group);
+          Object.assign(player,savedPlayer);
+          desktopLocked=savedDesktopLocked;fireHeld=savedFireHeld;
+          fireButton.classList.toggle('active',fireWasActive);
+          currentWeapon=savedWeapon;
+          weaponAction=savedWeaponAction;
+          weaponActionTimer=savedWeaponActionTimer;
+          profile.kills=savedProfile.kills;
+          profile.xp=savedProfile.xp;
+          camera.position.copy(savedCameraPosition);
+          camera.rotation.copy(savedCameraRotation);
+          camera.updateMatrixWorld(true);
+          saveProfile();
+          updateHud();
+        }
+        return result;
+      },
+      smokeCampaignCombat:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return {ok:false,reason:'Campaign ambush is not active.'};
+        const spawnPoints=[[-17,-5],[16,1],[-9,7],[15,13]];
+        if(enemies.length<spawnPoints.length)return {ok:false,reason:'Expected all four campaign ambush hostiles.'};
+        const savedPlayer={...player};
+        const savedCameraPosition=camera.position.clone();
+        const savedCameraRotation=camera.rotation.clone();
+        const savedWeapon=currentWeapon;
+        const savedWeaponScale=weapon.scale.clone();
+        const savedWeaponAction=weaponAction;
+        const savedWeaponActionTimer=weaponActionTimer;
+        const savedProfile={kills:profile.kills,xp:profile.xp};
+        const savedEffectsLength=effects.length;
+        const enemySnapshots=enemies.map(enemy=>({
+          hp:enemy.hp,maxHp:enemy.maxHp,alive:enemy.alive,deadTimer:enemy.deadTimer,hitTimer:enemy.hitTimer,
+          state:enemy.state,coverTarget:enemy.coverTarget,visible:enemy.group.visible,
+          position:enemy.group.position.clone(),rotation:enemy.group.rotation.clone(),scale:enemy.group.scale.clone()
+        }));
+        const results=[];
+        try{
+          Object.assign(player,{active:true,paused:false,ended:false,isDead:false,ads:true,reloading:false,reloadTimer:0,fireCooldown:0,ammo:30,reserve:150,shots:0,hits:0,kills:0,recoil:0,firePose:0});
+          currentWeapon='assault';weaponAction='idle';weaponActionTimer=0;
+          for(let index=0;index<spawnPoints.length;index++){
+            for(let other=0;other<enemies.length;other++){
+              const enemy=enemies[other],snapshot=enemySnapshots[other];
+              enemy.hp=other===index?100:snapshot.hp;
+              enemy.alive=true;enemy.deadTimer=0;enemy.hitTimer=0;enemy.coverTarget=null;
+              enemy.group.visible=true;
+              if(other===index){
+                enemy.group.position.set(spawnPoints[index][0],0,spawnPoints[index][1]);
+                enemy.group.rotation.set(0,0,0);
+              }else{
+                enemy.group.position.set(100+other*8,0,1000+other*8);
+              }
+            }
+            const target=enemies[index];
+            player.x=9;player.z=-.15;player.yaw=0;player.pitch=0;player.fireCooldown=0;player.recoil=0;player.ammo=30;
+            camera.position.set(player.x,1.68,player.z);
+            const head=target.group.position.clone().add(new THREE.Vector3(0,1.73,0));
+            const dx=head.x-camera.position.x,dy=head.y-camera.position.y,dz=head.z-camera.position.z;
+            const horizontal=Math.hypot(dx,dz);
+            player.yaw=Math.atan2(-dx,-dz);
+            player.pitch=Math.atan2(dy,horizontal);
+            camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+            camera.updateMatrixWorld(true);
+            const aimDirection=camera.getWorldDirection(new THREE.Vector3()).normalize();
+            const blockDistance=missionEnvironment.firstBlockDistance(camera.position,aimDirection,55);
+            const initialHp=target.hp;
+            shoot();
+            const hpAfterFirstShot=target.hp;
+            let shotsToEliminate=1;
+            while(target.alive&&shotsToEliminate<5){
+              player.fireCooldown=0;
+              shoot();
+              shotsToEliminate++;
+            }
+            results.push({
+              spawn:spawnPoints[index],
+              firstShotDamage:Number((initialHp-hpAfterFirstShot).toFixed(2)),
+              eliminatedByPlayer:!target.alive,
+              shotsToEliminate,
+              obstructionDistance:Number(blockDistance.toFixed(2)),
+              targetDistance:Number(horizontal.toFixed(2))
+            });
+          }
+          return {ok:results.length===spawnPoints.length&&results.every(result=>result.firstShotDamage>0&&result.eliminatedByPlayer),results};
+        }catch(error){
+          return {ok:false,reason:error?.message||String(error),results};
+        }finally{
+          for(let index=0;index<enemies.length;index++){
+            const enemy=enemies[index],snapshot=enemySnapshots[index];
+            enemy.hp=snapshot.hp;enemy.maxHp=snapshot.maxHp;enemy.alive=snapshot.alive;
+            enemy.deadTimer=snapshot.deadTimer;enemy.hitTimer=snapshot.hitTimer;enemy.state=snapshot.state;enemy.coverTarget=snapshot.coverTarget;
+            enemy.group.visible=snapshot.visible;enemy.group.position.copy(snapshot.position);
+            enemy.group.rotation.copy(snapshot.rotation);enemy.group.scale.copy(snapshot.scale);
+          }
+          for(const effect of effects.splice(savedEffectsLength)){
+            scene.remove(effect.obj);effect.geo.dispose();effect.mat.dispose();
+          }
+          Object.assign(player,savedPlayer);
+          currentWeapon=savedWeapon;weapon.scale.copy(savedWeaponScale);
+          weaponAction=savedWeaponAction;weaponActionTimer=savedWeaponActionTimer;
+          profile.kills=savedProfile.kills;profile.xp=savedProfile.xp;
+          camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);camera.updateMatrixWorld(true);
+          saveProfile();updateHud();
+        }
+      },
+      smokePlayerEliminateEnemies:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return {ok:false,reason:'Campaign ambush is not active.'};
+        const live=enemies.filter(enemy=>enemy.alive).sort((a,b)=>
+          Math.hypot(a.group.position.x-player.x,a.group.position.z-player.z)-
+          Math.hypot(b.group.position.x-player.x,b.group.position.z-player.z)
+        );
+        if(live.length!==4)return {ok:false,reason:'Expected four living campaign hostiles before player-led combat.',living:live.length};
+        const saved={yaw:player.yaw,pitch:player.pitch,ads:player.ads,ammo:player.ammo,reserve:player.reserve,
+          fireCooldown:player.fireCooldown,reloading:player.reloading,reloadTimer:player.reloadTimer,
+          weapon:currentWeapon,weaponScale:weapon.scale.clone(),desktopLocked,fireHeld};
+        const results=[];
+        try{
+          player.active=true;player.paused=false;player.ended=false;player.isDead=false;
+          player.ads=true;player.reloading=false;player.reloadTimer=0;player.ammo=Math.max(player.ammo,30);
+          currentWeapon='assault';weapon.scale.set(...weaponDefs.assault.scale);
+          camera.position.set(player.x,1.68,player.z);
+          for(const enemy of live){
+            if(campaign.stage!==3)break;
+            if(!enemy.alive){results.push({position:[enemy.group.position.x,enemy.group.position.z],killedByPlayer:false,alreadyEliminated:true,shots:0});continue;}
+            const startHp=enemy.hp;
+            let shots=0;
+            while(enemy.alive&&shots<7&&player.ammo>0&&campaign.stage===3){
+              const head=enemy.group.position.clone().add(new THREE.Vector3(0,1.73,0));
+              const dx=head.x-camera.position.x,dy=head.y-camera.position.y,dz=head.z-camera.position.z;
+              player.yaw=Math.atan2(-dx,-dz);
+              player.pitch=Math.atan2(dy,Math.hypot(dx,dz));
+              camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+              camera.updateMatrixWorld(true);
+              player.fireCooldown=0;
+              const pointerId=70+shots;
+              fireButton.dispatchEvent(new PointerEvent('pointerdown',{pointerId,pointerType:'touch',clientX:window.innerWidth-42,clientY:window.innerHeight-42,bubbles:true,cancelable:true}));
+              fireButton.dispatchEvent(new PointerEvent('pointerup',{pointerId,pointerType:'touch',bubbles:true,cancelable:true}));
+              shots++;
+            }
+            results.push({
+              position:[Number(enemy.group.position.x.toFixed(2)),Number(enemy.group.position.z.toFixed(2))],
+              startingHealth:Number(startHp.toFixed(1)),shots,
+              killedByPlayer:!enemy.alive,remainingHealth:Math.max(0,Number(enemy.hp.toFixed(1)))
+            });
+          }
+          return {ok:results.length===4&&results.every(result=>result.killedByPlayer),results,stageAfter:campaign.stage,playerKills:player.kills};
+        }catch(error){
+          return {ok:false,reason:error?.message||String(error),results,stageAfter:campaign.stage};
+        }finally{
+          fireHeld=false;fireButton.classList.remove('active');
+          player.yaw=saved.yaw;player.pitch=saved.pitch;player.ads=saved.ads;
+          player.reserve=saved.reserve;player.fireCooldown=saved.fireCooldown;
+          player.reloading=saved.reloading;player.reloadTimer=saved.reloadTimer;
+          currentWeapon=saved.weapon;weapon.scale.copy(saved.weaponScale);
+          desktopLocked=saved.desktopLocked;fireHeld=saved.fireHeld;
+          camera.position.set(player.x,1.68,player.z);
+          camera.rotation.set(saved.pitch,saved.yaw,0,'YXZ');camera.updateMatrixWorld(true);
+          updateHud();
+        }
+      },
       smokeDefeatAllEnemies:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
         if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
         for(const enemy of [...enemies])if(enemy.alive)defeatEnemy(enemy,'SQUAD SUPPORT');
         return enemies.every(enemy=>!enemy.alive);
@@ -1049,20 +1380,33 @@
         return {held,released};
       },
       runFireMoveTest:()=>{
-        // Run a deterministic slice of the normal update loop after exercising the
-        // same desktop mousedown/mouseup handlers used by the real mouse.
+        // Exercise the real mouse-fire handler and normal movement update without
+        // moving the live campaign player away from the record objective.
+        const savedPlayer={...player},savedKeys={...keys};
+        const savedCameraPosition=camera.position.clone(),savedCameraRotation=camera.rotation.clone();
+        const savedMove={x:moveX,y:moveY,desktopLocked,fireHeld};
+        const savedFireActive=fireButton.classList.contains('active');
         player.x=0;player.z=21;player.yaw=0;player.health=100;
         player.active=true;player.paused=false;player.ended=false;player.isDead=false;
         player.ammo=30;player.reserve=150;player.fireCooldown=0;player.reloading=false;
         player.sprint=false;player.crouch=false;player.slideTimer=0;
+        Object.keys(keys).forEach(key=>{keys[key]=false;});
         keys.KeyW=true;moveX=0;moveY=0;desktopLocked=true;
+        camera.position.set(player.x,1.68,player.z);camera.rotation.set(0,player.yaw,0,'YXZ');
         const before={ammo:player.ammo,z:player.z};
         window.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}));
         const mouseHeld=fireHeld;
         for(let frame=0;frame<24;frame++)update(1/60);
         window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true,cancelable:true}));
-        keys.KeyW=false;moveX=0;moveY=0;desktopLocked=document.pointerLockElement===canvas;
-        return {mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
+        const result={mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
+        Object.assign(player,savedPlayer);
+        Object.keys(keys).forEach(key=>{delete keys[key];});
+        Object.assign(keys,savedKeys);
+        moveX=savedMove.x;moveY=savedMove.y;desktopLocked=savedMove.desktopLocked;fireHeld=savedMove.fireHeld;
+        fireButton.classList.toggle('active',savedFireActive);
+        camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);camera.updateMatrixWorld(true);
+        updateHud();
+        return result;
       },
       getState:()=>({
         active:player.active,paused:player.paused,ended:player.ended,campaignActive:campaign.active,campaignStage:campaign.stage,
