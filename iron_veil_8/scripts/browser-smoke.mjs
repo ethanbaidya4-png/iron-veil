@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,7 @@ server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 let browser;
 let page;
 let mobilePage;
+let reviewPage;
 const pageErrors = [];
 const failedRequests = [];
 try {
@@ -312,6 +313,94 @@ try {
   await mobilePage.close();
   mobilePage = null;
 
+  // Create an image-only review gallery. It captures the actual rendered campaign
+  // scene from stable camera positions so art review does not require replaying it.
+  reviewPage = await browser.newPage({
+    viewport: { width: 1600, height: 900 },
+    deviceScaleFactor: 1
+  });
+  reviewPage.on('pageerror', error => pageErrors.push('visual-review: ' + error.message));
+  reviewPage.on('console', message => {
+    if (message.type() === 'error') pageErrors.push('visual-review console: ' + message.text());
+  });
+  await reviewPage.goto(origin + '/?smoke=1&review=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await reviewPage.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
+  await reviewPage.locator('#campaign-deploy').click();
+  await reviewPage.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state && state.insertionActive === false && state.dialogueVisible === true;
+  }, undefined, { timeout: 45000 });
+  const reviewDialogueCount = await reviewPage.evaluate(() => window.__IRON_VEIL_DEBUG__.getState().dialogueLineCount);
+  for (let line = 1; line <= reviewDialogueCount; line++) {
+    await reviewPage.evaluate(() => window.__IRON_VEIL_DEBUG__.continueDialogue());
+    await reviewPage.waitForFunction(expected => {
+      const state = window.__IRON_VEIL_DEBUG__?.getState();
+      return state && (state.dialogueLine === expected || state.dialogueVisible === false);
+    }, line, { timeout: 4000 });
+  }
+  await reviewPage.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state && state.campaignActive && !state.paused && state.squad.length === 2
+      && state.squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local');
+  }, undefined, { timeout: 45000 });
+
+  // Keep only the Three.js canvas and its cinematic vignette visible in each still.
+  await reviewPage.addStyleTag({ content: `
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden !important; background: #182024; }
+    body > :not(#game):not(.vignette) { display: none !important; }
+    #game { display: block !important; width: 100vw !important; height: 100vh !important; }
+    .vignette { display: block !important; }
+  ` });
+  const reviewState = await reviewPage.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  const squadActors = reviewState.squad;
+  const squadCentre = squadActors.reduce((sum, actor) => ({
+    x: sum.x + actor.x / squadActors.length,
+    z: sum.z + actor.z / squadActors.length
+  }), { x: 0, z: 0 });
+  const reviewViews = [
+    { file: '01-valley-overview.png', title: 'Valley overview', note: 'Wide look across the valley floor, distant ridgelines and approach.', position: [0, 11, 35], target: [0, 5, -13], fov: 64 },
+    { file: '02-communications-compound.png', title: 'Communications compound', note: 'Both signal buildings, compound approach and facade detail.', position: [1.5, 4.2, 4.5], target: [2, 1.7, -10], fov: 61 },
+    { file: '03-relay-hut-detail.png', title: 'Relay hut detail', note: 'Closer view of the relay building, window guards and roof equipment.', position: [-14, 3.1, -9], target: [-5, 1.7, -15], fov: 54 },
+    { file: '04-generator-building.png', title: 'Generator building', note: 'Signal-room structure, service-side equipment and wet ground.', position: [17, 3.6, -0.5], target: [9, 1.7, -6], fov: 57 },
+    { file: '05-rocky-valley-approach.png', title: 'Rocky valley approach', note: 'Rock shoulders, alpine vegetation and distant mountain layers.', position: [-23, 7, 20], target: [-34, 8, -5], fov: 59 },
+    { file: '06-wet-ground-and-vegetation.png', title: 'Wet ground and vegetation', note: 'Close ground-level view of surface colour, water patches and scrub.', position: [17, 2.5, 15], target: [7, 0.35, 6], fov: 55 },
+    { file: '07-helicopter-insertion-zone.png', title: 'Helicopter insertion zone', note: 'Landed helicopter and the forward-right insertion area.', position: [17, 5.8, 23], target: [5.5, 2.2, 12.5], fov: 57 },
+    { file: '08-squad-formation.png', title: 'Squad formation', note: 'Current Rook and Elena model scale and spacing.', position: [squadCentre.x + 7, 3.8, squadCentre.z + 9], target: [squadCentre.x, 1.15, squadCentre.z], fov: 58 },
+    { file: '09-vx9-first-person.png', title: 'VX-9 first-person view', note: 'First-person weapon silhouette, proportions and material finish.', position: [0, 1.68, 21], target: [0, 1.55, 4], fov: 76, weapon: true }
+  ];
+  const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
+  await mkdir(reviewDir, { recursive: true });
+  for (const view of reviewViews) {
+    const result = await reviewPage.evaluate(view => window.__IRON_VEIL_DEBUG__.captureVisualReviewView(view), {
+      position: view.position, target: view.target, fov: view.fov, weapon: view.weapon === true
+    });
+    assert.equal(result.ok, true, `Could not position the visual-review camera for ${view.title}: ${JSON.stringify(result)}`);
+    await reviewPage.waitForTimeout(300);
+    await reviewPage.screenshot({ path: join(reviewDir, view.file), type: 'png' });
+  }
+  const galleryHtml = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IRON VEIL 8.2 — Visual Review Gallery</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,Segoe UI,Arial,sans-serif;background:#11191d;color:#e7ece9}
+body{margin:0;padding:28px}h1{margin:0 0 8px;font-size:28px;letter-spacing:.08em}p{color:#aebbb8;margin:0 0 24px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px}
+figure{margin:0;background:#1d292d;border:1px solid #334248;border-radius:10px;overflow:hidden}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#182024}
+figcaption{padding:12px 14px 14px}strong{display:block;margin-bottom:5px}small{color:#afbfbd;line-height:1.45}
+</style></head><body>
+<h1>IRON VEIL 8.2 · VISUAL REVIEW</h1>
+<p>Automated in-game stills for quick environment, squad and weapon review. These are rendered browser captures, not edited concept art.</p>
+<main>
+${reviewViews.map(view => `<figure><img src="${view.file}" alt="${view.title}"><figcaption><strong>${view.title}</strong><small>${view.note}</small></figcaption></figure>`).join('')}
+</main></body></html>`;
+  await writeFile(join(reviewDir, 'index.html'), galleryHtml, 'utf8');
+  await writeFile(join(reviewDir, 'README.txt'),
+    'IRON VEIL 8.2 visual review gallery\\nOpen index.html in a browser to view all captures.\\nImages are rendered by Chromium with the campaign environment active. Browser rendering is not a substitute for a physical Android GPU/performance test.\\n',
+    'utf8');
+  await reviewPage.close();
+  reviewPage = null;
+
   console.log(JSON.stringify({
     passed: true,
     dialogueButton: buttonGeometry,
@@ -320,6 +409,7 @@ try {
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
     mobileControls,
+    visualReviewGallery: reviewViews.map(view => view.file),
     environmentVisuals: postInsertionState.environmentDetails,
     weaponVisuals: { detailParts: postInsertionState.vx9DetailParts, materials: postInsertionState.weaponMaterials },
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, modelDimensions: actor.modelDimensions, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponSupportError: actor.weaponSupportError, supportHandAvailable: actor.supportHandAvailable, leftArmChainAvailable: actor.leftArmChainAvailable, rightHandPosition: actor.rightHandPosition, weaponPosition: actor.weaponPosition })),
@@ -347,6 +437,7 @@ try {
   process.exitCode = 1;
 } finally {
   if (mobilePage) await mobilePage.close().catch(() => {});
+  if (reviewPage) await reviewPage.close().catch(() => {});
   if (browser) await browser.close().catch(() => {});
   server.kill('SIGTERM');
   await rm(dataDir, { recursive: true, force: true });
