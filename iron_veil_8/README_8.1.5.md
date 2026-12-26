@@ -25,6 +25,16 @@ The 8.1.4 branch validation passed before integration. Integration does not by i
 - Add a human QA checklist covering gameplay, animation, environment, audio, mobile controls and device performance.
 - Keep the known visual and production limitations explicit.
 
+## Character and insertion stabilisation
+
+- Rook and Elena are normalised to measured in-game model heights of 1.48 m and 1.44 m respectively. The Chromium run confirms both local GLB assets load at those heights; a normal gameplay visual comparison is still required before sign-off.
+- The helicopter now lands at the forward-right insertion zone `(5.5, 1.2, 12.5)`, remains present after the arrival cutscene, and shares its location with the extraction interaction.
+- Squad rifles are parented in each GLB asset's local space. The right hand anchors the pistol grip; a two-bone left-arm IK chain brings the support hand to the foregrip. The smoke test now requires `weaponGripMode: two-hand-ik` and a support error below 0.22 m for both operators.
+- Squad animation transitions use a 0.28-second cross-fade. When a dedicated run clip is absent, the walk fallback runs at 1.16x speed.
+- The Chromium smoke test captures an insertion-review screenshot and asserts the helicopter landing coordinates, character heights and two-hand foregrip state.
+
+These are automated and implementation checks, not human visual approval. Rifle alignment, shoulder/elbow silhouette, helicopter framing and natural follow movement remain on the manual QA checklist.
+
 ## Automated validation scope
 
 The browser test checks:
