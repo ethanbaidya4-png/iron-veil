@@ -1,0 +1,25 @@
+name: IRON VEIL validation
+on:
+  push:
+    branches:
+      - main
+      - feature/8.1-campaign-mission-foundation
+  pull_request:
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: iron_veil_8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate package metadata
+        run: node -e "JSON.parse(require('node:fs').readFileSync('package.json','utf8'))"
+      - name: Check server syntax
+        run: node --check server.js
+      - name: Check browser module syntax
+        run: node scripts/check-browser.mjs

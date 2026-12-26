@@ -1,0 +1,11 @@
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+const html = readFileSync('index.html', 'utf8');
+const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+if (!match) throw new Error('Could not find the game module script in index.html');
+const temp = '.iron-veil-module-check.mjs';
+writeFileSync(temp, match[1]);
+const result = spawnSync(process.execPath, ['--check', temp], { stdio: 'inherit' });
+unlinkSync(temp);
+if (result.status !== 0) process.exit(result.status ?? 1);
+console.log('Browser module syntax check passed.');
