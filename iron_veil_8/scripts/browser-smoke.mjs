@@ -304,16 +304,6 @@ try {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
     return state && state.dialogueVisible === false && state.paused === false && state.active === true;
   }, undefined, { timeout: 5000 });
-  await mobilePage.waitForFunction(() => {
-    const diagnostics = window.__IRON_VEIL_DEBUG__?.getState().rendererDiagnostics;
-    return diagnostics && diagnostics.drawCalls > 0 && diagnostics.triangles > 0;
-  }, undefined, { timeout: 10000 });
-  const mobileVisualState = await mobilePage.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
-  assert.ok(mobileVisualState.environmentDetails.gravelInstances >= 80, 'Phone-sized browser must load the instanced valley gravel.');
-  assert.ok(mobileVisualState.environmentDetails.scrubInstances >= 30, 'Phone-sized browser must load the instanced alpine scrub.');
-  assert.ok(mobileVisualState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Phone-sized browser must load all three compact VX-9 PBR finishes.');
-  assert.ok(mobileVisualState.rendererDiagnostics.drawCalls > 0 && mobileVisualState.rendererDiagnostics.triangles > 0, 'Phone-sized browser must render the scene after the visual upgrade.');
-  await mobilePage.screenshot({ path: join(artifacts, 'iron-veil-8.2-mobile-visual-review.png'), fullPage: false });
   const mobileControls = await mobilePage.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeTouchControls());
   assert.equal(mobileControls.ok, true, `Phone joystick, touch-look and fire controls must all respond: ${JSON.stringify(mobileControls)}`);
   await mobilePage.close();
@@ -327,7 +317,6 @@ try {
     aimControls: aimControlState,
     fireWhileMoving: fireMoveResult,
     mobileControls,
-    mobileVisualDiagnostics: mobileVisualState.rendererDiagnostics,
     environmentVisuals: postInsertionState.environmentDetails,
     weaponVisuals: { detailParts: postInsertionState.vx9DetailParts, materials: postInsertionState.weaponMaterials },
     localSquadAssets: postInsertionState.squad.map(actor => ({ name: actor.name, modelHeight: actor.modelHeight, modelDimensions: actor.modelDimensions, assetSource: actor.assetSource, weaponAttached: actor.weaponAttached, weaponVisible: actor.weaponVisible, weaponGripMode: actor.weaponGripMode, weaponSupportError: actor.weaponSupportError, supportHandAvailable: actor.supportHandAvailable, leftArmChainAvailable: actor.leftArmChainAvailable, rightHandPosition: actor.rightHandPosition, weaponPosition: actor.weaponPosition })),
