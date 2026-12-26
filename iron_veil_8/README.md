@@ -20,7 +20,8 @@
 - Cinematic helicopter insertion and opening squad dialogue.
 - Mountain communications installation with mission objectives and interactions.
 - Enemy ambush and squad support fire.
-- Rook's loss sequence, dog-tag objective, extraction and debrief flow.
+- Rook's loss sequence reveals a physical dog-tag pickup; the player must collect it before extraction unlocks.
+- Extraction and debrief flow.
 
 Mission 01 is a vertical-slice foundation. The complete campaign is not finished; Missions 02–05 remain planned work.
 
@@ -81,9 +82,9 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The automated test now covers the complete Mission 01 objective/dialogue state sequence through the final debrief using deterministic test-only helpers. It also checks insertion handoff, helicopter visibility, local squad assets, character bounds, aiming, firing while moving, squad support fire and browser errors.
+The automated test now covers Mission 01 objective prompts and E-key interactions, the Rook dog-tag pickup state, and the final debrief. It also checks insertion handoff, helicopter visibility, local squad assets, character bounds, aiming, firing while moving, squad support fire and browser errors. The test uses deterministic positioning and force-completes the hostile encounter after checking squad support fire.
 
-**What this test does not prove:** it does not simulate a human playing every encounter naturally, visually judge the quality of animations or art, test sound design, test mobile touch on a phone, or certify Android performance.
+**What this test does not prove:** it does not simulate natural player movement through the mission or naturally defeat all enemies, visually judge the quality of animations or art, test sound design, test mobile touch on a phone, or certify Android performance.
 
 ## Known limitations
 
