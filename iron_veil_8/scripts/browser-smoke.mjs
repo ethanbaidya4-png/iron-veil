@@ -374,7 +374,8 @@ try {
   }, undefined, { timeout: 45000 });
   await reviewPage.waitForFunction(() => {
     const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
-    return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0;
+    return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0
+      && details.photoBoulderMapsLoaded === 4 && details.photoBoulderMapsFailed === 0;
   }, undefined, { timeout: 30000 });
 
   // Keep only the Three.js canvas and its cinematic vignette visible in each still.
