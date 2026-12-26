@@ -55,6 +55,26 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         const x = random() * size;
         ctx.beginPath(); ctx.moveTo(x, random() * 30); ctx.lineTo(x + (random() - .5) * 8, 65 + random() * 120); ctx.stroke();
       }
+      // Rain runoff and mineral staining break up the clean, uniform concrete panels.
+      for (let i = 0; i < 18; i++) {
+        const x = random() * size;
+        const y = random() * size;
+        const length = 12 + random() * 74;
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(5,12,14,.19)' : 'rgba(190,197,188,.075)';
+        ctx.lineWidth = 1 + random() * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x + (random() - .5) * 5, y + length * .28,
+          x + (random() - .5) * 6, y + length * .72,
+          x + (random() - .5) * 3, y + length);
+        ctx.stroke();
+      }
+      // Small spalls expose lighter aggregate at chipped panel edges.
+      for (let i = 0; i < 42; i++) {
+        const x = random() * size, y = random() * size;
+        ctx.fillStyle = random() > .5 ? 'rgba(207,207,193,.13)' : 'rgba(6,12,14,.12)';
+        ctx.fillRect(x, y, 1 + random() * 3, 1 + random() * 2);
+      }
     } else if (kind === 'ground') {
       ctx.strokeStyle = 'rgba(10,17,16,.2)';
       ctx.lineWidth = 2;
@@ -279,13 +299,17 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
 
   // Wet valley floor and distant angular ridgelines.
-  const terrainGeometry = new THREE.PlaneGeometry(92, 92, 32, 32);
+  const terrainGeometry = new THREE.PlaneGeometry(92, 92, 48, 48);
   const terrainPositions = terrainGeometry.attributes.position;
   for (let i = 0; i < terrainPositions.count; i++) {
     const x = terrainPositions.getX(i);
     const y = terrainPositions.getY(i);
     const edge = Math.max(Math.abs(x), Math.abs(y)) / 46;
-    terrainPositions.setZ(i, Math.sin(x * 0.24) * Math.cos(y * 0.18) * 0.12 * edge);
+    const broadSlope = Math.sin(x * 0.12) * Math.cos(y * 0.15) * 0.17;
+    const drainage = Math.sin(x * 0.31 + y * 0.14) * 0.055;
+    const shelf = Math.cos(y * 0.27 - x * 0.11) * 0.045;
+    const height = (broadSlope + drainage + shelf) * Math.min(1, edge * 1.35);
+    terrainPositions.setZ(i, height);
   }
   terrainGeometry.computeVertexNormals();
   const terrainMaterial = material(0xffffff, 0.82, 0.08, {
@@ -305,16 +329,134 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   ];
   for (let i = 0; i < peaks.length; i++) {
     const [x, z, radius, height] = peaks[i];
-    const peak = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 5 + (i % 3), 1), i % 2 ? rock : darkRock);
+    const segments = 10 + (i % 4) * 2;
+    const peakGeometry = new THREE.ConeGeometry(radius, height, segments, 4);
+    const vertices = peakGeometry.attributes.position;
+    for (let vertex = 0; vertex < vertices.count; vertex++) {
+      const px = vertices.getX(vertex), py = vertices.getY(vertex), pz = vertices.getZ(vertex);
+      const radial = Math.hypot(px, pz) / Math.max(radius, 0.001);
+      const angle = Math.atan2(pz, px);
+      const strata = Math.sin(angle * (3 + i % 3) + py * 0.31 + i) * 0.035;
+      const fracture = Math.sin(angle * 11 + py * 0.17 + i * 1.7) * 0.018;
+      const scale = 1 + (strata + fracture) * Math.min(1, radial * 1.7);
+      vertices.setX(vertex, px * scale);
+      vertices.setZ(vertex, pz * scale);
+      if (radial > 0.08 && py > -height * 0.43) {
+        vertices.setY(vertex, py + Math.sin(angle * 5 + i) * 0.035 * height * radial);
+      }
+    }
+    peakGeometry.computeVertexNormals();
+    const peak = new THREE.Mesh(peakGeometry, i % 2 ? rock : darkRock);
     peak.position.set(x, height * 0.38 - 2, z);
     peak.rotation.y = i * 0.73;
     peak.castShadow = true;
+    peak.receiveShadow = true;
     root.add(peak);
-    const shoulder = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.55, height * 0.57, 5 + (i % 3), 1), darkRock);
+
+    const shoulderGeometry = new THREE.ConeGeometry(radius * 0.55, height * 0.57, segments, 3);
+    const shoulderVertices = shoulderGeometry.attributes.position;
+    for (let vertex = 0; vertex < shoulderVertices.count; vertex++) {
+      const px = shoulderVertices.getX(vertex), py = shoulderVertices.getY(vertex), pz = shoulderVertices.getZ(vertex);
+      const angle = Math.atan2(pz, px);
+      const radial = Math.hypot(px, pz) / Math.max(radius * 0.55, 0.001);
+      const scale = 1 + Math.sin(angle * 7 + py * 0.29 + i) * 0.032 * radial;
+      shoulderVertices.setX(vertex, px * scale);
+      shoulderVertices.setZ(vertex, pz * scale);
+    }
+    shoulderGeometry.computeVertexNormals();
+    const shoulder = new THREE.Mesh(shoulderGeometry, darkRock);
     shoulder.position.set(x + radius * 0.13, height * 0.27 - 1, z - radius * 0.06);
     shoulder.rotation.y = i * 0.73 + 0.2;
+    shoulder.castShadow = true;
+    shoulder.receiveShadow = true;
     root.add(shoulder);
   }
+
+  // Lightweight environmental dressing: one instanced batch of gravel and one
+  // instanced batch of hardy alpine scrub. Instances do not add collision bodies.
+  let scatterSeed = 8213;
+  const scatterRandom = () => {
+    scatterSeed = (scatterSeed * 1664525 + 1013904223) >>> 0;
+    return scatterSeed / 4294967296;
+  };
+  const terrainHeightAt = (x, z) => {
+    const edge = Math.max(Math.abs(x), Math.abs(z)) / 46;
+    return (Math.sin(x * 0.12) * Math.cos(z * 0.15) * 0.17
+      + Math.sin(x * 0.31 - z * 0.14) * 0.055
+      + Math.cos(z * 0.27 + x * 0.11) * 0.045) * Math.min(1, edge * 1.35);
+  };
+  const keepOuts = [
+    { x: -5, z: -15, rx: 6.5, rz: 5.2 },
+    { x: 9, z: -6, rx: 5.8, rz: 5.8 },
+    { x: -1, z: -10, rx: 2.1, rz: 1.8 },
+    { x: 12.3, z: -1.9, rx: 1.6, rz: 1.6 },
+    { x: -17, z: -19, rx: 2.6, rz: 2.6 },
+    { x: 0, z: 15, rx: 2.7, rz: 2.7 },
+    { x: 5.5, z: 12.5, rx: 3.2, rz: 3.2 }
+  ];
+  const isClearScatterPoint = (x, z, margin = 0) =>
+    keepOuts.every(zone => Math.abs(x - zone.x) > zone.rx + margin || Math.abs(z - zone.z) > zone.rz + margin);
+
+  const gravelGeometry = new THREE.DodecahedronGeometry(0.16, 0);
+  const gravelInstances = new THREE.InstancedMesh(gravelGeometry, rock, 112);
+  gravelInstances.name = 'VALLEY_GRAVEL_INSTANCED';
+  gravelInstances.castShadow = false;
+  gravelInstances.receiveShadow = true;
+  const scatterDummy = new THREE.Object3D();
+  let gravelPlaced = 0, attempts = 0;
+  while (gravelPlaced < gravelInstances.count && attempts < 1800) {
+    attempts++;
+    const x = (scatterRandom() - 0.5) * 68;
+    const z = (scatterRandom() - 0.5) * 68;
+    if (!isClearScatterPoint(x, z, 0.35)) continue;
+    const scale = 0.28 + scatterRandom() * 1.18;
+    scatterDummy.position.set(x, terrainHeightAt(x, z) + 0.035, z);
+    scatterDummy.rotation.set(scatterRandom() * 0.45, scatterRandom() * Math.PI, scatterRandom() * 0.45);
+    scatterDummy.scale.set(scale * (0.8 + scatterRandom() * 0.7), scale * (0.35 + scatterRandom() * 0.35), scale * (0.7 + scatterRandom() * 0.7));
+    scatterDummy.updateMatrix();
+    gravelInstances.setMatrixAt(gravelPlaced++, scatterDummy.matrix);
+  }
+  gravelInstances.count = gravelPlaced;
+  gravelInstances.instanceMatrix.needsUpdate = true;
+  root.add(gravelInstances);
+
+  const scrubPositions = [
+    -0.075,0,0, 0.018,0.52,0, 0.012,0,0.012,
+     0,0,-0.07, -0.018,0.43,0.02, 0.012,0,0.018,
+     0.065,0,0.025, 0.015,0.48,-0.018, -0.012,0,0.012,
+     0.03,0,0.06, -0.012,0.38,-0.02, -0.012,0,-0.015
+  ];
+  const scrubGeometry = new THREE.BufferGeometry();
+  scrubGeometry.setAttribute('position', new THREE.Float32BufferAttribute(scrubPositions, 3));
+  scrubGeometry.setIndex([0,1,2,3,4,5,6,7,8,9,10,11]);
+  scrubGeometry.computeVertexNormals();
+  const scrubMaterial = new THREE.MeshStandardMaterial({
+    color: 0x65715d, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide
+  });
+  const scrubInstances = new THREE.InstancedMesh(scrubGeometry, scrubMaterial, 46);
+  scrubInstances.name = 'ALPINE_SCRUB_INSTANCED';
+  scrubInstances.castShadow = false;
+  scrubInstances.receiveShadow = true;
+  let scrubPlaced = 0;
+  attempts = 0;
+  while (scrubPlaced < scrubInstances.count && attempts < 1600) {
+    attempts++;
+    const x = (scatterRandom() - 0.5) * 62;
+    const z = (scatterRandom() - 0.5) * 62;
+    if (!isClearScatterPoint(x, z, 1.1)) continue;
+    if (Math.abs(x) < 7 && Math.abs(z) < 8) continue;
+    const height = 0.42 + scatterRandom() * 0.55;
+    scatterDummy.position.set(x, terrainHeightAt(x, z), z);
+    scatterDummy.rotation.set(0, scatterRandom() * Math.PI * 2, 0);
+    scatterDummy.scale.set(0.75 + scatterRandom() * 0.75, height, 0.75 + scatterRandom() * 0.75);
+    scatterDummy.updateMatrix();
+    scrubInstances.setMatrixAt(scrubPlaced++, scatterDummy.matrix);
+  }
+  scrubInstances.count = scrubPlaced;
+  scrubInstances.instanceMatrix.needsUpdate = true;
+  root.add(scrubInstances);
+
+
 
   // Rock shoulders frame the playable approach without closing the sightline.
   for (const [x, z, sx, sy, sz] of [
@@ -341,6 +483,46 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   addBox(root, 9, 1.8, -1.92, 2.0, 1.0, 0.12, glass);
   addBox(root, 12.3, 0.85, -1.9, 0.9, 1.7, 0.9, darkSteel);
   addBox(root, 12.3, 1.8, -1.9, 0.95, 0.12, 0.95, amber);
+
+  // Roof ribs, HVAC cowls and louvres give the communications huts a built,
+  // weather-exposed industrial profile without adding dynamic lights.
+  const roofRibGeometry = new THREE.BoxGeometry(0.045, 0.035, 7.05);
+  const roofRibCount = 16;
+  const roofRibs = new THREE.InstancedMesh(roofRibGeometry, steel, roofRibCount);
+  roofRibs.name = 'COMMS_ROOF_RIBS';
+  roofRibs.castShadow = false;
+  roofRibs.receiveShadow = true;
+  for (let i = 0; i < roofRibCount; i++) {
+    const firstRoof = i < 8;
+    const index = firstRoof ? i : i - 8;
+    const x = firstRoof ? -8.55 + index * 1.02 : 5.65 + index * 0.96;
+    scatterDummy.position.set(x, firstRoof ? 3.29 : 3.075, firstRoof ? -15 : -6);
+    scatterDummy.rotation.set(0, 0, 0);
+    scatterDummy.scale.set(1, 1, firstRoof ? 1 : 1.14);
+    scatterDummy.updateMatrix();
+    roofRibs.setMatrixAt(i, scatterDummy.matrix);
+  }
+  roofRibs.instanceMatrix.needsUpdate = true;
+  root.add(roofRibs);
+
+  const roofVentMat = material(0x303b3c, 0.64, 0.32);
+  const ventHousing = addBox(root, -7.8, 3.48, -15, 1.15, 0.36, 1.05, darkSteel);
+  addBox(root, -7.8, 3.69, -15, 1.22, 0.07, 1.12, steel);
+  for (let i = 0; i < 5; i++) {
+    const louvre = addBox(root, -7.8, 3.47, -15.38 + i * 0.16, 0.94, 0.045, 0.035, roofVentMat);
+    louvre.rotation.x = -0.18;
+  }
+  addBox(root, 11.3, 3.3, -7.2, 1.0, 0.32, 0.72, darkSteel);
+  addBox(root, 11.3, 3.49, -7.2, 1.08, 0.06, 0.8, steel);
+  const conduitCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.18, 1.0, -11.35),
+    new THREE.Vector3(-0.18, 0.72, -11.22),
+    new THREE.Vector3(-0.18, 0.48, -10.95),
+    new THREE.Vector3(-0.18, 0.48, -10.55)
+  ]);
+  const wallConduit = new THREE.Mesh(new THREE.TubeGeometry(conduitCurve, 12, 0.028, 6, false), roofVentMat);
+  wallConduit.castShadow = false;
+  root.add(wallConduit);
 
   const mast = new THREE.Group();
   mast.position.set(-17, 0, -19);
@@ -1395,6 +1577,16 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         hasNormalMap: !!entry.normalMap,
         hasRoughnessMap: !!entry.roughnessMap
       }));
+    },
+    environmentDetailSnapshot() {
+      return {
+        terrainVertices: terrainGeometry.attributes.position.count,
+        distantPeakCount: peaks.length,
+        gravelInstances: gravelInstances.count,
+        scrubInstances: scrubInstances.count,
+        roofRibInstances: roofRibs.count,
+        dynamicDetailLights: 0
+      };
     },
     debugSnapshot() {
       return squadActors.map(actor => ({
