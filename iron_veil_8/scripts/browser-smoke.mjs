@@ -293,6 +293,9 @@ try {
   });
   mobilePage.on('pageerror', error => pageErrors.push('mobile: ' + error.message));
   await mobilePage.goto(origin + '/?smoke=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
+  // Keep the mobile WebGL tab foregrounded so Chromium does not throttle its
+  // requestAnimationFrame loop while insertion cinematics are being checked.
+  await mobilePage.bringToFront();
   await mobilePage.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
   await mobilePage.locator('#campaign-deploy').click();
   await mobilePage.waitForFunction(() => window.__IRON_VEIL_DEBUG__?.getState().insertionActive === true, undefined, { timeout: 10000 });
