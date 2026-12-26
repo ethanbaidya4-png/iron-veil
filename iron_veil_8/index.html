@@ -691,6 +691,58 @@
       }
     }
 
+    // Ejection-port cover, bolt controls and charging handle add mechanical
+    // depth to the receiver without relying on expensive high-resolution maps.
+    addWeaponPart(new THREE.BoxGeometry(.014,.064,.135), weaponRecess,.398,-.175,-.565);
+    addWeaponPart(new THREE.BoxGeometry(.012,.076,.148), weaponEdge,.407,-.175,-.565);
+    addWeaponPart(new THREE.BoxGeometry(.012,.042,.102), weaponMetal,.415,-.175,-.565);
+    addWeaponPart(new THREE.BoxGeometry(.075,.022,.038), weaponMetal,.414,-.105,-.365);
+    const chargingLatch = addWeaponPart(new THREE.CylinderGeometry(.021,.021,.022,12), weaponEdge,.456,-.105,-.365);
+    chargingLatch.rotation.z = Math.PI / 2;
+    const forwardAssist = addWeaponPart(new THREE.CylinderGeometry(.025,.025,.018,12), weaponEdge,.406,-.19,-.335);
+    forwardAssist.rotation.z = Math.PI / 2;
+    const forwardAssistCore = addWeaponPart(new THREE.CylinderGeometry(.012,.012,.02,10), weaponRecess,.418,-.19,-.335);
+    forwardAssistCore.rotation.z = Math.PI / 2;
+    addWeaponPart(new THREE.BoxGeometry(.018,.075,.032), weaponEdge,.402,-.265,-.575);
+    const boltCatch = addWeaponPart(new THREE.BoxGeometry(.025,.045,.035), weaponMetal,.422,-.25,-.565);
+    boltCatch.rotation.z = -.18;
+    const magRelease = addWeaponPart(new THREE.CylinderGeometry(.026,.026,.018,12), weaponEdge,.405,-.245,-.445);
+    magRelease.rotation.z = Math.PI / 2;
+    const magReleaseCore = addWeaponPart(new THREE.CylinderGeometry(.012,.012,.02,10), weaponRecess,.417,-.245,-.445);
+    magReleaseCore.rotation.z = Math.PI / 2;
+
+    // Buffer tube, reinforced stock pad and sling attachment loops.
+    const bufferTube = addWeaponPart(new THREE.CylinderGeometry(.061,.061,.245,12), weaponMetal,.28,-.22,-.245);
+    bufferTube.rotation.x = Math.PI / 2;
+    addWeaponPart(new THREE.BoxGeometry(.16,.18,.035), weaponRubber,.28,-.22,.035);
+    const rearSlingLoop = addWeaponPart(new THREE.TorusGeometry(.045,.008,6,14), weaponEdge,.28,-.21,-.035);
+    rearSlingLoop.rotation.x = Math.PI / 2;
+    const frontSlingLoop = addWeaponPart(new THREE.TorusGeometry(.035,.007,6,14), weaponEdge,.28,-.26,-.975);
+    frontSlingLoop.rotation.x = Math.PI / 2;
+
+    // Gas tube and a compact rear aperture sight finish the upper receiver line.
+    const gasTube = addWeaponPart(new THREE.CylinderGeometry(.014,.014,.27,10), weaponMetal,.28,-.108,-.875);
+    gasTube.rotation.x = Math.PI / 2;
+    addWeaponPart(new THREE.BoxGeometry(.09,.07,.045), weaponMetal,.28,-.038,-.315);
+    addWeaponPart(new THREE.BoxGeometry(.035,.018,.02), weaponRecess,.28,.007,-.315);
+    addWeaponPart(new THREE.BoxGeometry(.045,.105,.035), weaponEdge,.28,-.048,-1.035);
+    addWeaponPart(new THREE.BoxGeometry(.075,.018,.025), weaponEdge,.28,-.008,-1.035);
+    addWeaponPart(new THREE.BoxGeometry(.105,.015,.16), weaponRecess,.28,-.252,-.52);
+
+    // Four restrained ports on the muzzle collar suggest a machined brake.
+    for (const side of [-1,1]) {
+      for (const zOffset of [-.025,.025]) {
+        addWeaponPart(new THREE.BoxGeometry(.008,.022,.018), weaponRecess,.28+side*.053,-.205,-1.36+zOffset);
+      }
+    }
+    // Small receiver fasteners remain visible in close first-person framing.
+    for (const side of [-1,1]) {
+      for (const z of [-.69,-.39]) {
+        const screw = addWeaponPart(new THREE.CylinderGeometry(.008,.008,.014,10), weaponEdge,.28+side*.108,-.19,z);
+        screw.rotation.z = Math.PI / 2;
+      }
+    }
+
     weapon.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;}});
     const attachmentGroup=new THREE.Group();weapon.add(attachmentGroup);
     function applyAttachments(){while(attachmentGroup.children.length){const o=attachmentGroup.children[0];attachmentGroup.remove(o);if(o.geometry)o.geometry.dispose();}const optic=document.getElementById('optic-select')?.value||'reflex',muzzleType=document.getElementById('muzzle-select')?.value||'comp',underbarrel=document.getElementById('grip-select')?.value||'vertical';if(optic==='4x'){const tube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.28,12),weaponPolymer);tube.rotation.x=Math.PI/2;tube.position.set(.28,-.025,-.63);attachmentGroup.add(tube);const glassLens=new THREE.Mesh(new THREE.CircleGeometry(.064,16),new THREE.MeshBasicMaterial({color:0x72d9e6,transparent:true,opacity:.35}));glassLens.position.set(.28,-.025,-.78);attachmentGroup.add(glassLens);}else{const opticBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.22),weaponPolymer);opticBody.position.set(.28,-.02,-.61);attachmentGroup.add(opticBody);const ring=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,7,18),new THREE.MeshBasicMaterial({color:0x75e8e5}));ring.position.set(.28,.055,-.61);attachmentGroup.add(ring);}if(muzzleType==='suppressor'){const silencer=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.42,16),weaponMetal);silencer.rotation.x=Math.PI/2;silencer.position.set(.28,-.205,-1.56);attachmentGroup.add(silencer);}else{const comp=new THREE.Mesh(new THREE.BoxGeometry(.13,.1,.18),weaponMetal);comp.position.set(.28,-.205,-1.48);attachmentGroup.add(comp);}if(underbarrel==='laser'){const laser=new THREE.Mesh(new THREE.BoxGeometry(.11,.08,.16),weaponPolymer);laser.position.set(.28,-.34,-.92);attachmentGroup.add(laser);const diode=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xff4545}));diode.position.set(.28,-.34,-1.02);attachmentGroup.add(diode);}}
