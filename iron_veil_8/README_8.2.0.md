@@ -15,11 +15,16 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Added weathered concrete runoff/chip detail, multi-frequency valley terrain relief, and irregular higher-segment distant ridgelines.
 - Added instanced gravel and sparse alpine scrub, plus communications-compound roof ribs, vents and conduit. These additions add no new dynamic detail lights and do not create collision bodies.
 - Added 128px procedural brushed-metal, molded-polymer and rubber PBR finishes to the first-person VX-9 and its selectable attachments.
+- Added vertex-colour biome transitions for damp valley channels and exposed mineral shoulders without increasing terrain mesh density.
+- Added multi-tone instanced gravel and 64-instance alpine scrub, keeping the scatter in one draw call per material.
+- Replaced five separate puddle meshes with one eight-instance reflective water batch positioned on the terrain surface.
+- Added a 15-part instanced communications-hut facade trim batch for window guards, door jambs and corner protection.
+- Extended the VX-9 detail pass with ejection-port components, charging controls, bolt catch, magazine release, buffer tube, sling loops, gas tube and muzzle-brake ports.
 - Extended browser regression tests to validate material maps, geometry/instance budgets, zero added dynamic detail lights, and visual rendering in a phone-sized Chromium session.
 
 ## Verification still required
 
-- The first 8.2 pipeline and the expanded valley/weapon material-budget regression passed. Phone-sized Chromium continues to exercise joystick, touch-look and touch-fire handlers.
+- The first 8.2 pipeline and the expanded valley/weapon material-budget regression passed. The follow-up art pass adds explicit assertions for terrain vertex colours, 64-instance vegetation limits, batched facade/puddle geometry and the expanded rifle detail count. Phone-sized Chromium continues to exercise joystick, touch-look and touch-fire handlers.
 - Actual-phone rendering still needs a device review; browser emulation does not replace GPU, memory, thermal and frame-time measurements.
 - Review the weapon silhouette and scale in first-person view.
 - This pass is a procedural material foundation. It does **not** yet include photogrammetry/scanned terrain assets, a new photorealistic weapon model, or a fully rebuilt environment. Those remain follow-up work after the first pass is reviewed.
