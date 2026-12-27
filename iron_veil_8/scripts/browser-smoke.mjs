@@ -38,6 +38,18 @@ let reviewPage;
 const pageErrors = [];
 const failedRequests = [];
 const glbResponses = [];
+
+async function saveGameCanvasScreenshot(targetPage, fileName) {
+  const imageDataUrl = await targetPage.locator('#game').evaluate(canvas => {
+    if (!(canvas instanceof HTMLCanvasElement)) {
+      throw new Error('Mission screenshot canvas #game is missing.');
+    }
+    return canvas.toDataURL('image/png');
+  });
+  const imagePrefix = 'data:image/png;base64,';
+  assert.ok(imageDataUrl.startsWith(imagePrefix), `Could not export the rendered mission frame: ${fileName}`);
+  await writeFile(join(artifacts, fileName), Buffer.from(imageDataUrl.slice(imagePrefix.length), 'base64'));
+}
 try {
   let ready = false;
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -255,7 +267,7 @@ try {
   assert.ok(postInsertionState.squad.every(actor => actor.screenHeightFraction !== null && actor.screenHeightFraction <= 0.09 && actor.screenWidthFraction !== null && actor.screenWidthFraction <= 0.055), 'Squad models must stay within the tighter first-person screen-space size budget.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponPosition && actor.weaponPosition[1] <= 1.72 && actor.weaponGripMode !== 'unknown'), 'Squad rifles must stay at a plausible weapon-ready height.');
   assert.ok(postInsertionState.squad.every(actor => actor.leftArmChainAvailable && actor.weaponGripMode === 'two-hand-ik' && actor.weaponSupportError !== null && actor.weaponSupportError < 0.22), 'Both squad rifles must be supported by the left hand at the foregrip.');
-  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-insertion-review.png'), fullPage: false });
+  await saveGameCanvasScreenshot(page, 'iron-veil-8.1.5-insertion-review.png');
 
   const aimControlState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.testAimHold());
   assert.equal(aimControlState.held, true, 'Holding the right mouse button must engage ADS.');
@@ -345,7 +357,7 @@ try {
   assert.equal(tagsWalk.ok, true, `Could not walk to the dog-tag objective: ${JSON.stringify(tagsWalk)}`);
   assert.equal(tagsWalk.interactPromptVisible, true, 'Dog-tag interaction prompt must be visible at the reached objective.');
   assert.match(tagsWalk.interactText || '', /COLLECT DOG TAGS/i);
-  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-dog-tags.png'), fullPage: false });
+  await saveGameCanvasScreenshot(page, 'iron-veil-8.1.5-dog-tags.png');
   assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePressInteractKey()), true, 'Could not dispatch the E-key input through the game handler.');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
@@ -379,7 +391,7 @@ try {
   assert.equal(finalState.debriefVisible, true, 'Mission debrief should remain visible.');
   assert.deepEqual(pageErrors, [], 'Browser console/page errors were reported.');
 
-  await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-browser-smoke.png'), fullPage: false });
+  await saveGameCanvasScreenshot(page, 'iron-veil-8.1.5-browser-smoke.png');
 
   // Release the completed desktop WebGL context before running the mobile session.
   // Keeping two full Three.js scenes alive can starve SwiftShader on CI runners.
