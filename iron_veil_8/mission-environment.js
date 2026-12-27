@@ -1556,6 +1556,10 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       characterMaterialCache.set(source, source);
       return source;
     }
+    // GLTFLoader commonly supplies MeshStandardMaterial instances. Three r160's
+    // MeshPhysicalMaterial.copy expects the physical-only clearcoat normal scale
+    // vector to exist, but standard materials do not define it.
+    if (!source.clearcoatNormalScale) source.clearcoatNormalScale = new THREE.Vector2(1, 1);
     const physical = new THREE.MeshPhysicalMaterial().copy(source);
     physical.name = source.name || (skinLike ? 'operator-skin' : 'operator-fabric');
     physical.metalness = 0;
