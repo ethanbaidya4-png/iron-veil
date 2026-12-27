@@ -1560,6 +1560,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     // MeshPhysicalMaterial.copy expects the physical-only clearcoat normal scale
     // vector to exist, but standard materials do not define it.
     if (!source.clearcoatNormalScale) source.clearcoatNormalScale = new THREE.Vector2(1, 1);
+    // MeshStandardMaterial does not define the physical-only iridescence
+    // thickness range; Three r160's MeshPhysicalMaterial.copy iterates it.
+    if (!source.iridescenceThicknessRange) source.iridescenceThicknessRange = [100, 400];
     const physical = new THREE.MeshPhysicalMaterial().copy(source);
     physical.name = source.name || (skinLike ? 'operator-skin' : 'operator-fabric');
     physical.metalness = 0;
