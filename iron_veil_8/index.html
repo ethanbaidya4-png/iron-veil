@@ -1273,6 +1273,7 @@
     window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<800?1.25:1.7));});
     applyAttachments();
     updateHud();
+    let visualReviewProgramsReady = false;
     window.__IRON_VEIL_DEBUG__={
       startCampaign:startCampaignMission,
       continueDialogue:campaignContinue,
@@ -1707,7 +1708,7 @@
         vx9DetailParts:weapon.children.filter(part=>part.name==='VX9_DETAIL_PART').length,
         squad:missionEnvironment.debugSnapshot()
       }),
-      captureVisualReviewView: view => {
+      captureVisualReviewView: async view => {
         if (!visualReviewMode || !campaign.active || !missionEnvironment.active) {
           return { ok: false, reason: 'Visual review mode requires an active campaign environment.' };
         }
@@ -1731,7 +1732,19 @@
         camera.lookAt(new THREE.Vector3(target[0], target[1], target[2]));
         camera.updateProjectionMatrix();
         camera.updateMatrixWorld(true);
-        return { ok: true, weaponVisible: weapon.visible, position: camera.position.toArray(), fov: camera.fov };
+        // Precompile the scene's PBR shader variants before Playwright reads the canvas.
+        // The newly added normal/roughness maps increase first-frame shader work in SwiftShader.
+        if (!visualReviewProgramsReady) {
+          if (typeof renderer.compileAsync === 'function') {
+            await renderer.compileAsync(scene, camera);
+          } else {
+            renderer.compile(scene, camera);
+          }
+          visualReviewProgramsReady = true;
+        }
+        renderer.render(scene, camera);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return { ok: true, weaponVisible: weapon.visible, position: camera.position.toArray(), fov: camera.fov, shadersPrepared: visualReviewProgramsReady };
       }
     };
   </script>
