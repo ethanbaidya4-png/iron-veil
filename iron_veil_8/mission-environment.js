@@ -426,93 +426,103 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     [57, 23, 40, 34], [-42, 49, 35, 30], [6, 58, 42, 35], [42, 49, 36, 30]
   ];
 
-  // A broad height-field ridge replaces the repeated cone silhouette. Its crest
-  // has multiple uneven summits, eroded shoulders and layered low-frequency forms.
-  function createRidgeGeometry(radius, height, seed) {
-    const widthSegments = 112;
-    const depthSegments = 56;
-    const positions = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 3);
-    const uvs = new Float32Array((widthSegments + 1) * (depthSegments + 1) * 2);
-    const indices = [];
-    const clamp01 = value => Math.max(0, Math.min(1, value));
-    for (let row = 0; row <= depthSegments; row++) {
-      const v = row / depthSegments;
-      const across = (v - 0.5) * 2;
-      for (let column = 0; column <= widthSegments; column++) {
-        const u = column / widthSegments;
-        const along = (u - 0.5) * 2;
-        // Broad, asymmetric envelopes produce long mountain shoulders rather
-        // than a single triangular summit on every ridge.
-        const taper = Math.pow(clamp01(1 - Math.pow(Math.abs(along), 1.82)), 0.46);
-        const crossSection = Math.pow(clamp01(1 - Math.pow(Math.abs(across), 1.68)), 0.54);
-        const summitWest = Math.exp(-Math.pow((along + 0.34 - 0.025 * Math.sin(seed)) / 0.2, 2));
-        const summitEast = Math.exp(-Math.pow((along - 0.27 + 0.03 * Math.cos(seed)) / 0.24, 2));
-        const crest = 0.57
-          + 0.105 * Math.sin(along * 3.1 + seed * 1.7)
-          + 0.058 * Math.sin(along * 7.4 - seed)
-          + 0.022 * Math.sin(along * 13.8 + seed * 0.43)
-          + summitWest * 0.075
-          + summitEast * 0.055;
-        // Keep the terrain forms broad and coherent; high-frequency surface
-        // character is supplied by the scanned PBR maps rather than jagged vertices.
-        const broadNoise = Math.sin(along * 11.8 + across * 6.1 + seed) * 0.52
-          + Math.sin(along * 23.6 - across * 12.2 + seed * 0.71) * 0.32
-          + Math.sin(along * 39.4 + across * 22.4 - seed * 1.31) * 0.16;
-        const ridgeBody = height * taper * crossSection * Math.max(0.34, crest);
-        const strata = height * taper * crossSection
-          * (0.026 * broadNoise
-            + 0.009 * Math.sin(along * 28 + across * 4.8 + seed * 2.1));
-        const vertex = row * (widthSegments + 1) + column;
-        positions[vertex * 3] = along * radius;
-        positions[vertex * 3 + 1] = Math.max(0, ridgeBody + strata);
-        positions[vertex * 3 + 2] = across * radius * 0.82
-          + broadNoise * 0.72 * taper * crossSection;
-        uvs[vertex * 2] = u;
-        uvs[vertex * 2 + 1] = v;
-        if (row < depthSegments && column < widthSegments) {
-          const a = vertex;
-          const b = vertex + 1;
-          const c = vertex + widthSegments + 1;
-          const d = c + 1;
-          indices.push(a, c, b, b, c, d);
-        }
-      }
+
+  // Continuous mountain landform: one connected height field rises out of the
+  // playable valley floor. The old isolated ridge blobs looked like giant rocks
+  // sitting on the horizon; this mesh gives every massif a proper foot, shoulder,
+  // long slope and crest.
+  const clampMountain = value => Math.max(0, Math.min(1, value));
+  const smoothMountain = value => {
+    const t = clampMountain(value);
+    return t * t * (3 - 2 * t);
+  };
+  function mountainHeightAt(x, z) {
+    const edgeDistance = Math.max(Math.abs(x), Math.abs(z));
+    const climb = clampMountain((edgeDistance - 42) / 84);
+    const slopeBlend = smoothMountain(climb);
+    const slopeExponent = 0.9
+      + 0.95 * (0.5 + 0.5 * Math.sin(x * 0.026 + z * 0.019 + Math.sin(z * 0.012) * 0.6));
+    const mainRise = 36 * Math.pow(slopeBlend, slopeExponent);
+
+    // Broad geological shoulders, long gullies and folded terrain vary the
+    // gradient continuously across the four valley faces (no disconnected domes).
+    const broadShoulders = (
+      Math.sin(x * 0.043 + z * 0.029) * 2.8
+      + Math.sin(x * 0.018 - z * 0.025) * 2.0
+      + Math.cos((x + z) * 0.022) * 1.6
+    ) * slopeBlend;
+    const erodedFaces = (
+      Math.sin(x * 0.07 + z * 0.044) * 0.8
+      + Math.cos(x * 0.11 - z * 0.065) * 0.45
+    ) * slopeBlend;
+
+    // The ten peak controls shape the upper ridge line, but remain part of the
+    // same height field instead of becoming separate floating meshes.
+    let peakLift = 0;
+    for (const [peakX, peakZ, radius, height] of peaks) {
+      const dx = (x - peakX) / (radius * 0.95);
+      const dz = (z - peakZ) / (radius * 0.82);
+      const influence = Math.exp(-0.5 * (dx * dx + dz * dz));
+      peakLift = Math.max(peakLift, influence * height * 0.32 * slopeBlend);
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    return geometry;
+    return -0.12 + mainRise + peakLift + broadShoulders + erodedFaces;
   }
 
-  let distantRidgeVertices = 0;
-  for (let i = 0; i < peaks.length; i++) {
-    const [x, z, radius, height] = peaks[i];
-    const ridgeGeometry = createRidgeGeometry(radius, height, i + 1.7);
-    distantRidgeVertices += ridgeGeometry.attributes.position.count;
-    const ridge = new THREE.Mesh(ridgeGeometry, mountainRock);
-    ridge.name = 'PHOTO_PBR_VALLEY_RIDGE_' + i;
-    ridge.position.set(x, -1.8, z);
-    ridge.rotation.y = i * 0.73;
-    ridge.castShadow = false;
-    ridge.receiveShadow = true;
-    root.add(ridge);
-
-    // Five lower overlapping spurs break up the skyline into connected rock masses.
-    if (i % 2 === 0) {
-      const spurGeometry = createRidgeGeometry(radius * 0.72, height * 0.43, i + 19.4);
-      distantRidgeVertices += spurGeometry.attributes.position.count;
-      const spur = new THREE.Mesh(spurGeometry, mountainRock);
-      spur.name = 'PHOTO_PBR_VALLEY_SPUR_' + i;
-      spur.position.set(x + radius * 0.18, -1.72, z + radius * 0.22);
-      spur.rotation.y = i * 0.73 + 0.31;
-      spur.castShadow = false;
-      spur.receiveShadow = true;
-      root.add(spur);
+  const mountainLandscapeGeometry = new THREE.PlaneGeometry(320, 320, 192, 192);
+  const mountainLandscapePositions = mountainLandscapeGeometry.attributes.position;
+  const mountainLandscapeColors = new Float32Array(mountainLandscapePositions.count * 3);
+  const mountainRockBaseTint = new THREE.Color(0xe1e0d7);
+  const mountainRockCoolTint = new THREE.Color(0xc5cbc7);
+  const mountainRockVertexTint = new THREE.Color();
+  let lowerSlopeHeightSum = 0, lowerSlopeSamples = 0;
+  let upperSlopeHeightSum = 0, upperSlopeSamples = 0;
+  let mountainMaxHeight = -Infinity;
+  for (let i = 0; i < mountainLandscapePositions.count; i++) {
+    const x = mountainLandscapePositions.getX(i);
+    const z = -mountainLandscapePositions.getY(i);
+    const height = mountainHeightAt(x, z);
+    const edgeDistance = Math.max(Math.abs(x), Math.abs(z));
+    mountainLandscapePositions.setZ(i, height);
+    mountainMaxHeight = Math.max(mountainMaxHeight, height);
+    if (edgeDistance >= 52 && edgeDistance <= 78) {
+      lowerSlopeHeightSum += height;
+      lowerSlopeSamples++;
     }
+    if (edgeDistance >= 100 && edgeDistance <= 135) {
+      upperSlopeHeightSum += height;
+      upperSlopeSamples++;
+    }
+    const strata = 0.5 + 0.5 * Math.sin(x * 0.075 + z * 0.052 + Math.sin(z * 0.025));
+    const tintBlend = 0.08 + 0.12 * strata;
+    mountainRockVertexTint.copy(mountainRockBaseTint).lerp(mountainRockCoolTint, tintBlend);
+    mountainRockVertexTint.multiplyScalar(0.96 + 0.04 * Math.sin(x * 0.037 - z * 0.029));
+    const colorOffset = i * 3;
+    mountainLandscapeColors[colorOffset] = mountainRockVertexTint.r;
+    mountainLandscapeColors[colorOffset + 1] = mountainRockVertexTint.g;
+    mountainLandscapeColors[colorOffset + 2] = mountainRockVertexTint.b;
   }
+  mountainLandscapeGeometry.setAttribute('color', new THREE.Float32BufferAttribute(mountainLandscapeColors, 3));
+  mountainLandscapeGeometry.computeVertexNormals();
+  mountainLandscapeGeometry.computeBoundingSphere();
+  mountainRock.vertexColors = true;
+  mountainRock.needsUpdate = true;
+  const mountainLandscape = new THREE.Mesh(mountainLandscapeGeometry, mountainRock);
+  mountainLandscape.name = 'CONTINUOUS_MOUNTAIN_LANDSCAPE';
+  mountainLandscape.rotation.x = -Math.PI / 2;
+  mountainLandscape.position.y = 0;
+  mountainLandscape.castShadow = false;
+  mountainLandscape.receiveShadow = true;
+  root.add(mountainLandscape);
+
+  const continuousMountainVertices = mountainLandscapeGeometry.attributes.position.count;
+  // Retain the legacy diagnostic key while changing its meaning to the single
+  // connected mountain surface, not a sum of separate ridge objects.
+  const distantRidgeVertices = continuousMountainVertices;
+  const mountainSlopeProfile = {
+    lowerSlopeMean: lowerSlopeSamples ? Number((lowerSlopeHeightSum / lowerSlopeSamples).toFixed(2)) : null,
+    upperSlopeMean: upperSlopeSamples ? Number((upperSlopeHeightSum / upperSlopeSamples).toFixed(2)) : null,
+    highestPoint: Number(mountainMaxHeight.toFixed(2))
+  };
 
 
   // Lightweight environmental dressing: one instanced batch of gravel and one
@@ -639,15 +649,18 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
   let outcropTriangleCount = 0;
   for (const [index, [x, z, sx, sy, sz]] of [
-    [-28, -4, 5, 8, 15], [28, -15, 7, 10, 12], [-25, 24, 7, 7, 11], [27, 27, 8, 9, 12]
+    [-58, -7, 7, 13, 20], [58, -18, 8, 14, 20],
+    [-18, 60, 7, 12, 19], [35, 60, 8, 14, 20]
   ].entries()) {
     const geometry = createWeatheredOutcropGeometry(index + 4.2);
     outcropTriangleCount += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
     const outcrop = new THREE.Mesh(geometry, weatheredBoulder);
     outcrop.name = 'WEATHERED_PHOTO_PBR_CLIFF_OUTCROP_' + index;
-    outcrop.position.set(x, sy * 0.35, z);
+    // Embed each tall cliff buttress into the new continuous slope so it reads
+    // as exposed bedrock, not a boulder resting on the valley floor.
+    outcrop.position.set(x, mountainHeightAt(x, z) + sy * 0.22, z);
     outcrop.scale.set(sx, sy, sz);
-    outcrop.rotation.set(0.14, x * 0.03, 0.08);
+    outcrop.rotation.set(0.11, Math.abs(x) > Math.abs(z) ? 0 : Math.PI / 2, 0.06);
     outcrop.castShadow = true;
     outcrop.receiveShadow = true;
     root.add(outcrop);
@@ -1845,6 +1858,10 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         terrainVertexColors: terrainGeometry.getAttribute('color')?.count || 0,
         distantPeakCount: peaks.length,
         distantRidgeVertices,
+        continuousMountainVertices,
+        mountainLandscapeMeshCount: root.children.filter(child => child.name === 'CONTINUOUS_MOUNTAIN_LANDSCAPE').length,
+        separateRidgeMeshCount: root.children.filter(child => child.name.startsWith('PHOTO_PBR_VALLEY_RIDGE_') || child.name.startsWith('PHOTO_PBR_VALLEY_SPUR_')).length,
+        mountainSlopeProfile,
         outcropTriangleCount,
         photoRockMapsLoaded: photoRockTextureState.loaded,
         photoRockMapsFailed: photoRockTextureState.failed,
