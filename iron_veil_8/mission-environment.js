@@ -1561,6 +1561,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     // these fields before converting the GLTFLoader material.
     if (!source.color) source.color = new THREE.Color(0xffffff);
     if (!source.emissive) source.emissive = new THREE.Color(0x000000);
+    if (!source.sheenColor) source.sheenColor = new THREE.Color(0x000000);
+    if (!source.attenuationColor) source.attenuationColor = new THREE.Color(0xffffff);
+    if (!source.specularColor) source.specularColor = new THREE.Color(0xffffff);
     if (!source.normalScale) source.normalScale = new THREE.Vector2(1, 1);
     if (!source.clearcoatNormalScale) source.clearcoatNormalScale = new THREE.Vector2(1, 1);
     if (!source.iridescenceThicknessRange) source.iridescenceThicknessRange = [100, 400];
