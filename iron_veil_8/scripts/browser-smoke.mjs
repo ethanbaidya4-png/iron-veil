@@ -258,6 +258,8 @@ try {
   assert.ok(postInsertionState.squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local'), 'Rook and Elena must load the locally vendored rigged character GLBs; procedural fallbacks are not accepted for visual approval.');
   assert.ok(postInsertionState.characterMaterials.fabricMaterialCount >= 8, 'Camo_Field, Olive, Coyote, straps, armband and bag materials must use cloth response.');
   assert.ok(postInsertionState.characterMaterials.gearMaterialCount >= 6, 'Leather, sole, helmet, glove and canteen surfaces must use equipment response.');
+  assert.ok(postInsertionState.characterMaterials.detailNormalMapsAdded >= 4 && postInsertionState.characterMaterials.detailRoughnessMapsAdded >= 4, 'Bare operator skin, fabric and equipment materials must receive missing detail maps.');
+  assert.ok(postInsertionState.characterMaterials.materials.every(entry => entry.hasNormalMap && entry.hasRoughnessMap), 'Every tuned skin, fabric and equipment material must have normal and roughness response.');
   assert.ok(postInsertionState.squad[0].modelHeight >= 0.87 && postInsertionState.squad[0].modelHeight <= 0.90, 'Rook must retain the 1.38 m normalized height target.');
   assert.ok(postInsertionState.squad[1].modelHeight >= 0.84 && postInsertionState.squad[1].modelHeight <= 0.88, 'Elena must retain the 1.34 m normalized height target.');
   assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.55), 'Squad height must remain below Alex first-person eye reference.');
