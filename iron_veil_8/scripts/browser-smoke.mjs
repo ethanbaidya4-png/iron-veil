@@ -294,10 +294,12 @@ try {
     return state?.campaignStage === 2 && state.dialogueVisible === true && state.dialogueLineCount === 3;
   }, undefined, { timeout: 5000 });
   await finishDialogue(3);
-  await page.waitForFunction(() => {
-    const state = window.__IRON_VEIL_DEBUG__?.getState();
-    return state?.campaignStage === 3 && state.aliveEnemies === 4;
-  }, undefined, { timeout: 5000 });
+  // Dialogue completion updates the campaign synchronously. Read the game state
+  // directly here instead of polling requestAnimationFrame, which can pause after
+  // Chromium pointer-lock transitions even though the campaign state is already ready.
+  const postRecordCombatState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(postRecordCombatState.campaignStage, 3, 'Recovering the record must start the four-hostile ambush.');
+  assert.equal(postRecordCombatState.aliveEnemies, 4, 'All four ambush hostiles must be present before combat validation.');
 
   // Confirm squad support fire before using a deterministic combat completion helper.
   const campaignCombat = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeCampaignCombat());
