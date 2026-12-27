@@ -155,7 +155,13 @@ try {
   assert.ok(postInsertionState.environmentDetails.terrainVertices >= 2401, 'Valley terrain must use the denser 48-segment mesh.');
   assert.equal(postInsertionState.environmentDetails.terrainVertexColors, postInsertionState.environmentDetails.terrainVertices, 'Terrain must expose one biome colour per existing terrain vertex.');
   assert.equal(postInsertionState.environmentDetails.distantPeakCount, 10, 'All ten distant valley ridges must remain present.');
-  assert.ok(postInsertionState.environmentDetails.distantRidgeVertices >= 96000, 'Distant mountain ridges must use the denser multi-crest height-field geometry.');
+  assert.ok(postInsertionState.environmentDetails.continuousMountainVertices >= 37000, 'The valley must use one dense, connected mountain height field.');
+  assert.equal(postInsertionState.environmentDetails.mountainLandscapeMeshCount, 1, 'The mountain backdrop must be one continuous terrain surface.');
+  assert.equal(postInsertionState.environmentDetails.separateRidgeMeshCount, 0, 'The old isolated ridge and spur blobs must be removed.');
+  const mountainSlopeProfile = postInsertionState.environmentDetails.mountainSlopeProfile;
+  assert.ok(mountainSlopeProfile && mountainSlopeProfile.lowerSlopeMean >= 4 && mountainSlopeProfile.lowerSlopeMean <= 12, 'The lower mountain shoulders must rise gradually out of the valley floor.');
+  assert.ok(mountainSlopeProfile.upperSlopeMean >= 25 && mountainSlopeProfile.upperSlopeMean > mountainSlopeProfile.lowerSlopeMean * 2, 'Upper mountain slopes must continue climbing into higher terrain.');
+  assert.ok(mountainSlopeProfile.highestPoint >= 35, 'Mountain peaks must rise naturally above the surrounding slopes.');
   assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 31000, 'Near-valley outcrops must use dense, smoothly shaded rock meshes.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsLoaded, 4, 'All four local photographic rock PBR maps must load.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsFailed, 0, 'Photographic rock materials must not fall back because of missing local assets.');
@@ -407,7 +413,9 @@ try {
     { file: '06-wet-ground-and-vegetation.png', title: 'Wet ground and vegetation', note: 'Close ground-level view of surface colour, water patches and scrub.', position: [17, 2.5, 15], target: [7, 0.35, 6], fov: 55 },
     { file: '07-helicopter-insertion-zone.png', title: 'Helicopter insertion zone', note: 'Landed helicopter and the forward-right insertion area.', position: [17, 5.8, 23], target: [5.5, 2.2, 12.5], fov: 57 },
     { file: '08-squad-formation.png', title: 'Squad formation — player view', note: 'First-person eye-height view of Rook and Elena at their wider gameplay follow distance.', position: [0, 1.68, 21], target: [0, 1.48, 4], fov: 76 },
-    { file: '09-vx9-first-person.png', title: 'VX-9 first-person view', note: 'First-person weapon silhouette, proportions and material finish.', position: [0, 1.68, 21], target: [0, 1.55, 4], fov: 76, weapon: true }
+    { file: '09-vx9-first-person.png', title: 'VX-9 first-person view', note: 'First-person weapon silhouette, proportions and material finish.', position: [0, 1.68, 21], target: [0, 1.55, 4], fov: 76, weapon: true },
+    { file: '10-north-mountain-slope.png', title: 'North mountain slope — valley to crest', note: 'Continuous terrain rising from the valley floor through the lower shoulder to the high ridge.', position: [0, 3.2, 42], target: [0, 25, -78], fov: 58 },
+    { file: '11-west-mountain-slope.png', title: 'West mountain slope — side profile', note: 'A side profile showing broad gentle faces, steeper cuts and connected slope transitions.', position: [-38, 3.5, 18], target: [-112, 34, 18], fov: 58 }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });
