@@ -39,6 +39,17 @@ const models = [
   { name: 'juniper-shrub-v1-lod2.glb', url: 'https://tevy.dev/models/juniper-shrub/v1/lod2.glb', maxBytes: 200000 },
   { name: 'grass-clump-v1-lod1.glb', url: 'https://tevy.dev/models/grass-clump/v1/lod1.glb', maxBytes: 350000 }
 ];
+function inspectGlb(buffer) {
+  const jsonLength = buffer.readUInt32LE(12);
+  const document = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString('utf8').trim());
+  return {
+    extensionsUsed: document.extensionsUsed || [],
+    extensionsRequired: document.extensionsRequired || [],
+    meshCount: document.meshes?.length || 0,
+    materialNames: (document.materials || []).map(material => material.name || '(unnamed)'),
+    imageCount: document.images?.length || 0
+  };
+}
 function validateGlb(buffer, name, maxBytes) {
   if (buffer.length < 12000 || buffer.length > maxBytes
       || buffer.toString('ascii', 0, 4) !== 'glTF'
@@ -46,6 +57,7 @@ function validateGlb(buffer, name, maxBytes) {
       || buffer.readUInt32LE(8) !== buffer.length) {
     throw new Error(name + ' is not a valid GLB 2.0 file or exceeded its LOD asset budget.');
   }
+  inspectGlb(buffer);
   return createHash('sha256').update(buffer).digest('hex');
 }
 
@@ -119,12 +131,14 @@ for (const model of models) {
     const existing = await readFile(target);
     const digest = validateGlb(existing, model.name, model.maxBytes);
     console.log('Already vendored and valid:', model.name, Math.round(existing.length / 1024), 'KiB', digest.slice(0, 12));
+    console.log('GLB profile:', model.name, JSON.stringify(inspectGlb(existing)));
     continue;
   } catch (error) {
     if (error?.code !== 'ENOENT') console.warn('Replacing invalid local GLB:', model.name, error.message);
   }
   const bytes = await fetchAsset(model.url, model.name);
   const digest = validateGlb(bytes, model.name, model.maxBytes);
+  console.log('GLB profile:', model.name, JSON.stringify(inspectGlb(bytes)));
   const temp = target + '.download';
   await writeFile(temp, bytes);
   await rename(temp, target);

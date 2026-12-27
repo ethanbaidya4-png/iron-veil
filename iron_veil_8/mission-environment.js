@@ -333,7 +333,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     controlRoomLoaded: false, workshopLoaded: false, generatorHallLoaded: false,
     guardTowerLoaded: false, substationLoaded: false,
     screeSlopeInstances: 0, screeSlopeTriangles: 0,
-    juniperShrubInstances: 0, grassClumpInstances: 0
+    juniperShrubInstances: 0, grassClumpInstances: 0, errors: []
   };
   const environmentModelLoader = new GLTFLoader();
   function countModelTriangles(model) {
@@ -353,7 +353,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       onLoaded(gltf.scene, gltf);
     }, undefined, error => {
       environmentAssetState.failed++;
-      console.warn('IRON VEIL: environment GLB failed to load:', filename, error?.message || error);
+      const message = error?.message || error?.target?.statusText || String(error || 'unknown loader error');
+      environmentAssetState.errors.push({ filename, message });
+      console.warn('IRON VEIL: environment GLB failed to load:', filename, message);
     });
   }
 
@@ -846,7 +848,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   requestEnvironmentModel('warehouse-v2-lod2.glb', source => {
     const generatorHall = source.clone(true);
     placeEnvironmentModel(source, {
-      x: -15.5, z: 4.25, scale: 0.23, yaw: Math.PI / 2,
+      x: -15.5, z: 4.25, scale: 0.19, yaw: 0,
       groundY: terrainHeightAt(-15.5, 4.25), castShadow: true
     });
     placeEnvironmentModel(generatorHall, {
@@ -1537,8 +1539,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     if (characterMaterialCache.has(source)) return characterMaterialCache.get(source);
     const name = String(source.name || '').toLowerCase();
     const skinLike = /skin|face|flesh|body|head/.test(name);
-    const fabricLike = /cloth|fabric|uniform|shirt|trouser|pants|vest|webbing|backpack|strap|sleeve/.test(name);
-    if (!skinLike && !fabricLike) {
+    const fabricLike = /camo|olive|coyote|cloth|fabric|uniform|shirt|trouser|pants|vest|webbing|backpack|strap|sleeve|armband|bag/.test(name);
+    const gearLike = /leather|sole|helmet|glove|boot|canteen/.test(name);
+    if (!skinLike && !fabricLike && !gearLike) {
       characterMaterialCache.set(source, source);
       return source;
     }
@@ -1550,18 +1553,22 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       physical.sheen = 0.075;
       physical.sheenColor = new THREE.Color(0x987969);
       physical.sheenRoughness = 0.84;
-    } else {
+    } else if (fabricLike) {
       physical.roughness = Math.max(0.76, physical.roughness ?? 0.86);
       physical.sheen = 0.2;
       physical.sheenColor = new THREE.Color(0x777d70);
       physical.sheenRoughness = 0.91;
       physical.clearcoat = 0;
+    } else {
+      physical.roughness = Math.max(0.58, physical.roughness ?? 0.72);
+      physical.sheen = 0.045;
+      physical.sheenRoughness = 0.88;
     }
     physical.envMapIntensity = Math.min(0.85, physical.envMapIntensity ?? 1);
     characterMaterialCache.set(source, physical);
     characterMaterialDiagnostics.push({
       actor: actorName, name: physical.name,
-      category: skinLike ? 'skin' : 'fabric',
+      category: skinLike ? 'skin' : fabricLike ? 'fabric' : 'gear',
       roughness: Number(physical.roughness.toFixed(3)),
       metalness: Number(physical.metalness.toFixed(3)),
       sheen: Number(physical.sheen.toFixed(3)),
@@ -2304,6 +2311,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       return {
         skinMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'skin').length,
         fabricMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'fabric').length,
+        gearMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'gear').length,
         materials: characterMaterialDiagnostics.slice()
       };
     },
@@ -2342,6 +2350,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         environmentAssetsRequested: environmentAssetState.requested,
         environmentAssetsLoaded: environmentAssetState.loaded,
         environmentAssetsFailed: environmentAssetState.failed,
+        environmentAssetErrors: environmentAssetState.errors.slice(),
         controlRoomLoaded: environmentAssetState.controlRoomLoaded,
         workshopLoaded: environmentAssetState.workshopLoaded,
         generatorHallLoaded: environmentAssetState.generatorHallLoaded,
@@ -2431,6 +2440,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       };
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
+        loadErrors: actor.loadErrors.slice(),
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
         modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions,
         bodyShapeScale: actor.bodyShapeScale || null, visualScale: actor.visualScale || null,

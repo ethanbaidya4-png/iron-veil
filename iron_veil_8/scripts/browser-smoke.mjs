@@ -27,6 +27,7 @@ let mobilePage;
 let reviewPage;
 const pageErrors = [];
 const failedRequests = [];
+const glbResponses = [];
 try {
   let ready = false;
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -80,6 +81,11 @@ try {
     pageErrors.push({ text: message.text(), location: message.location(), args });
   });
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' }));
+  page.on('response', response => {
+    if (/\.glb(?:$|\?)/i.test(response.url())) {
+      glbResponses.push({ url: response.url(), status: response.status(), statusText: response.statusText() });
+    }
+  });
 
   await page.goto(origin + '/?smoke=1', { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForFunction(() => !!window.__IRON_VEIL_DEBUG__, undefined, { timeout: 90000 });
@@ -149,6 +155,7 @@ try {
       && details.environmentAssetsRequested === 7
       && details.environmentAssetsLoaded === 7
       && details.environmentAssetsFailed === 0
+      && details.environmentAssetErrors.length === 0
       && details.controlRoomLoaded === true
       && details.workshopLoaded === true
       && details.generatorHallLoaded === true
@@ -223,6 +230,9 @@ try {
   assert.ok(postInsertionState.weaponFinishSettings.metalness < 0.8 && postInsertionState.weaponFinishSettings.roughness > 0.5, 'VX-9 phosphate finish must remain readable under low-key storm lighting.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
   assert.ok(postInsertionState.characterMaterials && Array.isArray(postInsertionState.characterMaterials.materials), 'Operator skin/fabric PBR diagnostics must be available for visual review.');
+  assert.ok(postInsertionState.characterMaterials.skinMaterialCount >= 4, 'Both source GLBs must contribute named skin/face materials.');
+  assert.ok(postInsertionState.characterMaterials.fabricMaterialCount >= 8, 'Camo_Field, Olive, Coyote, straps, armband and bag materials must use cloth response.');
+  assert.ok(postInsertionState.characterMaterials.gearMaterialCount >= 6, 'Leather, sole, helmet, glove and canteen surfaces must use equipment response.');
   assert.ok(postInsertionState.squad[0].modelHeight >= 0.87 && postInsertionState.squad[0].modelHeight <= 0.90, 'Rook must retain the 1.38 m normalized height target.');
   assert.ok(postInsertionState.squad[1].modelHeight >= 0.84 && postInsertionState.squad[1].modelHeight <= 0.88, 'Elena must retain the 1.34 m normalized height target.');
   assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.55), 'Squad height must remain below Alex first-person eye reference.');
@@ -442,6 +452,7 @@ try {
       && details.environmentAssetsRequested === 7
       && details.environmentAssetsLoaded === 7
       && details.environmentAssetsFailed === 0
+      && details.environmentAssetErrors.length === 0
       && details.controlRoomLoaded === true
       && details.workshopLoaded === true
       && details.generatorHallLoaded === true
@@ -480,7 +491,8 @@ try {
     { file: '12-relay-station-establishing.png', title: 'High-altitude relay station — establishing view', note: 'The full secured communications campus, surrounding valley and access road.', position: [31, 12, 25], target: [0, 2, -7], fov: 68 },
     { file: '13-motor-pool-and-fuel-yard.png', title: 'Motor pool and power-support yard', note: 'Covered service bay, diesel storage, equipment store and transformer yard.', position: [26, 6, 4], target: [14, 2, -13], fov: 64 },
     { file: '14-workshop-and-gatehouse.png', title: 'Workshop and controlled entrance', note: 'Maintenance workshop, gate arch, station identity sign and security control.', position: [-25, 6, 15], target: [-9, 2, 6], fov: 65 },
-    { file: '15-pbr-wet-surface-detail.png', title: 'Photographic wet surfaces and rain ripples', note: 'Close view of asphalt aggregate, the water normal response and expanding rain rings.', position: [-8, 2.1, -1], target: [-10, 0.12, 7], fov: 52 }
+    { file: '15-pbr-wet-surface-detail.png', title: 'Photographic wet surfaces and rain ripples', note: 'Close view of asphalt aggregate, the water normal response and expanding rain rings.', position: [-8, 2.1, -1], target: [-10, 0.12, 7], fov: 52 },
+    { file: '16-operator-material-closeup.png', title: 'Rook and Elena — skin, camouflage and equipment materials', note: 'Actual imported squad assets at close range, showing skin, uniform fabric, webbing and carried kit.', position: [squadCentre.x, 2.0, squadCentre.z + 5.5], target: [squadCentre.x, 1.05, squadCentre.z], fov: 68 }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });
@@ -549,6 +561,7 @@ ${reviewViews.map(view => `<figure><img src="${view.file}" alt="${view.title}"><
   console.error('Mobile diagnostic state:', JSON.stringify(mobilePage ? diagnosticState : null));
   console.error('Browser errors:', JSON.stringify(pageErrors));
   console.error('Failed requests:', JSON.stringify(failedRequests));
+  console.error('GLB HTTP responses:', JSON.stringify(glbResponses));
   console.error('Browser smoke test server output:', serverOutput);
   process.exitCode = 1;
 } finally {
