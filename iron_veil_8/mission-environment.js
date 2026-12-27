@@ -328,6 +328,34 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     color: 0xd9a75d, emissive: 0x6a3514, emissiveIntensity: 0.9, roughness: 0.4
   });
   const colliders = [];
+  const environmentAssetState = {
+    requested: 0, loaded: 0, failed: 0,
+    controlRoomLoaded: false, workshopLoaded: false, generatorHallLoaded: false,
+    guardTowerLoaded: false, substationLoaded: false,
+    screeSlopeInstances: 0, screeSlopeTriangles: 0,
+    juniperShrubInstances: 0, grassClumpInstances: 0
+  };
+  const environmentModelLoader = new GLTFLoader();
+  function countModelTriangles(model) {
+    let triangles = 0;
+    model.traverse(node => {
+      if (!node.isMesh || !node.geometry) return;
+      triangles += node.geometry.index ? node.geometry.index.count / 3
+        : (node.geometry.attributes.position?.count || 0) / 3;
+    });
+    return Math.round(triangles);
+  }
+  function requestEnvironmentModel(filename, onLoaded) {
+    environmentAssetState.requested++;
+    const url = new URL('./assets/environment/models/' + filename, import.meta.url).href;
+    environmentModelLoader.load(url, gltf => {
+      environmentAssetState.loaded++;
+      onLoaded(gltf.scene, gltf);
+    }, undefined, error => {
+      environmentAssetState.failed++;
+      console.warn('IRON VEIL: environment GLB failed to load:', filename, error?.message || error);
+    });
+  }
 
   function addBox(parent, x, y, z, sx, sy, sz, mat, collision = false) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
@@ -601,9 +629,25 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   ];
   const isClearScatterPoint = (x, z, margin = 0) =>
     keepOuts.every(zone => Math.abs(x - zone.x) > zone.rx + margin || Math.abs(z - zone.z) > zone.rz + margin);
+  function placeEnvironmentModel(model, { x, z, scale = 1, yaw = 0, groundY = 0, castShadow = true }) {
+    model.rotation.y = yaw;
+    model.scale.setScalar(scale);
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    model.position.set(x, groundY - bounds.min.y, z);
+    model.updateMatrixWorld(true);
+    model.traverse(node => {
+      if (!node.isMesh) return;
+      node.castShadow = castShadow;
+      node.receiveShadow = true;
+      node.frustumCulled = true;
+    });
+    root.add(model);
+    return model;
+  }
 
   const gravelGeometry = new THREE.DodecahedronGeometry(0.16, 0);
-  const gravelInstances = new THREE.InstancedMesh(gravelGeometry, rock, 112);
+  const gravelInstances = new THREE.InstancedMesh(gravelGeometry, weatheredBoulder, 112);
   gravelInstances.name = 'VALLEY_GRAVEL_INSTANCED';
   gravelInstances.castShadow = false;
   gravelInstances.receiveShadow = true;
@@ -630,188 +674,69 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   if (gravelInstances.instanceColor) gravelInstances.instanceColor.needsUpdate = true;
   root.add(gravelInstances);
 
-  const scrubPositions = [
-    -0.075,0,0, 0.018,0.52,0, 0.012,0,0.012,
-     0,0,-0.07, -0.018,0.43,0.02, 0.012,0,0.018,
-     0.065,0,0.025, 0.015,0.48,-0.018, -0.012,0,0.012,
-     0.03,0,0.06, -0.012,0.38,-0.02, -0.012,0,-0.015
+  const juniperSites = [
+    [-31, -13], [-30, -2], [-31, 10], [-27, 21],
+    [29, -25], [31, -12], [30, 2], [28, 18]
   ];
-  const scrubGeometry = new THREE.BufferGeometry();
-  scrubGeometry.setAttribute('position', new THREE.Float32BufferAttribute(scrubPositions, 3));
-  scrubGeometry.setIndex([0,1,2,3,4,5,6,7,8,9,10,11]);
-  scrubGeometry.computeVertexNormals();
-  const scrubMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide
+  const grassSites = [
+    [-33, -18], [-32, -8], [-34, 4], [-32, 16], [-24, 25],
+    [-16, 28], [-6, 30], [7, 31], [18, 28], [27, 24],
+    [33, 14], [34, 3], [33, -8], [30, -20], [21, -29], [-24, -26]
+  ];
+  requestEnvironmentModel('juniper-shrub-v1-lod2.glb', source => {
+    for (let i = 0; i < juniperSites.length; i++) {
+      const [x, z] = juniperSites[i];
+      if (!isClearScatterPoint(x, z, 1.1)) continue;
+      placeEnvironmentModel(source.clone(true), {
+        x, z, scale: 0.42 + (i % 3) * 0.035, yaw: i * 0.83,
+        groundY: terrainHeightAt(x, z), castShadow: false
+      });
+      environmentAssetState.juniperShrubInstances++;
+    }
   });
-  const scrubInstances = new THREE.InstancedMesh(scrubGeometry, scrubMaterial, 64);
-  const scrubTint = new THREE.Color();
-  const scrubPalette = [0x65745e, 0x778069, 0x526758, 0x85856a, 0x596e60];
-  scrubInstances.name = 'ALPINE_SCRUB_INSTANCED';
-  scrubInstances.castShadow = false;
-  scrubInstances.receiveShadow = true;
-  let scrubPlaced = 0;
-  attempts = 0;
-  while (scrubPlaced < scrubInstances.count && attempts < 1600) {
-    attempts++;
-    const x = (scatterRandom() - 0.5) * 62;
-    const z = (scatterRandom() - 0.5) * 62;
-    if (!isClearScatterPoint(x, z, 1.1)) continue;
-    if (Math.abs(x) < 7 && Math.abs(z) < 8) continue;
-    const height = 0.42 + scatterRandom() * 0.55;
-    scatterDummy.position.set(x, terrainHeightAt(x, z), z);
-    scatterDummy.rotation.set(0, scatterRandom() * Math.PI * 2, 0);
-    scatterDummy.scale.set(0.75 + scatterRandom() * 0.75, height, 0.75 + scatterRandom() * 0.75);
-    scatterDummy.updateMatrix();
-    scrubInstances.setMatrixAt(scrubPlaced, scatterDummy.matrix);
-    scrubInstances.setColorAt(scrubPlaced, scrubTint.setHex(scrubPalette[scrubPlaced % scrubPalette.length]));
-    scrubPlaced++;
-  }
-  scrubInstances.count = scrubPlaced;
-  scrubInstances.instanceMatrix.needsUpdate = true;
-  if (scrubInstances.instanceColor) scrubInstances.instanceColor.needsUpdate = true;
-  root.add(scrubInstances);
-
-
+  requestEnvironmentModel('grass-clump-v1-lod1.glb', source => {
+    for (let i = 0; i < grassSites.length; i++) {
+      const [x, z] = grassSites[i];
+      if (!isClearScatterPoint(x, z, 0.5) || (Math.abs(x) < 8 && Math.abs(z) < 12)) continue;
+      placeEnvironmentModel(source.clone(true), {
+        x, z, scale: 0.76 + (i % 4) * 0.08, yaw: i * 1.17,
+        groundY: terrainHeightAt(x, z), castShadow: false
+      });
+      environmentAssetState.grassClumpInstances++;
+    }
+  });
 
   // Rock shoulders frame the playable approach without closing the sightline.
-  function createWeatheredOutcropGeometry(seed) {
-    const geometry = new THREE.SphereGeometry(1, 72, 56);
-    const position = geometry.attributes.position;
-    for (let vertex = 0; vertex < position.count; vertex++) {
-      const x = position.getX(vertex);
-      const y = position.getY(vertex);
-      const z = position.getZ(vertex);
-      const broad = Math.sin(x * 4.7 + y * 2.9 + seed)
-        * Math.cos(z * 4.1 - y * 3.2 + seed * 0.7);
-      const fracture = Math.sin(x * 15.3 + z * 11.2 + seed * 1.9)
-        * Math.cos(y * 13.4 - z * 8.6 + seed);
-      const strata = Math.sin((x * 0.72 + z * 0.38) * 17 + y * 2.8 + seed * 2.2)
-        * Math.cos((z - x * 0.24) * 9.5 - seed);
-      const scale = 1 + broad * 0.095 + fracture * 0.027 + strata * 0.018;
-      position.setXYZ(
-        vertex,
-        x * scale + strata * 0.012,
-        y * scale + broad * 0.018,
-        z * scale + fracture * 0.009
-      );
+  requestEnvironmentModel('scree-slope-v1-lod2.glb', source => {
+    const sourceTriangles = countModelTriangles(source);
+    for (const [index, [x, z]] of [[-56, -5], [56, -10]].entries()) {
+      const scree = source.clone(true);
+      placeEnvironmentModel(scree, {
+        x, z, scale: 1.08, yaw: index ? Math.PI : 0,
+        groundY: mountainHeightAt(x, z), castShadow: true
+      });
+      scree.name = 'CC0_MOUNTAIN_SCREE_SLOPE_' + index;
+      environmentAssetState.screeSlopeInstances++;
+      environmentAssetState.screeSlopeTriangles += sourceTriangles;
     }
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    return geometry;
-  }
-  let outcropTriangleCount = 0;
-  for (const [index, [x, z, sx, sy, sz]] of [
-    [-58, -7, 7, 13, 20], [58, -18, 8, 14, 20],
-    [-18, 60, 7, 12, 19], [35, 60, 8, 14, 20]
-  ].entries()) {
-    const geometry = createWeatheredOutcropGeometry(index + 4.2);
-    outcropTriangleCount += geometry.index ? geometry.index.count / 3 : geometry.attributes.position.count / 3;
-    const outcrop = new THREE.Mesh(geometry, weatheredBoulder);
-    outcrop.name = 'WEATHERED_PHOTO_PBR_CLIFF_OUTCROP_' + index;
-    // Embed each tall cliff buttress into the new continuous slope so it reads
-    // as exposed bedrock, not a boulder resting on the valley floor.
-    outcrop.position.set(x, mountainHeightAt(x, z) + sy * 0.22, z);
-    outcrop.scale.set(sx, sy, sz);
-    outcrop.rotation.set(0.11, Math.abs(x) > Math.abs(z) ? 0 : Math.PI / 2, 0.06);
-    outcrop.castShadow = true;
-    outcrop.receiveShadow = true;
-    root.add(outcrop);
-  }
+  });
 
-  // Communications compound: relay hut, generator cabinet, antenna mast and fencing.
-  addRoundedBox(root, -5, 1.55, -15, 9, 3.1, 7, stationWallMaterial, true, 0.075);
-  addRoundedBox(root, -5, 3.18, -15, 9.3, 0.18, 7.3, darkSteel, false, 0.045);
-  addBox(root, -5, 1.55, -11.42, 1.65, 2.15, 0.12, darkSteel);
-  addBox(root, -7.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
-  addBox(root, -2.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
-  addBox(root, -1, 0.9, -10, 1.6, 1.8, 1.1, darkSteel, true);
-  addBox(root, -1, 1.88, -10, 1.68, 0.14, 1.18, amber);
-  addRoundedBox(root, 9, 1.45, -6, 8, 2.9, 8, stationWallMaterial, true, 0.07);
-  addRoundedBox(root, 9, 2.97, -6, 8.25, 0.16, 8.25, darkSteel, false, 0.045);
-  addBox(root, 9, 1.8, -1.92, 2.0, 1.0, 0.12, glass);
-  addBox(root, 12.3, 0.85, -1.9, 0.9, 1.7, 0.9, darkSteel);
-  addBox(root, 12.3, 1.8, -1.9, 0.95, 0.12, 0.95, amber);
+  addRoundedBox(root, -5, 0.13, -15, 9.4, 0.26, 7.4, wetConcrete, false, 0.045);
+  colliders.push({ x: -5, y: 1.8, z: -15, hx: 4.35, hy: 1.8, hz: 3.35 });
+  addRoundedBox(root, 9, 0.13, -6, 8.7, 0.26, 8.7, wetConcrete, false, 0.045);
+  colliders.push({ x: 9, y: 1.45, z: -6, hx: 3.8, hy: 1.45, hz: 3.8 });
 
-  // Roof ribs, HVAC cowls and louvres give the communications huts a built,
-  // weather-exposed industrial profile without adding dynamic lights.
-  const roofRibGeometry = new THREE.BoxGeometry(0.045, 0.035, 7.05);
-  const roofRibCount = 16;
-  const roofRibs = new THREE.InstancedMesh(roofRibGeometry, steel, roofRibCount);
-  roofRibs.name = 'COMMS_ROOF_RIBS';
-  roofRibs.castShadow = false;
-  roofRibs.receiveShadow = true;
-  for (let i = 0; i < roofRibCount; i++) {
-    const firstRoof = i < 8;
-    const index = firstRoof ? i : i - 8;
-    const x = firstRoof ? -8.55 + index * 1.02 : 5.65 + index * 0.96;
-    scatterDummy.position.set(x, firstRoof ? 3.29 : 3.075, firstRoof ? -15 : -6);
-    scatterDummy.rotation.set(0, 0, 0);
-    scatterDummy.scale.set(1, 1, firstRoof ? 1 : 1.14);
-    scatterDummy.updateMatrix();
-    roofRibs.setMatrixAt(i, scatterDummy.matrix);
-  }
-  roofRibs.instanceMatrix.needsUpdate = true;
-  root.add(roofRibs);
-
-  const roofVentMat = material(0x303b3c, 0.64, 0.32);
-  const ventHousing = addBox(root, -7.8, 3.48, -15, 1.15, 0.36, 1.05, darkSteel);
-  addBox(root, -7.8, 3.69, -15, 1.22, 0.07, 1.12, steel);
-  for (let i = 0; i < 5; i++) {
-    const louvre = addBox(root, -7.8, 3.47, -15.38 + i * 0.16, 0.94, 0.045, 0.035, roofVentMat);
-    louvre.rotation.x = -0.18;
-  }
-  addBox(root, 11.3, 3.3, -7.2, 1.0, 0.32, 0.72, darkSteel);
-  addBox(root, 11.3, 3.49, -7.2, 1.08, 0.06, 0.8, steel);
-  const conduitCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.18, 1.0, -11.35),
-    new THREE.Vector3(-0.18, 0.72, -11.22),
-    new THREE.Vector3(-0.18, 0.48, -10.95),
-    new THREE.Vector3(-0.18, 0.48, -10.55)
-  ]);
-  const wallConduit = new THREE.Mesh(new THREE.TubeGeometry(conduitCurve, 12, 0.028, 6, false), roofVentMat);
-  wallConduit.castShadow = false;
-  root.add(wallConduit);
-
-  // Painted-steel window guards, door jambs and corner protection. All trim
-  // shares one instanced batch to keep the added compound detail draw-call cheap.
-  const facadeTrimSpecs = [];
-  for (const centerX of [-7.5, -2.5]) {
-    facadeTrimSpecs.push(
-      [centerX - 0.68, 2.05, -11.275, 0.06, 0.92, 0.1],
-      [centerX + 0.68, 2.05, -11.275, 0.06, 0.92, 0.1],
-      [centerX, 2.51, -11.275, 1.42, 0.06, 0.1],
-      [centerX, 1.59, -11.275, 1.42, 0.06, 0.1],
-      [centerX, 2.05, -11.275, 0.035, 0.82, 0.1]
-    );
-  }
-  facadeTrimSpecs.push(
-    [-5.9, 1.55, -11.29, 0.075, 2.24, 0.12],
-    [-4.1, 1.55, -11.29, 0.075, 2.24, 0.12],
-    [-5, 2.67, -11.29, 1.88, 0.075, 0.12],
-    [-9.37, 1.55, -11.29, 0.075, 3.02, 0.12],
-    [-0.63, 1.55, -11.29, 0.075, 3.02, 0.12]
-  );
-  const facadeTrimInstances = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1, 1, 1), steel, facadeTrimSpecs.length
-  );
-  facadeTrimInstances.name = 'COMMS_FACADE_TRIM_INSTANCED';
-  facadeTrimInstances.castShadow = false;
-  facadeTrimInstances.receiveShadow = true;
-  for (let i = 0; i < facadeTrimSpecs.length; i++) {
-    const [x, y, z, sx, sy, sz] = facadeTrimSpecs[i];
-    scatterDummy.position.set(x, y, z);
-    scatterDummy.rotation.set(0, 0, 0);
-    scatterDummy.scale.set(sx, sy, sz);
-    scatterDummy.updateMatrix();
-    facadeTrimInstances.setMatrixAt(i, scatterDummy.matrix);
-  }
-  facadeTrimInstances.instanceMatrix.needsUpdate = true;
-  root.add(facadeTrimInstances);
-  
   // The site is a remote high-altitude military communications and power relay
   // station, not a pair of isolated houses. Add its service buildings and
   // equipment yards around the perimeter while keeping the mission corridor open.
   const stationStructureNames = ['COMMS_RELAY_BLOCK', 'BACKUP_GENERATOR_HOUSE'];
+  requestEnvironmentModel('control-room-v1-lod1.glb', model => {
+    placeEnvironmentModel(model, {
+      x: -5, z: -15, scale: 1.0, yaw: Math.PI,
+      groundY: terrainHeightAt(-5, -15), castShadow: true
+    });
+    environmentAssetState.controlRoomLoaded = true;
+  });
   const stationOutbuildingCount = 5;
   const stationStats = {
     gatehouseCount: 0,
@@ -918,11 +843,20 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     return module;
   }
 
-  addStationModule({
-    name: 'MOUNTAIN_RELAY_MAINTENANCE_WORKSHOP',
-    type: 'vehicle and field-equipment maintenance',
-    x: -15.5, z: 4.25, width: 8.1, depth: 5.8, height: 3.15,
-    doorWidth: 3.2, windowOffsets: [-2.75, 2.75], rollUpShutter: true, ventSide: 'left'
+  requestEnvironmentModel('warehouse-v2-lod2.glb', source => {
+    const generatorHall = source.clone(true);
+    placeEnvironmentModel(source, {
+      x: -15.5, z: 4.25, scale: 0.23, yaw: Math.PI / 2,
+      groundY: terrainHeightAt(-15.5, 4.25), castShadow: true
+    });
+    placeEnvironmentModel(generatorHall, {
+      x: 9, z: -6, scale: 0.19, yaw: 0,
+      groundY: terrainHeightAt(9, -6), castShadow: true
+    });
+    colliders.push({ x: -15.5, y: 1.25, z: 4.25, hx: 4.25, hy: 1.25, hz: 3.1 });
+    stationStructureNames.push('MOUNTAIN_RELAY_MAINTENANCE_WORKSHOP');
+    environmentAssetState.workshopLoaded = true;
+    environmentAssetState.generatorHallLoaded = true;
   });
   addStationModule({
     name: 'MOUNTAIN_RELAY_CREW_SUPPORT_BLOCK',
@@ -1068,16 +1002,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   }
   stationStats.waterTankCount = 1;
 
-  // Transformer and switchgear yard beside the generator building.
-  addBox(root, 15.55, 0.95, -1.15, 3.4, 1.9, 2.45, stationDoorMaterial);
-  for (let i = 0; i < 9; i++) {
-    addBox(root, 14.0 + i * 0.38, 1.0, -2.43, 0.075, 1.45, 0.12, stationTrimMaterial);
-  }
-  for (const x of [14.5, 15.55, 16.6]) {
-    addCylinder(root, x, 2.22, -1.15, 0.16, 0.44, stationWarningMaterial, 10);
-    addCylinder(root, x, 2.55, -1.15, 0.1, 0.28, stationTrimMaterial, 10);
-  }
-  addBox(root, 15.55, 2.0, -2.55, 3.65, 0.12, 0.16, stationTrimMaterial);
+  requestEnvironmentModel('substation-v2-lod2.glb', model => {
+    placeEnvironmentModel(model, {
+      x: 15.55, z: -1.15, scale: 0.235, yaw: Math.PI / 2,
+      groundY: terrainHeightAt(15.55, -1.15), castShadow: true
+    });
+    environmentAssetState.substationLoaded = true;
+  });
 
   // A framed, legible station sign and open vehicle gate establish the place.
   addBox(root, -4.35, 2.0, 10.0, 0.38, 4.0, 0.48, stationTrimMaterial);
@@ -1130,25 +1061,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     root.add(edgeMesh);
   }
 
-  const mast = new THREE.Group();
-  mast.position.set(-17, 0, -19);
-  root.add(mast);
-  addCylinder(mast, 0, 5.1, 0, 0.16, 10.2, steel, 8);
-  for (let y = 1.1; y < 9.5; y += 1.35) {
-    addBox(mast, 0, y, 0, 0.72, 0.07, 0.07, darkSteel);
-    addBox(mast, 0, y, 0, 0.07, 0.07, 0.72, darkSteel);
-  }
-  const dish = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.11, 8, 28), steel);
-  dish.position.set(0, 6.7, -0.48);
-  dish.rotation.x = 0.55;
-  mast.add(dish);
-  addCylinder(mast, 0, 6.7, -0.42, 0.055, 2.2, steel, 8);
-  const beacon = new THREE.PointLight(0x75c6d0, 2.0, 22);
-  beacon.position.set(-17, 10, -19);
-  root.add(beacon);
-  const beaconBulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0x9ff7ed }));
-  beaconBulb.position.copy(beacon.position);
-  root.add(beaconBulb);
+  requestEnvironmentModel('military-guard-tower-v1-lod2.glb', model => {
+    placeEnvironmentModel(model, {
+      x: -18.5, z: -20.0, scale: 0.76, yaw: Math.PI / 2,
+      groundY: terrainHeightAt(-18.5, -20.0), castShadow: true
+    });
+    environmentAssetState.guardTowerLoaded = true;
+  });
 
   // Fence posts and rails define the compound perimeter.
   for (const z of [-25, -20, -15, -10, -5, 0, 5, 10]) {
@@ -1224,26 +1143,36 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   waterRelief.normalMap.repeat.set(2.6, 1.8);
   waterRelief.roughnessMap.repeat.set(2.6, 1.8);
   const puddleMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x9fb6b8, metalness: 0.035, roughness: 0.14,
+    color: 0x60777d, metalness: 0.015, roughness: 0.11,
     normalMap: waterRelief.normalMap,
     roughnessMap: waterRelief.roughnessMap,
-    normalScale: new THREE.Vector2(0.3, 0.3),
-    clearcoat: 0.88, clearcoatRoughness: 0.12,
-    envMapIntensity: 1.25,
-    transparent: true, opacity: 0.68, depthWrite: false
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    clearcoat: 1.0, clearcoatRoughness: 0.055,
+    envMapIntensity: 1.55,
+    transparent: false, opacity: 1, depthWrite: true
   });
   const puddleSpecs = [
     [-12, 8, 4.6, 2.3], [3, 18, 5.2, 2.0], [15, 8, 3.5, 1.8],
     [-6, -4, 3.4, 1.4], [11, -17, 4.2, 1.7], [-25, -8, 2.2, 1.0],
     [25, 8, 2.6, 1.1], [0, 30, 3.2, 1.2]
   ];
-  const puddleGeometry = new THREE.CircleGeometry(1, 24);
+  const puddleShape = new THREE.Shape();
+  for (let i = 0; i <= 48; i++) {
+    const angle = (i / 48) * Math.PI * 2;
+    const radius = 1 + Math.sin(angle * 3 + 0.6) * 0.105
+      + Math.sin(angle * 5 - 1.2) * 0.065 + Math.cos(angle * 9 + 0.3) * 0.035;
+    const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius;
+    if (i === 0) puddleShape.moveTo(x, y);
+    else puddleShape.lineTo(x, y);
+  }
+  puddleShape.closePath();
+  const puddleGeometry = new THREE.ShapeGeometry(puddleShape, 48);
   const puddles = new THREE.InstancedMesh(puddleGeometry, puddleMaterial, puddleSpecs.length);
   puddles.name = 'VALLEY_WATER_PUDDLES_INSTANCED';
   puddles.castShadow = false;
-  puddles.receiveShadow = false;
+  puddles.receiveShadow = true;
   const puddleTint = new THREE.Color();
-  const puddlePalette = [0x718b91, 0x839596, 0x5b747d, 0x91a0a0];
+  const puddlePalette = [0x445f67, 0x536c73, 0x3c5862, 0x60777d];
   for (let i = 0; i < puddleSpecs.length; i++) {
     const [x, z, sx, sz] = puddleSpecs[i];
     scatterDummy.position.set(x, terrainHeightAt(x, z) + 0.009, z);
@@ -1601,6 +1530,46 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     });
   }
 
+  const characterMaterialDiagnostics = [];
+  const characterMaterialCache = new WeakMap();
+  function tuneCharacterSurface(source, actorName) {
+    if (!source || typeof source !== 'object') return source;
+    if (characterMaterialCache.has(source)) return characterMaterialCache.get(source);
+    const name = String(source.name || '').toLowerCase();
+    const skinLike = /skin|face|flesh|body|head/.test(name);
+    const fabricLike = /cloth|fabric|uniform|shirt|trouser|pants|vest|webbing|backpack|strap|sleeve/.test(name);
+    if (!skinLike && !fabricLike) {
+      characterMaterialCache.set(source, source);
+      return source;
+    }
+    const physical = new THREE.MeshPhysicalMaterial().copy(source);
+    physical.name = source.name || (skinLike ? 'operator-skin' : 'operator-fabric');
+    physical.metalness = 0;
+    if (skinLike) {
+      physical.roughness = Math.max(0.62, physical.roughness ?? 0.78);
+      physical.sheen = 0.075;
+      physical.sheenColor = new THREE.Color(0x987969);
+      physical.sheenRoughness = 0.84;
+    } else {
+      physical.roughness = Math.max(0.76, physical.roughness ?? 0.86);
+      physical.sheen = 0.2;
+      physical.sheenColor = new THREE.Color(0x777d70);
+      physical.sheenRoughness = 0.91;
+      physical.clearcoat = 0;
+    }
+    physical.envMapIntensity = Math.min(0.85, physical.envMapIntensity ?? 1);
+    characterMaterialCache.set(source, physical);
+    characterMaterialDiagnostics.push({
+      actor: actorName, name: physical.name,
+      category: skinLike ? 'skin' : 'fabric',
+      roughness: Number(physical.roughness.toFixed(3)),
+      metalness: Number(physical.metalness.toFixed(3)),
+      sheen: Number(physical.sheen.toFixed(3)),
+      hasColorMap: !!physical.map, hasNormalMap: !!physical.normalMap
+    });
+    return physical;
+  }
+
   async function loadRiggedSquadModel(actor) {
     const spec = squadModelSpecs[actor.name];
     if (!spec) return;
@@ -1656,6 +1625,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       model.position.y -= normalized.min.y;
       model.traverse(node => {
         if (node.isMesh) {
+          const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
+          const tunedMaterials = sourceMaterials.map(entry => tuneCharacterSurface(entry, actor.name));
+          node.material = Array.isArray(node.material) ? tunedMaterials : tunedMaterials[0];
           node.castShadow = true;
           node.receiveShadow = true;
           node.frustumCulled = true;
@@ -2328,6 +2300,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     get arrivalProgress() { return arrivalTime < 0 ? 1 : THREE.MathUtils.clamp(arrivalTime / arrivalDuration, 0, 1); },
     get helicopterVisible() { return helicopter.visible; },
     get helicopterPosition() { return helicopter.position.toArray().map(value => Number(value.toFixed(2))); },
+    characterMaterialSnapshot() {
+      return {
+        skinMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'skin').length,
+        fabricMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'fabric').length,
+        materials: characterMaterialDiagnostics.slice()
+      };
+    },
     visualMaterialSnapshot() {
       return [
         ['terrain', terrain.material],
@@ -2359,7 +2338,19 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         mountainLandscapeMeshCount: root.children.filter(child => child.name === 'CONTINUOUS_MOUNTAIN_LANDSCAPE').length,
         separateRidgeMeshCount: root.children.filter(child => child.name.startsWith('PHOTO_PBR_VALLEY_RIDGE_') || child.name.startsWith('PHOTO_PBR_VALLEY_SPUR_')).length,
         mountainSlopeProfile,
-        outcropTriangleCount,
+        outcropTriangleCount: 0,
+        environmentAssetsRequested: environmentAssetState.requested,
+        environmentAssetsLoaded: environmentAssetState.loaded,
+        environmentAssetsFailed: environmentAssetState.failed,
+        controlRoomLoaded: environmentAssetState.controlRoomLoaded,
+        workshopLoaded: environmentAssetState.workshopLoaded,
+        generatorHallLoaded: environmentAssetState.generatorHallLoaded,
+        guardTowerLoaded: environmentAssetState.guardTowerLoaded,
+        substationLoaded: environmentAssetState.substationLoaded,
+        screeSlopeInstances: environmentAssetState.screeSlopeInstances,
+        screeSlopeTriangles: environmentAssetState.screeSlopeTriangles,
+        juniperShrubInstances: environmentAssetState.juniperShrubInstances,
+        grassClumpInstances: environmentAssetState.grassClumpInstances,
         photoRockMapsLoaded: photoRockTextureState.loaded,
         photoRockMapsFailed: photoRockTextureState.failed,
         photoBoulderMapsLoaded: photoBoulderTextureState.loaded,
@@ -2373,9 +2364,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         puddleRippleCount: puddleRipples.length,
         waterNormalMap: !!puddleMaterial.normalMap,
         gravelInstances: gravelInstances.count,
-        scrubInstances: scrubInstances.count,
-        roofRibInstances: roofRibs.count,
-        facadeTrimInstances: facadeTrimInstances.count,
+        scrubInstances: environmentAssetState.juniperShrubInstances + environmentAssetState.grassClumpInstances,
+        roofRibInstances: 0,
+        facadeTrimInstances: 0,
         facilityStructureCount: stationStructureNames.length,
         facilityOutbuildingCount: stationStructureNames.length - 2,
         facilityStructureNames: stationStructureNames.slice(),

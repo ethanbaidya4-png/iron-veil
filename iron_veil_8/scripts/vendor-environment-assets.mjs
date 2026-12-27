@@ -1,4 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +29,25 @@ const hdrAsset = {
   name: 'kloofendal-overcast-1k.hdr',
   url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_overcast_1k.hdr'
 };
+const modelDir = resolve(targetDir, 'models');
+const models = [
+  { name: 'control-room-v1-lod1.glb', url: 'https://tevy.dev/models/control-room/v1/lod1.glb', maxBytes: 900000 },
+  { name: 'warehouse-v2-lod2.glb', url: 'https://tevy.dev/models/warehouse/v2/lod2.glb', maxBytes: 400000 },
+  { name: 'military-guard-tower-v1-lod2.glb', url: 'https://tevy.dev/models/military-guard-tower/v1/lod2.glb', maxBytes: 400000 },
+  { name: 'substation-v2-lod2.glb', url: 'https://tevy.dev/models/substation/v2/lod2.glb', maxBytes: 350000 },
+  { name: 'scree-slope-v1-lod2.glb', url: 'https://tevy.dev/models/scree-slope/v1/lod2.glb', maxBytes: 400000 },
+  { name: 'juniper-shrub-v1-lod2.glb', url: 'https://tevy.dev/models/juniper-shrub/v1/lod2.glb', maxBytes: 200000 },
+  { name: 'grass-clump-v1-lod1.glb', url: 'https://tevy.dev/models/grass-clump/v1/lod1.glb', maxBytes: 350000 }
+];
+function validateGlb(buffer, name, maxBytes) {
+  if (buffer.length < 12000 || buffer.length > maxBytes
+      || buffer.toString('ascii', 0, 4) !== 'glTF'
+      || buffer.readUInt32LE(4) !== 2
+      || buffer.readUInt32LE(8) !== buffer.length) {
+    throw new Error(name + ' is not a valid GLB 2.0 file or exceeded its LOD asset budget.');
+  }
+  return createHash('sha256').update(buffer).digest('hex');
+}
 
 function validateJpeg(buffer, name) {
   if (buffer.length < 16000 || buffer[0] !== 0xff || buffer[1] !== 0xd8) {
@@ -92,4 +112,22 @@ try {
   console.log('Vendored:', hdrAsset.name, Math.round(bytes.length / 1024), 'KiB');
 }
 
-console.log('Environment PBR sources: Dark Rock, Rock Boulder Dry, Concrete Wall 007, Green Metal Rust, Asphalt 02 and Kloofendal Overcast HDRI. Poly Haven assets are CC0.');
+await mkdir(modelDir, { recursive: true });
+for (const model of models) {
+  const target = resolve(modelDir, model.name);
+  try {
+    const existing = await readFile(target);
+    const digest = validateGlb(existing, model.name, model.maxBytes);
+    console.log('Already vendored and valid:', model.name, Math.round(existing.length / 1024), 'KiB', digest.slice(0, 12));
+    continue;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') console.warn('Replacing invalid local GLB:', model.name, error.message);
+  }
+  const bytes = await fetchAsset(model.url, model.name);
+  const digest = validateGlb(bytes, model.name, model.maxBytes);
+  const temp = target + '.download';
+  await writeFile(temp, bytes);
+  await rename(temp, target);
+  console.log('Vendored CC0 GLB:', model.name, Math.round(bytes.length / 1024), 'KiB', digest);
+}
+console.log('Environment sources: Poly Haven CC0 PBR/HDR plus pinned tevy CC0 GLB architecture, terrain and vegetation LODs.');

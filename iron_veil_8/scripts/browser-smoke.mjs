@@ -144,7 +144,19 @@ try {
       && details.stationConcreteMapsLoaded === 3
       && details.stationMetalMapsLoaded === 3
       && details.stationAsphaltMapsLoaded === 3
-      && details.stationPhotoMapsFailed === 0;
+      && details.stationPhotoMapsFailed === 0
+
+      && details.environmentAssetsRequested === 7
+      && details.environmentAssetsLoaded === 7
+      && details.environmentAssetsFailed === 0
+      && details.controlRoomLoaded === true
+      && details.workshopLoaded === true
+      && details.generatorHallLoaded === true
+      && details.guardTowerLoaded === true
+      && details.substationLoaded === true
+      && details.screeSlopeInstances === 2
+      && details.juniperShrubInstances >= 7
+      && details.grassClumpInstances >= 16;
   }, undefined, { timeout: 30000 });
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
@@ -170,7 +182,9 @@ try {
   assert.ok(mountainSlopeProfile && mountainSlopeProfile.lowerSlopeMean >= 4 && mountainSlopeProfile.lowerSlopeMean <= 12, 'The lower mountain shoulders must rise gradually out of the valley floor.');
   assert.ok(mountainSlopeProfile.upperSlopeMean >= 25 && mountainSlopeProfile.upperSlopeMean > mountainSlopeProfile.lowerSlopeMean * 2, 'Upper mountain slopes must continue climbing into higher terrain.');
   assert.ok(mountainSlopeProfile.highestPoint >= 35, 'Mountain peaks must rise naturally above the surrounding slopes.');
-  assert.ok(postInsertionState.environmentDetails.outcropTriangleCount >= 31000, 'Near-valley outcrops must use dense, smoothly shaded rock meshes.');
+  assert.equal(postInsertionState.environmentDetails.outcropTriangleCount, 0, 'The old floating procedural rock blobs must be removed.');
+  assert.equal(postInsertionState.environmentDetails.screeSlopeInstances, 2, 'Two real scree-fan assets must be embedded into the mountain toe.');
+  assert.ok(postInsertionState.environmentDetails.screeSlopeTriangles >= 6000, 'The paired scree assets must retain their mobile LOD detail.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsLoaded, 4, 'All four local photographic rock PBR maps must load.');
   assert.equal(postInsertionState.environmentDetails.photoRockMapsFailed, 0, 'Photographic rock materials must not fall back because of missing local assets.');
   assert.equal(postInsertionState.environmentDetails.photoBoulderMapsLoaded, 4, 'All four local weathered-boulder PBR maps must load.');
@@ -185,9 +199,11 @@ try {
   assert.equal(postInsertionState.environmentDetails.waterNormalMap, true, 'Reflective puddles must use a moving tangent-space water normal.');
 
   assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
-  assert.ok(postInsertionState.environmentDetails.scrubInstances >= 52 && postInsertionState.environmentDetails.scrubInstances <= 64, 'Instanced alpine scrub must fill the updated low-cost coverage budget.');
-  assert.equal(postInsertionState.environmentDetails.roofRibInstances, 16, 'Communications compound roof detailing must be instanced.');
-  assert.equal(postInsertionState.environmentDetails.facadeTrimInstances, 15, 'Window guards, door jambs and corner protection must use one facade-detail batch.');
+  assert.ok(postInsertionState.environmentDetails.juniperShrubInstances >= 7, 'Real juniper GLBs must replace the fake shrub silhouettes.');
+  assert.ok(postInsertionState.environmentDetails.grassClumpInstances >= 16, 'Real grass-clump GLBs must provide natural ground cover.');
+  assert.equal(postInsertionState.environmentDetails.environmentAssetsLoaded, 7, 'Every locally vendored CC0 environment model must load successfully.');
+  assert.equal(postInsertionState.environmentDetails.roofRibInstances, 0, 'Old box-structure roof ribs must be retired from the modeled control room.');
+  assert.equal(postInsertionState.environmentDetails.facadeTrimInstances, 0, 'Old facade-box trim must be retired from the modeled control room.');
   assert.ok(postInsertionState.environmentDetails.facilityStructureCount >= 7, 'The mountain relay must read as a staffed technical installation, not two isolated huts.');
   assert.ok(postInsertionState.environmentDetails.facilityOutbuildingCount >= 5, 'The relay campus must include its maintenance, crew, storage, gate and vehicle-support structures.');
   assert.ok(postInsertionState.environmentDetails.facilityStructureNames.includes('MOUNTAIN_RELAY_MAINTENANCE_WORKSHOP'), 'The site must include a vehicle and field-equipment workshop.');
@@ -206,6 +222,7 @@ try {
   assert.ok(postInsertionState.weaponScale.every(value => Math.abs(value - 0.82) < 0.001), 'VX-9 must use the reduced first-person presentation scale.');
   assert.ok(postInsertionState.weaponFinishSettings.metalness < 0.8 && postInsertionState.weaponFinishSettings.roughness > 0.5, 'VX-9 phosphate finish must remain readable under low-key storm lighting.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
+  assert.ok(postInsertionState.characterMaterials && Array.isArray(postInsertionState.characterMaterials.materials), 'Operator skin/fabric PBR diagnostics must be available for visual review.');
   assert.ok(postInsertionState.squad[0].modelHeight >= 0.87 && postInsertionState.squad[0].modelHeight <= 0.90, 'Rook must retain the 1.38 m normalized height target.');
   assert.ok(postInsertionState.squad[1].modelHeight >= 0.84 && postInsertionState.squad[1].modelHeight <= 0.88, 'Elena must retain the 1.34 m normalized height target.');
   assert.ok(postInsertionState.squad.every(actor => actor.playerEyeReference === 1.68 && actor.heightToEyeRatio < 0.55), 'Squad height must remain below Alex first-person eye reference.');
@@ -420,7 +437,19 @@ try {
       && details.stationConcreteMapsLoaded === 3
       && details.stationMetalMapsLoaded === 3
       && details.stationAsphaltMapsLoaded === 3
-      && details.stationPhotoMapsFailed === 0;
+      && details.stationPhotoMapsFailed === 0
+
+      && details.environmentAssetsRequested === 7
+      && details.environmentAssetsLoaded === 7
+      && details.environmentAssetsFailed === 0
+      && details.controlRoomLoaded === true
+      && details.workshopLoaded === true
+      && details.generatorHallLoaded === true
+      && details.guardTowerLoaded === true
+      && details.substationLoaded === true
+      && details.screeSlopeInstances === 2
+      && details.juniperShrubInstances >= 7
+      && details.grassClumpInstances >= 16;
   }, undefined, { timeout: 30000 });
 
   // Keep only the Three.js canvas and its cinematic vignette visible in each still.
