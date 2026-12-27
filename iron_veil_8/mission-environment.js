@@ -1556,12 +1556,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       characterMaterialCache.set(source, source);
       return source;
     }
-    // GLTFLoader commonly supplies MeshStandardMaterial instances. Three r160's
-    // MeshPhysicalMaterial.copy expects the physical-only clearcoat normal scale
-    // vector to exist, but standard materials do not define it.
+    // Some imported GLB materials omit optional colour fields. Three r160's
+    // MeshPhysicalMaterial.copy calls Color.copy unconditionally, so normalize
+    // these fields before converting the GLTFLoader material.
+    if (!source.color) source.color = new THREE.Color(0xffffff);
+    if (!source.emissive) source.emissive = new THREE.Color(0x000000);
+    if (!source.normalScale) source.normalScale = new THREE.Vector2(1, 1);
     if (!source.clearcoatNormalScale) source.clearcoatNormalScale = new THREE.Vector2(1, 1);
-    // MeshStandardMaterial does not define the physical-only iridescence
-    // thickness range; Three r160's MeshPhysicalMaterial.copy iterates it.
     if (!source.iridescenceThicknessRange) source.iridescenceThicknessRange = [100, 400];
     const physical = new THREE.MeshPhysicalMaterial().copy(source);
     physical.name = source.name || (skinLike ? 'operator-skin' : 'operator-fabric');
