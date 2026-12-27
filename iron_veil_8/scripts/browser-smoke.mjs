@@ -139,12 +139,17 @@ try {
   await page.waitForFunction(() => {
     const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
     return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0
-      && details.photoBoulderMapsLoaded === 4 && details.photoBoulderMapsFailed === 0;
+      && details.photoBoulderMapsLoaded === 4 && details.photoBoulderMapsFailed === 0
+      && details.hdrEnvironmentLoaded === true && details.hdrEnvironmentFailed === false
+      && details.stationConcreteMapsLoaded === 3
+      && details.stationMetalMapsLoaded === 3
+      && details.stationAsphaltMapsLoaded === 3
+      && details.stationPhotoMapsFailed === 0;
   }, undefined, { timeout: 30000 });
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
-  assert.equal(postInsertionState.visualMaterials.length, 8, 'Expected PBR QA for terrain, rock, concrete, steel, mountain rock and foreground boulder rock.');
+  assert.equal(postInsertionState.visualMaterials.length, 12, 'Expected PBR QA for terrain, rocks, station concrete, painted metal, asphalt and water.');
   assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
   const mountainMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'mountainRock');
   assert.ok(mountainMaterial && mountainMaterial.hasColorMap && mountainMaterial.hasNormalMap && mountainMaterial.hasRoughnessMap, 'Mountain ridges must use the local photo-based PBR rock material.');
@@ -167,6 +172,14 @@ try {
   assert.equal(postInsertionState.environmentDetails.photoRockMapsFailed, 0, 'Photographic rock materials must not fall back because of missing local assets.');
   assert.equal(postInsertionState.environmentDetails.photoBoulderMapsLoaded, 4, 'All four local weathered-boulder PBR maps must load.');
   assert.equal(postInsertionState.environmentDetails.photoBoulderMapsFailed, 0, 'Weathered-boulder materials must not fall back because of missing local assets.');
+  assert.equal(postInsertionState.environmentDetails.hdrEnvironmentLoaded, true, 'The local overcast HDR must generate a PMREM for image-based lighting.');
+  assert.equal(postInsertionState.environmentDetails.hdrEnvironmentFailed, false, 'The environment-lighting source must not silently fail.');
+  assert.equal(postInsertionState.environmentDetails.stationConcreteMapsLoaded, 3, 'Concrete walls must use photographic albedo, normal and roughness maps.');
+  assert.equal(postInsertionState.environmentDetails.stationMetalMapsLoaded, 3, 'Painted station metal must use photographic albedo, normal and roughness maps.');
+  assert.equal(postInsertionState.environmentDetails.stationAsphaltMapsLoaded, 3, 'The service road must use photographic asphalt albedo, normal and roughness maps.');
+  assert.equal(postInsertionState.environmentDetails.stationPhotoMapsFailed, 0, 'Station PBR materials must not fall back to generated-noise maps.');
+  assert.equal(postInsertionState.environmentDetails.puddleRippleCount, 6, 'Rainfall must drive six low-cost puddle ripple rings.');
+  assert.equal(postInsertionState.environmentDetails.waterNormalMap, true, 'Reflective puddles must use a moving tangent-space water normal.');
 
   assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
   assert.ok(postInsertionState.environmentDetails.scrubInstances >= 52 && postInsertionState.environmentDetails.scrubInstances <= 64, 'Instanced alpine scrub must fill the updated low-cost coverage budget.');
@@ -399,7 +412,12 @@ try {
   await reviewPage.waitForFunction(() => {
     const details = window.__IRON_VEIL_DEBUG__?.getState().environmentDetails;
     return details?.photoRockMapsLoaded === 4 && details.photoRockMapsFailed === 0
-      && details.photoBoulderMapsLoaded === 4 && details.photoBoulderMapsFailed === 0;
+      && details.photoBoulderMapsLoaded === 4 && details.photoBoulderMapsFailed === 0
+      && details.hdrEnvironmentLoaded === true && details.hdrEnvironmentFailed === false
+      && details.stationConcreteMapsLoaded === 3
+      && details.stationMetalMapsLoaded === 3
+      && details.stationAsphaltMapsLoaded === 3
+      && details.stationPhotoMapsFailed === 0;
   }, undefined, { timeout: 30000 });
 
   // Keep only the Three.js canvas and its cinematic vignette visible in each still.
@@ -429,7 +447,8 @@ try {
     { file: '11-west-mountain-slope.png', title: 'West mountain slope — side profile', note: 'A side profile showing broad gentle faces, steeper cuts and connected slope transitions.', position: [-38, 3.5, 18], target: [-112, 34, 18], fov: 58 },
     { file: '12-relay-station-establishing.png', title: 'High-altitude relay station — establishing view', note: 'The full secured communications campus, surrounding valley and access road.', position: [31, 12, 25], target: [0, 2, -7], fov: 68 },
     { file: '13-motor-pool-and-fuel-yard.png', title: 'Motor pool and power-support yard', note: 'Covered service bay, diesel storage, equipment store and transformer yard.', position: [26, 6, 4], target: [14, 2, -13], fov: 64 },
-    { file: '14-workshop-and-gatehouse.png', title: 'Workshop and controlled entrance', note: 'Maintenance workshop, gate arch, station identity sign and security control.', position: [-25, 6, 15], target: [-9, 2, 6], fov: 65 }
+    { file: '14-workshop-and-gatehouse.png', title: 'Workshop and controlled entrance', note: 'Maintenance workshop, gate arch, station identity sign and security control.', position: [-25, 6, 15], target: [-9, 2, 6], fov: 65 },
+    { file: '15-pbr-wet-surface-detail.png', title: 'Photographic wet surfaces and rain ripples', note: 'Close view of asphalt aggregate, the water normal response and expanding rain rings.', position: [-8, 2.1, -1], target: [-10, 0.12, 7], fov: 52 }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });

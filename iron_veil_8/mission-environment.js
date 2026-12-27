@@ -1,6 +1,8 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-export function createMissionEnvironment({ THREE, scene, player, camera = null, onThunder = null, getThreats = null, getCombatActive = null, onSquadFire = null }) {
+export function createMissionEnvironment({ THREE, scene, renderer = null, player, camera = null, onThunder = null, getThreats = null, getCombatActive = null, onSquadFire = null }) {
   const root = new THREE.Group();
   root.name = 'IRON_VEIL_FIRST_CONTACT_ENVIRONMENT';
   scene.add(root);
@@ -217,6 +219,34 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     normalScale: new THREE.Vector2(0.48, 0.48)
   });
 
+  // Local photographic PBR sets replace the generated-noise look on man-made
+  // surfaces: cast concrete, painted industrial metal and weathered asphalt.
+  const stationPhotoTextureState = {
+    concreteLoaded: 0, metalLoaded: 0, asphaltLoaded: 0, failed: 0
+  };
+  const stationPhotoLoader = new THREE.TextureLoader();
+  function loadStationPbrSet(kind, files, targets, repeat) {
+    for (const [slot, filename, colorSpace] of files) {
+      const url = new URL('./assets/environment/' + filename, import.meta.url).href;
+      stationPhotoLoader.load(url, texture => {
+        texture.colorSpace = colorSpace;
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeat[0], repeat[1]);
+        texture.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
+        texture.generateMipmaps = true;
+        texture.needsUpdate = true;
+        for (const target of targets) {
+          target[slot] = texture;
+          if (slot === 'map') target.color.setHex(0xffffff);
+          target.needsUpdate = true;
+        }
+        stationPhotoTextureState[kind + 'Loaded']++;
+      }, undefined, () => {
+        stationPhotoTextureState.failed++;
+      });
+    }
+  }
+
   // Photo-based PBR rock maps are downloaded locally by "npm run assets:vendor".
   // The generated maps remain a safe fallback for users who have not vendored them.
   const mountainRock = material(0xffffff, 0.96, 0.015, {
@@ -301,6 +331,19 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   function addBox(parent, x, y, z, sx, sy, sz, mat, collision = false) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    if (collision) colliders.push({ x, y, z, hx: sx / 2, hy: sy / 2, hz: sz / 2 });
+    return mesh;
+  }
+
+  // Radiused cast-concrete and folded-metal edges catch highlights rather than
+  // exposing the razor-sharp silhouette of primitive box geometry.
+  function addRoundedBox(parent, x, y, z, sx, sy, sz, mat, collision = false, radius = 0.055) {
+    const bevel = Math.min(radius, sx * 0.2, sy * 0.2, sz * 0.2);
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(sx, sy, sz, 3, bevel), mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -676,15 +719,15 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
 
   // Communications compound: relay hut, generator cabinet, antenna mast and fencing.
-  addBox(root, -5, 1.55, -15, 9, 3.1, 7, stationWallMaterial, true);
-  addBox(root, -5, 3.18, -15, 9.3, 0.18, 7.3, darkSteel);
+  addRoundedBox(root, -5, 1.55, -15, 9, 3.1, 7, stationWallMaterial, true, 0.075);
+  addRoundedBox(root, -5, 3.18, -15, 9.3, 0.18, 7.3, darkSteel, false, 0.045);
   addBox(root, -5, 1.55, -11.42, 1.65, 2.15, 0.12, darkSteel);
   addBox(root, -7.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
   addBox(root, -2.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
   addBox(root, -1, 0.9, -10, 1.6, 1.8, 1.1, darkSteel, true);
   addBox(root, -1, 1.88, -10, 1.68, 0.14, 1.18, amber);
-  addBox(root, 9, 1.45, -6, 8, 2.9, 8, stationWallMaterial, true);
-  addBox(root, 9, 2.97, -6, 8.25, 0.16, 8.25, darkSteel);
+  addRoundedBox(root, 9, 1.45, -6, 8, 2.9, 8, stationWallMaterial, true, 0.07);
+  addRoundedBox(root, 9, 2.97, -6, 8.25, 0.16, 8.25, darkSteel, false, 0.045);
   addBox(root, 9, 1.8, -1.92, 2.0, 1.0, 0.12, glass);
   addBox(root, 12.3, 0.85, -1.9, 0.9, 1.7, 0.9, darkSteel);
   addBox(root, 12.3, 1.8, -1.9, 0.95, 0.12, 0.95, amber);
@@ -793,6 +836,17 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap
   });
 
+  loadStationPbrSet('concrete', [
+    ['map', 'station-concrete-albedo-2k.jpg', THREE.SRGBColorSpace],
+    ['normalMap', 'station-concrete-normal-2k.jpg', THREE.NoColorSpace],
+    ['roughnessMap', 'station-concrete-roughness-2k.jpg', THREE.NoColorSpace]
+  ], [wetConcrete, stationWallMaterial], [2.5, 2.0]);
+  loadStationPbrSet('metal', [
+    ['map', 'station-metal-albedo-1k.jpg', THREE.SRGBColorSpace],
+    ['normalMap', 'station-metal-normal-1k.jpg', THREE.NoColorSpace],
+    ['roughnessMap', 'station-metal-roughness-1k.jpg', THREE.NoColorSpace]
+  ], [darkSteel, stationTrimMaterial, stationDoorMaterial, stationRoofMaterial, stationFuelMaterial], [2.2, 1.7]);
+
   function addStationModule(spec) {
     const groundY = terrainHeightAt(spec.x, spec.z);
     const module = new THREE.Group();
@@ -804,9 +858,9 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     const width = spec.width;
     const depth = spec.depth;
     const height = spec.height;
-    addBox(module, 0, 0.17, 0, width + 0.42, 0.34, depth + 0.42, wetConcrete);
-    addBox(module, 0, height * 0.5 + 0.34, 0, width, height, depth, stationWallMaterial);
-    const roof = addBox(module, 0, height + 0.49, 0, width + 0.62, 0.22, depth + 0.62, stationRoofMaterial);
+    addRoundedBox(module, 0, 0.17, 0, width + 0.42, 0.34, depth + 0.42, wetConcrete, false, 0.045);
+    addRoundedBox(module, 0, height * 0.5 + 0.34, 0, width, height, depth, stationWallMaterial, false, 0.075);
+    const roof = addRoundedBox(module, 0, height + 0.49, 0, width + 0.62, 0.22, depth + 0.62, stationRoofMaterial, false, 0.045);
     roof.rotation.z = spec.roofTilt || 0;
 
     // Raised roof edges and a small exhaust/vent give the low utility buildings
@@ -948,6 +1002,12 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     roughnessMap: roadRoughness, roughness: 0.94, metalness: 0.015,
     side: THREE.DoubleSide
   });
+
+  loadStationPbrSet('asphalt', [
+    ['map', 'station-asphalt-albedo-1k.jpg', THREE.SRGBColorSpace],
+    ['normalMap', 'station-asphalt-normal-1k.jpg', THREE.NoColorSpace],
+    ['roughnessMap', 'station-asphalt-roughness-1k.jpg', THREE.NoColorSpace]
+  ], [serviceRoadMaterial], [1.35, 7.0]);
   const serviceRoadGeometry = new THREE.PlaneGeometry(6.25, 30, 2, 40);
   serviceRoadGeometry.rotateX(-Math.PI / 2);
   const roadPositions = serviceRoadGeometry.attributes.position;
@@ -1160,9 +1220,17 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   // Low-profile water collects in shallow depressions. One instanced draw keeps
   // the eight reflective patches inexpensive on mobile GPUs.
-  const puddleMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff, metalness: 0.28, roughness: 0.2,
-    transparent: true, opacity: 0.42, depthWrite: false
+  const waterRelief = makeSurfaceRelief('water');
+  waterRelief.normalMap.repeat.set(2.6, 1.8);
+  waterRelief.roughnessMap.repeat.set(2.6, 1.8);
+  const puddleMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x9fb6b8, metalness: 0.035, roughness: 0.14,
+    normalMap: waterRelief.normalMap,
+    roughnessMap: waterRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.3, 0.3),
+    clearcoat: 0.88, clearcoatRoughness: 0.12,
+    envMapIntensity: 1.25,
+    transparent: true, opacity: 0.68, depthWrite: false
   });
   const puddleSpecs = [
     [-12, 8, 4.6, 2.3], [3, 18, 5.2, 2.0], [15, 8, 3.5, 1.8],
@@ -1189,11 +1257,30 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   if (puddles.instanceColor) puddles.instanceColor.needsUpdate = true;
   root.add(puddles);
 
+  // Expanding rain-hit rings use a tiny fixed mesh budget rather than a costly
+  // full splash particle simulation.
+  const puddleRippleSpecs = puddleSpecs.slice(0, 6);
+  const puddleRipples = puddleRippleSpecs.map(([x, z], index) => {
+    const rippleMaterial = new THREE.MeshBasicMaterial({
+      color: index % 2 ? 0xb8d3d3 : 0xe1e8e2,
+      transparent: true, opacity: 0.22, depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.19, 28), rippleMaterial);
+    mesh.name = 'RAIN_PUDDLE_RIPPLE_' + index;
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, terrainHeightAt(x, z) + 0.018, z);
+    mesh.scale.setScalar(0.8 + index * 0.17);
+    mesh.renderOrder = 2;
+    root.add(mesh);
+    return { mesh, material: rippleMaterial, age: (index / 6) * 1.7, duration: 1.7 };
+  });
+
   // Floodlights create pools of light through the rain.
   for (const [x, z, color] of [[-11, -12, 0xd5c28e], [14, -7, 0x8caeaf], [-20, -24, 0x8acbd3]]) {
     const pole = addCylinder(root, x, 4.4, z, 0.12, 8.8, darkSteel, 8);
     const arm = addBox(root, x + 0.7, 8.7, z, 1.55, 0.12, 0.12, steel);
-    const lamp = new THREE.PointLight(color, 1.65, 23, 2);
+    const lamp = new THREE.PointLight(color, 2.55, 31, 2);
     lamp.position.set(x + 1.2, 8.45, z);
     root.add(lamp);
     const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.32), new THREE.MeshBasicMaterial({ color }));
@@ -1749,6 +1836,31 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
 
   const oldBackground = scene.background ? scene.background.clone() : null;
   const oldFog = scene.fog ? scene.fog.clone() : null;
+  const oldEnvironment = scene.environment || null;
+  const environmentLightingState = { loaded: false, failed: false };
+  let environmentRenderTarget = null;
+  if (renderer) {
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+    new RGBELoader().load(
+      new URL('./assets/environment/kloofendal-overcast-1k.hdr', import.meta.url).href,
+      hdrTexture => {
+        hdrTexture.mapping = THREE.EquirectangularReflectionMapping;
+        environmentRenderTarget = pmremGenerator.fromEquirectangular(hdrTexture);
+        hdrTexture.dispose();
+        pmremGenerator.dispose();
+        environmentLightingState.loaded = true;
+        if (active) scene.environment = environmentRenderTarget.texture;
+      },
+      undefined,
+      () => {
+        environmentLightingState.failed = true;
+        pmremGenerator.dispose();
+      }
+    );
+  } else {
+    environmentLightingState.failed = true;
+  }
   const stormFlash = new THREE.DirectionalLight(0xc9e6ee, 0);
   stormFlash.position.set(-18, 46, -24);
   scene.add(stormFlash);
@@ -1791,8 +1903,9 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   function activate() {
     active = true;
     root.visible = true;
-    scene.background = new THREE.Color(0x1c2a31);
-    scene.fog = new THREE.FogExp2(0x29383d, 0.019);
+    scene.background = new THREE.Color(0x25363c);
+    scene.fog = new THREE.FogExp2(0x34464a, 0.0135);
+    if (environmentRenderTarget) scene.environment = environmentRenderTarget.texture;
     stormFlash.intensity = 0;
   }
 
@@ -1803,6 +1916,7 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     root.visible = false;
     helicopter.visible = false;
     stormFlash.intensity = 0;
+    scene.environment = oldEnvironment;
     if (oldBackground) scene.background.copy(oldBackground);
     if (oldFog) {
       if (scene.fog && scene.fog.isFogExp2) {
@@ -2130,6 +2244,17 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     }
     rainGeometry.attributes.position.needsUpdate = true;
 
+    waterRelief.normalMap.offset.x = (waterRelief.normalMap.offset.x + dt * 0.012) % 1;
+    waterRelief.normalMap.offset.y = (waterRelief.normalMap.offset.y + dt * 0.007) % 1;
+    for (const ripple of puddleRipples) {
+      ripple.age += dt;
+      if (ripple.age >= ripple.duration) ripple.age -= ripple.duration;
+      const phase = ripple.age / ripple.duration;
+      const envelope = Math.sin(Math.PI * phase);
+      ripple.mesh.scale.setScalar(0.55 + phase * 2.9);
+      ripple.material.opacity = 0.24 * envelope;
+    }
+
     if (arrivalTime >= 0) {
       arrivalTime = Math.min(arrivalDuration, Math.max(0, (performance.now() - arrivalStartedAt) / 1000));
       const t = arrivalTime / arrivalDuration;
@@ -2212,7 +2337,11 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         ['steel', steel],
         ['darkSteel', darkSteel],
         ['mountainRock', mountainRock],
-        ['weatheredBoulder', weatheredBoulder]
+        ['weatheredBoulder', weatheredBoulder],
+        ['stationWall', stationWallMaterial],
+        ['stationPaintedRoof', stationRoofMaterial],
+        ['stationRoad', serviceRoadMaterial],
+        ['puddleWater', puddleMaterial]
       ].map(([name, entry]) => ({
         name,
         hasColorMap: !!entry.map,
@@ -2235,6 +2364,14 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         photoRockMapsFailed: photoRockTextureState.failed,
         photoBoulderMapsLoaded: photoBoulderTextureState.loaded,
         photoBoulderMapsFailed: photoBoulderTextureState.failed,
+        hdrEnvironmentLoaded: environmentLightingState.loaded,
+        hdrEnvironmentFailed: environmentLightingState.failed,
+        stationConcreteMapsLoaded: stationPhotoTextureState.concreteLoaded,
+        stationMetalMapsLoaded: stationPhotoTextureState.metalLoaded,
+        stationAsphaltMapsLoaded: stationPhotoTextureState.asphaltLoaded,
+        stationPhotoMapsFailed: stationPhotoTextureState.failed,
+        puddleRippleCount: puddleRipples.length,
+        waterNormalMap: !!puddleMaterial.normalMap,
         gravelInstances: gravelInstances.count,
         scrubInstances: scrubInstances.count,
         roofRibInstances: roofRibs.count,
