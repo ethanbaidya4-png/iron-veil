@@ -172,6 +172,17 @@ try {
   assert.ok(postInsertionState.environmentDetails.scrubInstances >= 52 && postInsertionState.environmentDetails.scrubInstances <= 64, 'Instanced alpine scrub must fill the updated low-cost coverage budget.');
   assert.equal(postInsertionState.environmentDetails.roofRibInstances, 16, 'Communications compound roof detailing must be instanced.');
   assert.equal(postInsertionState.environmentDetails.facadeTrimInstances, 15, 'Window guards, door jambs and corner protection must use one facade-detail batch.');
+  assert.ok(postInsertionState.environmentDetails.facilityStructureCount >= 7, 'The mountain relay must read as a staffed technical installation, not two isolated huts.');
+  assert.ok(postInsertionState.environmentDetails.facilityOutbuildingCount >= 5, 'The relay campus must include its maintenance, crew, storage, gate and vehicle-support structures.');
+  assert.ok(postInsertionState.environmentDetails.facilityStructureNames.includes('MOUNTAIN_RELAY_MAINTENANCE_WORKSHOP'), 'The site must include a vehicle and field-equipment workshop.');
+  assert.ok(postInsertionState.environmentDetails.facilityStructureNames.includes('MOUNTAIN_RELAY_MOTOR_POOL_CANOPY'), 'The site must include a covered motor-pool service bay.');
+  assert.equal(postInsertionState.environmentDetails.gatehouseCount, 1, 'The secured entrance must include a staffed access-control building.');
+  assert.equal(postInsertionState.environmentDetails.vehicleShelterCount, 1, 'The station must include one covered vehicle service bay.');
+  assert.equal(postInsertionState.environmentDetails.fuelTankCount, 2, 'Backup power must have a visible two-tank diesel storage area.');
+  assert.equal(postInsertionState.environmentDetails.waterTankCount, 1, 'The remote station must include elevated water storage.');
+  assert.equal(postInsertionState.environmentDetails.serviceRoadCount, 1, 'The entrance must connect to the compound with a terrain-conforming service road.');
+  assert.ok(postInsertionState.environmentDetails.fenceVerticalInstances >= 100, 'The perimeter must use instanced welded-wire security infill.');
+  assert.ok(postInsertionState.environmentDetails.gateOpeningWidth >= 8.5, 'The vehicle gate must retain a clear, navigable entrance.');
   assert.equal(postInsertionState.environmentDetails.puddleInstances, 8, 'Reflective wet-ground patches must be combined into one eight-instance batch.');
   assert.equal(postInsertionState.environmentDetails.dynamicDetailLights, 0, 'Visual dressing must not add costly dynamic point lights.');
   assert.equal(postInsertionState.weaponMaterials.length, 3, 'Expected metal, polymer and rubber PBR finishes on the VX-9.');
@@ -415,7 +426,10 @@ try {
     { file: '08-squad-formation.png', title: 'Squad formation — player view', note: 'First-person eye-height view of Rook and Elena at their wider gameplay follow distance.', position: [0, 1.68, 21], target: [0, 1.48, 4], fov: 76 },
     { file: '09-vx9-first-person.png', title: 'VX-9 first-person view', note: 'First-person weapon silhouette, proportions and material finish.', position: [0, 1.68, 21], target: [0, 1.55, 4], fov: 76, weapon: true },
     { file: '10-north-mountain-slope.png', title: 'North mountain slope — valley to crest', note: 'Continuous terrain rising from the valley floor through the lower shoulder to the high ridge.', position: [0, 3.2, 42], target: [0, 25, -78], fov: 58 },
-    { file: '11-west-mountain-slope.png', title: 'West mountain slope — side profile', note: 'A side profile showing broad gentle faces, steeper cuts and connected slope transitions.', position: [-38, 3.5, 18], target: [-112, 34, 18], fov: 58 }
+    { file: '11-west-mountain-slope.png', title: 'West mountain slope — side profile', note: 'A side profile showing broad gentle faces, steeper cuts and connected slope transitions.', position: [-38, 3.5, 18], target: [-112, 34, 18], fov: 58 },
+    { file: '12-relay-station-establishing.png', title: 'High-altitude relay station — establishing view', note: 'The full secured communications campus, surrounding valley and access road.', position: [31, 12, 25], target: [0, 2, -7], fov: 68 },
+    { file: '13-motor-pool-and-fuel-yard.png', title: 'Motor pool and power-support yard', note: 'Covered service bay, diesel storage, equipment store and transformer yard.', position: [26, 6, 4], target: [14, 2, -13], fov: 64 },
+    { file: '14-workshop-and-gatehouse.png', title: 'Workshop and controlled entrance', note: 'Maintenance workshop, gate arch, station identity sign and security control.', position: [-25, 6, 15], target: [-9, 2, 6], fov: 65 }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });

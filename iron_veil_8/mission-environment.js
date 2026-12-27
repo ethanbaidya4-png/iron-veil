@@ -667,14 +667,14 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
 
   // Communications compound: relay hut, generator cabinet, antenna mast and fencing.
-  addBox(root, -5, 1.55, -15, 9, 3.1, 7, wetConcrete, true);
+  addBox(root, -5, 1.55, -15, 9, 3.1, 7, stationWallMaterial, true);
   addBox(root, -5, 3.18, -15, 9.3, 0.18, 7.3, darkSteel);
   addBox(root, -5, 1.55, -11.42, 1.65, 2.15, 0.12, darkSteel);
   addBox(root, -7.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
   addBox(root, -2.5, 2.05, -11.35, 1.25, 0.8, 0.1, glass);
   addBox(root, -1, 0.9, -10, 1.6, 1.8, 1.1, darkSteel, true);
   addBox(root, -1, 1.88, -10, 1.68, 0.14, 1.18, amber);
-  addBox(root, 9, 1.45, -6, 8, 2.9, 8, wetConcrete, true);
+  addBox(root, 9, 1.45, -6, 8, 2.9, 8, stationWallMaterial, true);
   addBox(root, 9, 2.97, -6, 8.25, 0.16, 8.25, darkSteel);
   addBox(root, 9, 1.8, -1.92, 2.0, 1.0, 0.12, glass);
   addBox(root, 12.3, 0.85, -1.9, 0.9, 1.7, 0.9, darkSteel);
@@ -755,6 +755,311 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
   }
   facadeTrimInstances.instanceMatrix.needsUpdate = true;
   root.add(facadeTrimInstances);
+  
+  // The site is a remote high-altitude military communications and power relay
+  // station, not a pair of isolated houses. Add its service buildings and
+  // equipment yards around the perimeter while keeping the mission corridor open.
+  const stationStructureNames = ['COMMS_RELAY_BLOCK', 'BACKUP_GENERATOR_HOUSE'];
+  const stationOutbuildingCount = 5;
+  const stationStats = {
+    gatehouseCount: 0,
+    vehicleShelterCount: 0,
+    fuelTankCount: 0,
+    waterTankCount: 0,
+    serviceRoadCount: 0,
+    fenceVerticalCount: 0,
+    gateOpeningWidth: 8.7
+  };
+  const stationTrimMaterial = material(0x89948d, 0.72, 0.34, {
+    map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap
+  });
+  const stationDoorMaterial = material(0x343f40, 0.8, 0.2, {
+    map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap
+  });
+  const stationWarningMaterial = material(0xc18d43, 0.76, 0.12);
+  const stationRoofMaterial = material(0x394543, 0.82, 0.28, {
+    map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap
+  });
+  const stationFuelMaterial = material(0x58615d, 0.74, 0.3, {
+    map: metalTexture, normalMap: metalRelief.normalMap, roughnessMap: metalRelief.roughnessMap
+  });
+
+  function addStationModule(spec) {
+    const groundY = terrainHeightAt(spec.x, spec.z);
+    const module = new THREE.Group();
+    module.name = spec.name;
+    module.position.set(spec.x, groundY, spec.z);
+    module.userData.facilityType = spec.type;
+    root.add(module);
+
+    const width = spec.width;
+    const depth = spec.depth;
+    const height = spec.height;
+    addBox(module, 0, 0.17, 0, width + 0.42, 0.34, depth + 0.42, wetConcrete);
+    addBox(module, 0, height * 0.5 + 0.34, 0, width, height, depth, stationWallMaterial);
+    const roof = addBox(module, 0, height + 0.49, 0, width + 0.62, 0.22, depth + 0.62, stationRoofMaterial);
+    roof.rotation.z = spec.roofTilt || 0;
+
+    // Raised roof edges and a small exhaust/vent give the low utility buildings
+    // distinct industrial silhouettes rather than repeating the same house box.
+    addBox(module, 0, height + 0.64, -depth * 0.5 - 0.18, width + 0.45, 0.12, 0.14, stationTrimMaterial);
+    addBox(module, 0, height + 0.64, depth * 0.5 + 0.18, width + 0.45, 0.12, 0.14, stationTrimMaterial);
+    const ventX = spec.ventSide === 'left' ? -width * 0.34 : width * 0.34;
+    addBox(module, ventX, height + 0.77, 0, 1.05, 0.3, 0.9, stationDoorMaterial);
+    addBox(module, ventX, height + 0.94, 0, 1.12, 0.055, 0.96, stationTrimMaterial);
+
+    const frontZ = depth * 0.5 + 0.085;
+    const doorWidth = spec.doorWidth || 1.15;
+    const doorOffset = spec.doorOffset || 0;
+    const doorHeight = spec.doorHeight || 2.12;
+    addBox(module, doorOffset, 0.34 + doorHeight * 0.5, frontZ, doorWidth, doorHeight, 0.13, stationDoorMaterial);
+    addBox(module, doorOffset, 0.34 + doorHeight + 0.1, frontZ + 0.025, doorWidth + 0.22, 0.12, 0.2, stationTrimMaterial);
+    addBox(module, doorOffset + doorWidth * 0.37, 1.36, frontZ + 0.11, 0.055, 0.25, 0.055, stationWarningMaterial);
+
+    for (const offset of (spec.windowOffsets || [])) {
+      addBox(module, offset, 2.05, frontZ + 0.015, 1.08, 0.72, 0.075, glass);
+      addBox(module, offset, 2.05, frontZ + 0.065, 0.055, 0.78, 0.045, stationTrimMaterial);
+      addBox(module, offset, 1.68, frontZ + 0.065, 1.16, 0.055, 0.045, stationTrimMaterial);
+      addBox(module, offset, 2.42, frontZ + 0.065, 1.16, 0.055, 0.045, stationTrimMaterial);
+    }
+
+    if (spec.rollUpShutter) {
+      const slatGeometry = new THREE.BoxGeometry(doorWidth - 0.12, 0.028, 0.025);
+      const shutterSlats = new THREE.InstancedMesh(slatGeometry, stationTrimMaterial, 9);
+      shutterSlats.name = spec.name + '_ROLL_UP_SHUTTER_SLATS';
+      const shutterDummy = new THREE.Object3D();
+      for (let i = 0; i < 9; i++) {
+        shutterDummy.position.set(doorOffset, 0.42 + i * 0.205, frontZ + 0.11);
+        shutterDummy.rotation.set(0, 0, 0);
+        shutterDummy.scale.set(1, 1, 1);
+        shutterDummy.updateMatrix();
+        shutterSlats.setMatrixAt(i, shutterDummy.matrix);
+      }
+      shutterSlats.instanceMatrix.needsUpdate = true;
+      module.add(shutterSlats);
+    }
+
+    // Exterior conduit and service box: visual-only detail, with no extra lights.
+    addBox(module, -width * 0.5 - 0.09, 1.25, -depth * 0.25, 0.09, 1.9, 0.09, stationTrimMaterial);
+    addBox(module, -width * 0.5 - 0.3, 1.18, -depth * 0.25, 0.42, 0.62, 0.5, stationDoorMaterial);
+
+    colliders.push({
+      x: spec.x,
+      y: groundY + 0.34 + height * 0.5,
+      z: spec.z,
+      hx: width * 0.5 + 0.45,
+      hy: height * 0.5 + 0.34,
+      hz: depth * 0.5 + 0.45
+    });
+    stationStructureNames.push(spec.name);
+    return module;
+  }
+
+  addStationModule({
+    name: 'MOUNTAIN_RELAY_MAINTENANCE_WORKSHOP',
+    type: 'vehicle and field-equipment maintenance',
+    x: -15.5, z: 4.25, width: 8.1, depth: 5.8, height: 3.15,
+    doorWidth: 3.2, windowOffsets: [-2.75, 2.75], rollUpShutter: true, ventSide: 'left'
+  });
+  addStationModule({
+    name: 'MOUNTAIN_RELAY_CREW_SUPPORT_BLOCK',
+    type: 'crew duty and rest support',
+    x: 1.35, z: -22.05, width: 6.9, depth: 4.45, height: 2.85,
+    doorWidth: 1.25, windowOffsets: [-2.15, 2.15], roofTilt: -0.018
+  });
+  addStationModule({
+    name: 'MOUNTAIN_RELAY_SECURE_EQUIPMENT_STORE',
+    type: 'secure radio and spares store',
+    x: 16.0, z: -6.75, width: 4.65, depth: 4.1, height: 2.7,
+    doorWidth: 1.55, windowOffsets: [], roofTilt: 0.018, ventSide: 'left'
+  });
+  addStationModule({
+    name: 'MOUNTAIN_RELAY_GATEHOUSE',
+    type: 'perimeter access control',
+    x: 14.0, z: 6.35, width: 4.55, depth: 3.55, height: 2.6,
+    doorWidth: 0.95, windowOffsets: [-1.25, 1.25], roofTilt: 0.012
+  });
+  stationStats.gatehouseCount = 1;
+
+  // Open-sided motor-pool/service canopy. Its columns sit outside the central
+  // foot route; the bay itself remains traversable for future vehicle gameplay.
+  const vehicleBayX = 14.0;
+  const vehicleBayZ = -17.35;
+  const vehicleBayY = terrainHeightAt(vehicleBayX, vehicleBayZ);
+  const vehicleBay = new THREE.Group();
+  vehicleBay.name = 'MOUNTAIN_RELAY_MOTOR_POOL_CANOPY';
+  vehicleBay.position.set(vehicleBayX, vehicleBayY, vehicleBayZ);
+  vehicleBay.userData.facilityType = 'covered vehicle service bay';
+  root.add(vehicleBay);
+  addBox(vehicleBay, 0, 0.12, 0, 9.25, 0.24, 7.1, wetConcrete);
+  for (const x of [-4.15, 4.15]) {
+    for (const z of [-3.05, 3.05]) {
+      addBox(vehicleBay, x, 1.85, z, 0.24, 3.7, 0.24, stationTrimMaterial);
+      addBox(vehicleBay, x, 3.55, z, 0.42, 0.16, 0.42, stationWarningMaterial);
+    }
+  }
+  addBox(vehicleBay, 0, 3.58, -3.05, 8.7, 0.24, 0.2, stationTrimMaterial);
+  addBox(vehicleBay, 0, 3.58, 3.05, 8.7, 0.24, 0.2, stationTrimMaterial);
+  addBox(vehicleBay, 0, 3.9, 0, 9.55, 0.24, 7.45, stationRoofMaterial);
+  const canopyRibCount = 15;
+  const canopyRibs = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.055, 0.045, 7.25), stationTrimMaterial, canopyRibCount
+  );
+  canopyRibs.name = 'MOTOR_POOL_CORRUGATED_ROOF_RIBS';
+  const canopyDummy = new THREE.Object3D();
+  for (let i = 0; i < canopyRibCount; i++) {
+    canopyDummy.position.set(-4.45 + i * (8.9 / (canopyRibCount - 1)), 4.035, 0);
+    canopyDummy.rotation.set(0, 0, 0);
+    canopyDummy.scale.set(1, 1, 1);
+    canopyDummy.updateMatrix();
+    canopyRibs.setMatrixAt(i, canopyDummy.matrix);
+  }
+  canopyRibs.instanceMatrix.needsUpdate = true;
+  vehicleBay.add(canopyRibs);
+  for (const x of [-3.2, 3.2]) {
+    addBox(vehicleBay, x, 0.2, 3.35, 0.38, 0.4, 0.28, stationWarningMaterial);
+  }
+  stationStructureNames.push('MOUNTAIN_RELAY_MOTOR_POOL_CANOPY');
+  stationStats.vehicleShelterCount = 1;
+
+  // A surfaced service lane ties the gate to the relay yard. Its vertices follow
+  // the existing terrain height field so it will not float above the valley.
+  const roadTexture = groundTexture.clone();
+  roadTexture.wrapS = roadTexture.wrapT = THREE.RepeatWrapping;
+  roadTexture.repeat.set(1.8, 7.2);
+  roadTexture.needsUpdate = true;
+  const roadNormal = groundRelief.normalMap.clone();
+  roadNormal.repeat.set(1.8, 7.2);
+  roadNormal.needsUpdate = true;
+  const roadRoughness = groundRelief.roughnessMap.clone();
+  roadRoughness.repeat.set(1.8, 7.2);
+  roadRoughness.needsUpdate = true;
+  const serviceRoadMaterial = new THREE.MeshStandardMaterial({
+    color: 0xaab1a8, map: roadTexture, normalMap: roadNormal,
+    roughnessMap: roadRoughness, roughness: 0.94, metalness: 0.015,
+    side: THREE.DoubleSide
+  });
+  const serviceRoadGeometry = new THREE.PlaneGeometry(6.25, 30, 2, 40);
+  serviceRoadGeometry.rotateX(-Math.PI / 2);
+  const roadPositions = serviceRoadGeometry.attributes.position;
+  for (let i = 0; i < roadPositions.count; i++) {
+    const worldX = 0.35 + roadPositions.getX(i);
+    const worldZ = 4.0 + roadPositions.getZ(i);
+    roadPositions.setY(i, terrainHeightAt(worldX, worldZ) + 0.028);
+  }
+  serviceRoadGeometry.computeVertexNormals();
+  const serviceRoad = new THREE.Mesh(serviceRoadGeometry, serviceRoadMaterial);
+  serviceRoad.name = 'RELAY_STATION_CONFORMING_SERVICE_ROAD';
+  serviceRoad.receiveShadow = true;
+  serviceRoad.castShadow = false;
+  root.add(serviceRoad);
+  stationStats.serviceRoadCount = 1;
+
+  // Bunded diesel storage: two horizontal steel tanks, service saddles and
+  // fill hardware make the backup-power infrastructure visually explicit.
+  const fuelY = terrainHeightAt(15.55, -12.0);
+  addBox(root, 15.55, fuelY + 0.2, -12.0, 5.5, 0.4, 4.45, wetConcrete);
+  for (const z of [-12.88, -11.12]) {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 3.45, 20, 1), stationFuelMaterial);
+    tank.name = 'RELAY_DIESEL_STORAGE_TANK';
+    tank.rotation.z = Math.PI / 2;
+    tank.position.set(15.55, fuelY + 1.18, z);
+    tank.castShadow = true;
+    tank.receiveShadow = true;
+    root.add(tank);
+    for (const x of [14.55, 16.55]) {
+      addBox(root, x, fuelY + 0.62, z, 0.24, 0.62, 1.42, stationTrimMaterial);
+    }
+    addCylinder(root, 15.55, fuelY + 1.94, z, 0.14, 0.12, stationTrimMaterial, 12);
+    stationStats.fuelTankCount++;
+  }
+  // Low containment curb and a yellow hazard rail separate the tanks from traffic.
+  addBox(root, 12.75, fuelY + 0.35, -12.0, 0.18, 0.7, 4.65, stationWarningMaterial);
+  addBox(root, 18.35, fuelY + 0.35, -12.0, 0.18, 0.7, 4.65, stationWarningMaterial);
+  addBox(root, 15.55, fuelY + 0.35, -14.23, 5.78, 0.7, 0.18, stationWarningMaterial);
+
+  // Elevated water cistern and ladder serve the isolated station crew.
+  const cisternX = 7.35;
+  const cisternZ = -22.15;
+  const cisternY = terrainHeightAt(cisternX, cisternZ);
+  for (const x of [-0.78, 0.78]) {
+    for (const z of [-0.78, 0.78]) {
+      addBox(root, cisternX + x, cisternY + 1.1, cisternZ + z, 0.14, 2.2, 0.14, stationTrimMaterial);
+    }
+  }
+  addCylinder(root, cisternX, cisternY + 2.75, cisternZ, 1.18, 2.5, stationFuelMaterial, 20);
+  addCylinder(root, cisternX, cisternY + 4.04, cisternZ, 1.22, 0.12, stationTrimMaterial, 20);
+  addCylinder(root, cisternX, cisternY + 1.47, cisternZ, 0.18, 0.25, stationDoorMaterial, 12);
+  const ladderSideZ = cisternZ + 1.24;
+  for (const x of [cisternX - 0.38, cisternX + 0.38]) {
+    addCylinder(root, x, cisternY + 2.65, ladderSideZ, 0.035, 2.45, stationTrimMaterial, 8);
+  }
+  for (let rung = 0; rung < 9; rung++) {
+    addCylinder(root, cisternX, cisternY + 1.58 + rung * 0.26, ladderSideZ, 0.025, 0.78, stationTrimMaterial, 8);
+  }
+  stationStats.waterTankCount = 1;
+
+  // Transformer and switchgear yard beside the generator building.
+  addBox(root, 15.55, 0.95, -1.15, 3.4, 1.9, 2.45, stationDoorMaterial);
+  for (let i = 0; i < 9; i++) {
+    addBox(root, 14.0 + i * 0.38, 1.0, -2.43, 0.075, 1.45, 0.12, stationTrimMaterial);
+  }
+  for (const x of [14.5, 15.55, 16.6]) {
+    addCylinder(root, x, 2.22, -1.15, 0.16, 0.44, stationWarningMaterial, 10);
+    addCylinder(root, x, 2.55, -1.15, 0.1, 0.28, stationTrimMaterial, 10);
+  }
+  addBox(root, 15.55, 2.0, -2.55, 3.65, 0.12, 0.16, stationTrimMaterial);
+
+  // A framed, legible station sign and open vehicle gate establish the place.
+  addBox(root, -4.35, 2.0, 10.0, 0.38, 4.0, 0.48, stationTrimMaterial);
+  addBox(root, 4.35, 2.0, 10.0, 0.38, 4.0, 0.48, stationTrimMaterial);
+  addBox(root, 0, 3.95, 10.0, 8.98, 0.34, 0.5, stationTrimMaterial);
+  addBox(root, 0, 3.46, 10.27, 7.75, 1.05, 0.16, stationDoorMaterial);
+  const stationSignCanvas = document.createElement('canvas');
+  stationSignCanvas.width = 1024;
+  stationSignCanvas.height = 256;
+  const stationSignContext = stationSignCanvas.getContext('2d');
+  stationSignContext.fillStyle = '#23302e';
+  stationSignContext.fillRect(0, 0, 1024, 256);
+  stationSignContext.strokeStyle = '#b8a36e';
+  stationSignContext.lineWidth = 9;
+  stationSignContext.strokeRect(12, 12, 1000, 232);
+  stationSignContext.fillStyle = '#e2dfd1';
+  stationSignContext.font = 'bold 58px Arial, sans-serif';
+  stationSignContext.fillText('HIGH ALTITUDE SIGNAL STATION', 42, 105);
+  stationSignContext.fillStyle = '#d3b978';
+  stationSignContext.font = 'bold 31px Arial, sans-serif';
+  stationSignContext.fillText('RESTRICTED ACCESS  //  COMMS • POWER • RELAY', 44, 174);
+  const stationSignTexture = new THREE.CanvasTexture(stationSignCanvas);
+  stationSignTexture.colorSpace = THREE.SRGBColorSpace;
+  stationSignTexture.anisotropy = 4;
+  const stationSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.45, 0.88),
+    new THREE.MeshBasicMaterial({ map: stationSignTexture, side: THREE.DoubleSide })
+  );
+  stationSign.name = 'RELAY_STATION_RESTRICTED_ACCESS_SIGN';
+  stationSign.position.set(0, 3.46, 10.365);
+  root.add(stationSign);
+  for (const x of [-3.55, 3.55]) {
+    addCylinder(root, x, 0.9, 9.35, 0.16, 1.8, stationDoorMaterial, 12);
+    addCylinder(root, x, 1.62, 9.35, 0.17, 0.12, stationWarningMaterial, 12);
+  }
+
+  const roadEdgeMaterial = new THREE.MeshStandardMaterial({ color: 0x9d9b83, roughness: 0.88, metalness: 0.02 });
+  for (const x of [-2.96, 3.66]) {
+    const edgeGeo = new THREE.PlaneGeometry(0.09, 29, 1, 32);
+    edgeGeo.rotateX(-Math.PI / 2);
+    const edgePositions = edgeGeo.attributes.position;
+    for (let i = 0; i < edgePositions.count; i++) {
+      const worldX = x + edgePositions.getX(i);
+      const worldZ = 4.0 + edgePositions.getZ(i);
+      edgePositions.setY(i, terrainHeightAt(worldX, worldZ) + 0.038);
+    }
+    edgeGeo.computeVertexNormals();
+    const edgeMesh = new THREE.Mesh(edgeGeo, roadEdgeMaterial);
+    edgeMesh.name = 'RELAY_SERVICE_ROAD_EDGE_MARKING';
+    root.add(edgeMesh);
+  }
 
   const mast = new THREE.Group();
   mast.position.set(-17, 0, -19);
@@ -789,6 +1094,60 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     addBox(root, -22, 1.15, z, 0.13, 0.13, 0.13, steel);
     addBox(root, 20, 1.15, z, 0.13, 0.13, 0.13, steel);
   }
+
+  // Continuous welded-wire infill closes the gaps between the perimeter posts.
+  // The southern run deliberately leaves the marked 8.7 m vehicle entrance open.
+  const fenceRuns = [
+    { axis: 'z', fixed: -22, start: -25, end: 10 },
+    { axis: 'z', fixed: 20, start: -25, end: 10 },
+    { axis: 'x', fixed: -25, start: -22, end: 20 },
+    { axis: 'x', fixed: 10, start: -22, end: -4.75 },
+    { axis: 'x', fixed: 10, start: 4.75, end: 20 }
+  ];
+  const fenceVerticalPositions = [];
+  const fenceRailSpecs = [];
+  for (const run of fenceRuns) {
+    const length = run.end - run.start;
+    for (let p = run.start + 0.38; p < run.end - 0.2; p += 0.68) {
+      fenceVerticalPositions.push(run.axis === 'x'
+        ? [p, 1.05, run.fixed]
+        : [run.fixed, 1.05, p]);
+    }
+    fenceRailSpecs.push({ run, y: 0.28 }, { run, y: 1.05 }, { run, y: 1.84 });
+  }
+  const fenceWireGeometry = new THREE.BoxGeometry(0.026, 1.78, 0.026);
+  const fenceWires = new THREE.InstancedMesh(fenceWireGeometry, stationDoorMaterial, fenceVerticalPositions.length);
+  fenceWires.name = 'RELAY_STATION_WELDED_SECURITY_FENCE';
+  const fenceDummy = new THREE.Object3D();
+  for (let i = 0; i < fenceVerticalPositions.length; i++) {
+    const [x, y, z] = fenceVerticalPositions[i];
+    fenceDummy.position.set(x, y, z);
+    fenceDummy.rotation.set(0, 0, 0);
+    fenceDummy.scale.set(1, 1, 1);
+    fenceDummy.updateMatrix();
+    fenceWires.setMatrixAt(i, fenceDummy.matrix);
+  }
+  fenceWires.instanceMatrix.needsUpdate = true;
+  root.add(fenceWires);
+  const fenceRailGeometry = new THREE.BoxGeometry(1, 0.04, 0.04);
+  const fenceRails = new THREE.InstancedMesh(fenceRailGeometry, stationTrimMaterial, fenceRailSpecs.length);
+  fenceRails.name = 'RELAY_STATION_FENCE_RAILS';
+  for (let i = 0; i < fenceRailSpecs.length; i++) {
+    const { run, y } = fenceRailSpecs[i];
+    const length = run.end - run.start;
+    fenceDummy.position.set(
+      run.axis === 'x' ? (run.start + run.end) * 0.5 : run.fixed,
+      y,
+      run.axis === 'z' ? (run.start + run.end) * 0.5 : run.fixed
+    );
+    fenceDummy.rotation.set(0, run.axis === 'z' ? Math.PI / 2 : 0, 0);
+    fenceDummy.scale.set(length, 1, 1);
+    fenceDummy.updateMatrix();
+    fenceRails.setMatrixAt(i, fenceDummy.matrix);
+  }
+  fenceRails.instanceMatrix.needsUpdate = true;
+  root.add(fenceRails);
+  stationStats.fenceVerticalCount = fenceVerticalPositions.length;
 
   // Low-profile water collects in shallow depressions. One instanced draw keeps
   // the eight reflective patches inexpensive on mobile GPUs.
@@ -1871,6 +2230,16 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
         scrubInstances: scrubInstances.count,
         roofRibInstances: roofRibs.count,
         facadeTrimInstances: facadeTrimInstances.count,
+        facilityStructureCount: stationStructureNames.length,
+        facilityOutbuildingCount: stationStructureNames.length - 2,
+        facilityStructureNames: stationStructureNames.slice(),
+        gatehouseCount: stationStats.gatehouseCount,
+        vehicleShelterCount: stationStats.vehicleShelterCount,
+        fuelTankCount: stationStats.fuelTankCount,
+        waterTankCount: stationStats.waterTankCount,
+        serviceRoadCount: stationStats.serviceRoadCount,
+        fenceVerticalInstances: stationStats.fenceVerticalCount,
+        gateOpeningWidth: stationStats.gateOpeningWidth,
         puddleInstances: puddles.count,
         dynamicDetailLights: 0
       };
