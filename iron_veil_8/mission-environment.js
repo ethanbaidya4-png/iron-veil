@@ -208,6 +208,15 @@ export function createMissionEnvironment({ THREE, scene, player, camera = null, 
     normalScale: new THREE.Vector2(0.38, 0.38)
   });
 
+  // Light mineral-toned reinforced concrete keeps station blocks readable in
+  // storm lighting while retaining procedural PBR surface relief.
+  const stationWallMaterial = material(0xc3c6bd, 0.91, 0.025, {
+    map: concreteTexture,
+    normalMap: concreteRelief.normalMap,
+    roughnessMap: concreteRelief.roughnessMap,
+    normalScale: new THREE.Vector2(0.48, 0.48)
+  });
+
   // Photo-based PBR rock maps are downloaded locally by "npm run assets:vendor".
   // The generated maps remain a safe fallback for users who have not vendored them.
   const mountainRock = material(0xffffff, 0.96, 0.015, {
