@@ -231,6 +231,7 @@ try {
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
   assert.ok(postInsertionState.characterMaterials && Array.isArray(postInsertionState.characterMaterials.materials), 'Operator skin/fabric PBR diagnostics must be available for visual review.');
   assert.ok(postInsertionState.characterMaterials.skinMaterialCount >= 4, 'Both source GLBs must contribute named skin/face materials.');
+  assert.ok(postInsertionState.squad.every(actor => actor.assetStatus === 'loaded' && actor.assetSource === 'local'), 'Rook and Elena must load the locally vendored rigged character GLBs; procedural fallbacks are not accepted for visual approval.');
   assert.ok(postInsertionState.characterMaterials.fabricMaterialCount >= 8, 'Camo_Field, Olive, Coyote, straps, armband and bag materials must use cloth response.');
   assert.ok(postInsertionState.characterMaterials.gearMaterialCount >= 6, 'Leather, sole, helmet, glove and canteen surfaces must use equipment response.');
   assert.ok(postInsertionState.squad[0].modelHeight >= 0.87 && postInsertionState.squad[0].modelHeight <= 0.90, 'Rook must retain the 1.38 m normalized height target.');

@@ -52,3 +52,8 @@ Raise the visual quality of Mission 01 without changing its campaign flow, comba
 - Keep 8.1.6 combat and character proportion fixes in the branch history.
 - Do not merge this stacked PR until the campaign and new visuals have been reviewed.
 - Do not replace the existing campaign environment or story beats as part of this visual milestone.
+
+
+### GLB decoder setup (8.2 validation)
+
+Environment architecture, vegetation, scree and squad GLBs use KTX2/Basis texture payloads and EXT_meshopt_compression. Both environment and character GLTFLoaders are configured with the Three.js r160 KTX2Loader (Basis transcoder path pinned to r160 and renderer capability detection) and MeshoptDecoder before loading. Browser smoke validation rejects procedural squad fallback and requires locally vendored rigged character assets.

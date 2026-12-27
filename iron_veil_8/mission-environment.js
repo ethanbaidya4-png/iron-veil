@@ -1,4 +1,6 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -335,7 +337,16 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     screeSlopeInstances: 0, screeSlopeTriangles: 0,
     juniperShrubInstances: 0, grassClumpInstances: 0, errors: []
   };
-  const environmentModelLoader = new GLTFLoader();
+  // Configure both GLTFLoaders for the KTX2/Basis and meshopt payloads used by the vendored GLBs.
+  const ktx2Loader = new KTX2Loader();
+  ktx2Loader.setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/');
+  if (renderer) ktx2Loader.detectSupport(renderer);
+  const configureModelLoader = loader => {
+    loader.setKTX2Loader(ktx2Loader);
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    return loader;
+  };
+  const environmentModelLoader = configureModelLoader(new GLTFLoader());
   function countModelTriangles(model) {
     let triangles = 0;
     model.traverse(node => {
@@ -1381,7 +1392,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     return new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
   };
 
-  const squadModelLoader = new GLTFLoader();
+  const squadModelLoader = configureModelLoader(new GLTFLoader());
   squadModelLoader.setCrossOrigin('anonymous');
   const squadModelSpecs = {
     ROOK: {
