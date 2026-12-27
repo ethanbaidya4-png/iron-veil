@@ -1687,7 +1687,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       setSquadAnimation(actor, 'idle', 0);
     } catch (error) {
       actor.assetStatus = 'fallback';
-      console.warn('IRON VEIL: could not prepare the ' + actor.name + ' GLB; using the procedural fallback.', error);
+      const preparationError = {
+        source: 'prepare',
+        message: error?.message || String(error),
+        stack: String(error?.stack || '').split('\n').slice(0, 5).join('\n')
+      };
+      actor.loadErrors.push(preparationError);
+      console.error('IRON VEIL: could not prepare the ' + actor.name + ' GLB; using the procedural fallback.', preparationError);
       disposeSquadObject(gltf.scene);
     }
   }
