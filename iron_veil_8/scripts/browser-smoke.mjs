@@ -150,7 +150,10 @@ try {
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(postInsertionState.squad.length, 2, 'Expected Rook and Elena in the active squad.');
   assert.equal(postInsertionState.visualMaterials.length, 12, 'Expected PBR QA for terrain, rocks, station concrete, painted metal, asphalt and water.');
-  assert.ok(postInsertionState.visualMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every core environment surface must have colour, normal and roughness maps.');
+  const opaquePbrMaterials = postInsertionState.visualMaterials.filter(entry => entry.name !== 'puddleWater');
+  assert.ok(opaquePbrMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap), 'Every opaque core environment surface must have colour, normal and roughness maps.');
+  const puddlePbrMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'puddleWater');
+  assert.ok(puddlePbrMaterial && puddlePbrMaterial.hasNormalMap && puddlePbrMaterial.hasRoughnessMap, 'Transparent reflective puddle water must use normal and roughness maps; its surface tint is intentionally not an albedo photograph.');
   const mountainMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'mountainRock');
   assert.ok(mountainMaterial && mountainMaterial.hasColorMap && mountainMaterial.hasNormalMap && mountainMaterial.hasRoughnessMap, 'Mountain ridges must use the local photo-based PBR rock material.');
   const boulderMaterial = postInsertionState.visualMaterials.find(entry => entry.name === 'weatheredBoulder');
