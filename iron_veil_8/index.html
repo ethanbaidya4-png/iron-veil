@@ -330,10 +330,15 @@
     const visualReviewMode = new URLSearchParams(location.search).get('review') === '1';
     const canvas = document.getElementById('game');
     const renderer = new THREE.WebGLRenderer({
-      canvas, antialias: visualReviewMode || !browserSmokeTest, powerPreference: 'high-performance'
+      canvas,
+      antialias: !browserSmokeTest,
+      powerPreference: 'high-performance',
+      // Preserve the review canvas so CI can export each rendered WebGL frame
+      // directly instead of asking Playwright to screenshot a live SwiftShader page.
+      preserveDrawingBuffer: visualReviewMode
     });
     const qualityScale = visualReviewMode
-      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      ? Math.min(window.devicePixelRatio || 1, 1)
       : browserSmokeTest ? 0.55 : Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1.25 : 1.7);
     renderer.setPixelRatio(qualityScale);
     renderer.setSize(window.innerWidth, window.innerHeight);
