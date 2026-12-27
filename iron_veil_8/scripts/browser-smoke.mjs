@@ -274,8 +274,8 @@ try {
 
   const powerWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(1));
   assert.equal(powerWalk.ok, true, `Could not walk to the signal-room objective: ${JSON.stringify(powerWalk)}`);
-  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
-  assert.match(await page.locator('#campaign-interact').textContent(), /RESTORE POWER/i);
+  assert.equal(powerWalk.interactPromptVisible, true, 'Signal-room interaction prompt must be visible at the reached objective.');
+  assert.match(powerWalk.interactText || '', /RESTORE POWER/i);
   await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
@@ -287,8 +287,7 @@ try {
   const recordWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(2));
   assert.equal(recordWalk.ok, true, `Could not walk to the transmission-record objective: ${JSON.stringify(recordWalk)}`);
   assert.equal(recordWalk.interactPromptVisible, true, `Transmission-record interaction prompt did not activate at the reached objective: ${JSON.stringify(recordWalk)}`);
-  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
-  assert.match(await page.locator('#campaign-interact').textContent(), /RECOVER RECORD/i);
+  assert.match(recordWalk.interactText || '', /RECOVER RECORD/i);
   await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
@@ -342,8 +341,8 @@ try {
 
   const tagsWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(4));
   assert.equal(tagsWalk.ok, true, `Could not walk to the dog-tag objective: ${JSON.stringify(tagsWalk)}`);
-  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
-  assert.match(await page.locator('#campaign-interact').textContent(), /COLLECT DOG TAGS/i);
+  assert.equal(tagsWalk.interactPromptVisible, true, 'Dog-tag interaction prompt must be visible at the reached objective.');
+  assert.match(tagsWalk.interactText || '', /COLLECT DOG TAGS/i);
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-dog-tags.png'), fullPage: false });
   assert.equal(await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePressInteractKey()), true, 'Could not dispatch the E-key input through the game handler.');
   await page.waitForFunction(() => {
@@ -360,8 +359,8 @@ try {
 
   const extractionWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(5));
   assert.equal(extractionWalk.ok, true, `Could not walk to the extraction objective: ${JSON.stringify(extractionWalk)}`);
-  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
-  assert.match(await page.locator('#campaign-interact').textContent(), /CALL EXTRACTION/i);
+  assert.equal(extractionWalk.interactPromptVisible, true, 'Extraction interaction prompt must be visible at the reached objective.');
+  assert.match(extractionWalk.interactText || '', /CALL EXTRACTION/i);
   await page.keyboard.press('E');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState();
