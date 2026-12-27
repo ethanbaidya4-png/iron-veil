@@ -80,11 +80,30 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         ctx.fillRect(x, y, 1 + random() * 3, 1 + random() * 2);
       }
     } else if (kind === 'ground') {
-      ctx.strokeStyle = 'rgba(10,17,16,.2)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 8; i++) {
-        const y = random() * size;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y + (random() - .5) * 18); ctx.stroke();
+      // Break up the old full-width horizontal strokes: repeated long lines made
+      // the valley floor read like a tiled grid at gameplay distance.
+      for (let i = 0; i < 112; i++) {
+        const x = 7 + random() * (size - 14);
+        const y = 7 + random() * (size - 14);
+        const length = 4 + random() * 24;
+        const angle = (random() - 0.5) * Math.PI * 0.8;
+        ctx.strokeStyle = random() > 0.46
+          ? 'rgba(7,14,13,.09)'
+          : 'rgba(172,177,160,.075)';
+        ctx.lineWidth = 0.45 + random() * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 34; i++) {
+        const x = 8 + random() * (size - 16);
+        const y = 8 + random() * (size - 16);
+        const radius = 2 + random() * 7;
+        ctx.fillStyle = random() > 0.5 ? 'rgba(8,14,13,.055)' : 'rgba(176,179,163,.045)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, radius * (0.8 + random() * 0.5), radius * 0.35, random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else if (kind === 'metal') {
       ctx.strokeStyle = 'rgba(226,232,220,.12)';
@@ -170,7 +189,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   }
 
   const groundTexture = makeSurfaceTexture('ground');
-  groundTexture.repeat.set(18, 18);
+  groundTexture.repeat.set(14, 14);
   const concreteTexture = makeSurfaceTexture('concrete');
   concreteTexture.repeat.set(2.2, 1.6);
   const rockTexture = makeSurfaceTexture('rock');
@@ -347,6 +366,12 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     return loader;
   };
   const environmentModelLoader = configureModelLoader(new GLTFLoader());
+  const environmentSurfaceState = {
+    modelsTuned: 0,
+    materialsTuned: 0,
+    detailNormalMapsAdded: 0,
+    detailRoughnessMapsAdded: 0
+  };
   function countModelTriangles(model) {
     let triangles = 0;
     model.traverse(node => {
@@ -356,11 +381,81 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     });
     return Math.round(triangles);
   }
+  function tuneEnvironmentModelMaterials(model, filename) {
+    const assetName = String(filename || '').toLowerCase();
+    model.traverse(node => {
+      if (!node.isMesh || !node.material) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const entry of materials) {
+        if (!entry) continue;
+        const name = String(entry.name || '').toLowerCase();
+        const glassLike = /glass|glazing|window/.test(name);
+        const concreteLike = /concrete|wall|body|plinth|apron|floor|liner/.test(name);
+        const metalLike = /metal|steel|galvan|roof|shutter|trim|aluminium|conductor|transformer|kiosk_paint|chain_link/.test(name);
+        const rockLike = /rock|gravel|scree/.test(name);
+
+        // Preserve every embedded GLB colour/normal/roughness texture. Add the
+        // local tileable detail maps only where the source material has no map.
+        if (concreteLike) {
+          if (!entry.normalMap) {
+            entry.normalMap = concreteRelief.normalMap;
+            entry.normalScale?.set(0.42, 0.42);
+            if (!entry.normalScale) entry.normalScale = new THREE.Vector2(0.42, 0.42);
+            environmentSurfaceState.detailNormalMapsAdded++;
+          }
+          if (!entry.roughnessMap) {
+            entry.roughnessMap = concreteRelief.roughnessMap;
+            environmentSurfaceState.detailRoughnessMapsAdded++;
+          }
+          entry.roughness = Math.max(0.72, entry.roughness ?? 0.82);
+          entry.metalness = Math.min(0.12, entry.metalness ?? 0);
+          entry.envMapIntensity = Math.min(0.82, entry.envMapIntensity ?? 0.82);
+        } else if (metalLike) {
+          if (!entry.normalMap) {
+            entry.normalMap = metalRelief.normalMap;
+            entry.normalScale?.set(0.3, 0.3);
+            if (!entry.normalScale) entry.normalScale = new THREE.Vector2(0.3, 0.3);
+            environmentSurfaceState.detailNormalMapsAdded++;
+          }
+          if (!entry.roughnessMap) {
+            entry.roughnessMap = metalRelief.roughnessMap;
+            environmentSurfaceState.detailRoughnessMapsAdded++;
+          }
+          entry.roughness = Math.max(0.46, entry.roughness ?? 0.58);
+          entry.metalness = Math.max(0.22, Math.min(0.82, entry.metalness ?? 0.48));
+          entry.envMapIntensity = Math.min(0.9, entry.envMapIntensity ?? 0.9);
+        } else if (rockLike) {
+          if (!entry.normalMap) {
+            entry.normalMap = rockRelief.normalMap;
+            entry.normalScale?.set(0.52, 0.52);
+            if (!entry.normalScale) entry.normalScale = new THREE.Vector2(0.52, 0.52);
+            environmentSurfaceState.detailNormalMapsAdded++;
+          }
+          if (!entry.roughnessMap) {
+            entry.roughnessMap = rockRelief.roughnessMap;
+            environmentSurfaceState.detailRoughnessMapsAdded++;
+          }
+          entry.roughness = Math.max(0.86, entry.roughness ?? 0.9);
+          entry.metalness = Math.min(0.08, entry.metalness ?? 0);
+          entry.envMapIntensity = Math.min(0.68, entry.envMapIntensity ?? 0.68);
+        } else if (glassLike) {
+          entry.roughness = Math.max(0.14, Math.min(0.32, entry.roughness ?? 0.2));
+          entry.envMapIntensity = Math.min(0.88, entry.envMapIntensity ?? 0.88);
+        } else {
+          entry.envMapIntensity = Math.min(1.0, entry.envMapIntensity ?? 0.9);
+        }
+        entry.needsUpdate = true;
+        environmentSurfaceState.materialsTuned++;
+      }
+    });
+    environmentSurfaceState.modelsTuned++;
+  }
   function requestEnvironmentModel(filename, onLoaded) {
     environmentAssetState.requested++;
     const url = new URL('./assets/environment/models/' + filename, import.meta.url).href;
     environmentModelLoader.load(url, gltf => {
       environmentAssetState.loaded++;
+      tuneEnvironmentModelMaterials(gltf.scene, filename);
       onLoaded(gltf.scene, gltf);
     }, undefined, error => {
       environmentAssetState.failed++;
@@ -505,7 +600,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   terrainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColorData, 3));
   const terrainMaterial = material(0xffffff, 0.82, 0.08, {
     map: groundTexture, normalMap: groundRelief.normalMap, roughnessMap: groundRelief.roughnessMap,
-    normalScale: new THREE.Vector2(0.64, 0.64), vertexColors: true
+    normalScale: new THREE.Vector2(0.36, 0.36), vertexColors: true
   });
   const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
   terrain.rotation.x = -Math.PI / 2;
@@ -1156,12 +1251,14 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   waterRelief.normalMap.repeat.set(2.6, 1.8);
   waterRelief.roughnessMap.repeat.set(2.6, 1.8);
   const puddleMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x60777d, metalness: 0.015, roughness: 0.11,
+    // Keep storm-water reflections dark and restrained instead of letting the
+    // bright overcast HDRI turn the puddles into pale, flat-looking patches.
+    color: 0x33474d, metalness: 0, roughness: 0.24,
     normalMap: waterRelief.normalMap,
     roughnessMap: waterRelief.roughnessMap,
-    normalScale: new THREE.Vector2(0.18, 0.18),
-    clearcoat: 1.0, clearcoatRoughness: 0.055,
-    envMapIntensity: 1.55,
+    normalScale: new THREE.Vector2(0.36, 0.36),
+    clearcoat: 0.84, clearcoatRoughness: 0.18,
+    envMapIntensity: 0.48,
     transparent: false, opacity: 1, depthWrite: true
   });
   const puddleSpecs = [
@@ -1185,7 +1282,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   puddles.castShadow = false;
   puddles.receiveShadow = true;
   const puddleTint = new THREE.Color();
-  const puddlePalette = [0x445f67, 0x536c73, 0x3c5862, 0x60777d];
+  const puddlePalette = [0x263b42, 0x30464c, 0x20363d, 0x364c50];
   for (let i = 0; i < puddleSpecs.length; i++) {
     const [x, z, sx, sz] = puddleSpecs[i];
     scatterDummy.position.set(x, terrainHeightAt(x, z) + 0.009, z);
@@ -2377,6 +2474,10 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         outcropTriangleCount: 0,
         environmentAssetsRequested: environmentAssetState.requested,
         environmentAssetsLoaded: environmentAssetState.loaded,
+        environmentSurfaceModelsTuned: environmentSurfaceState.modelsTuned,
+        environmentSurfaceMaterialsTuned: environmentSurfaceState.materialsTuned,
+        environmentDetailNormalMapsAdded: environmentSurfaceState.detailNormalMapsAdded,
+        environmentDetailRoughnessMapsAdded: environmentSurfaceState.detailRoughnessMapsAdded,
         environmentAssetsFailed: environmentAssetState.failed,
         environmentAssetErrors: environmentAssetState.errors.slice(),
         controlRoomLoaded: environmentAssetState.controlRoomLoaded,
