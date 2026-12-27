@@ -479,7 +479,7 @@
     // add brushed phosphate metal and molded polymer finish without network assets.
     const weapon = new THREE.Group(); camera.add(weapon);
     function makeWeaponFinish(kind) {
-      const size = 128;
+      const size = 256;
       const colorCanvas = document.createElement('canvas');
       const normalCanvas = document.createElement('canvas');
       const roughnessCanvas = document.createElement('canvas');
@@ -494,7 +494,7 @@
       const normalImage = normalCtx.createImageData(size, size);
       const roughnessImage = roughnessCtx.createImageData(size, size);
       const heightField = new Float32Array(size * size);
-      const base = kind === 'metal' ? [49,57,58] : kind === 'rubber' ? [18,24,25] : [31,39,40];
+      const base = kind === 'metal' ? [78,86,83] : kind === 'rubber' ? [37,44,41] : [63,70,66];
       let seed = kind === 'metal' ? 1739 : kind === 'rubber' ? 2713 : 3911;
       const random = () => {
         seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -575,19 +575,19 @@
       }
       return new THREE.MeshStandardMaterial({
         color: 0xffffff, map, normalMap, roughnessMap,
-        metalness: kind === 'metal' ? .82 : kind === 'rubber' ? .02 : .14,
-        roughness: kind === 'metal' ? .48 : kind === 'rubber' ? .91 : .78
+        metalness: kind === 'metal' ? .72 : kind === 'rubber' ? .02 : .08,
+        roughness: kind === 'metal' ? .56 : kind === 'rubber' ? .94 : .82
       });
     }
     const weaponMetal = makeWeaponFinish('metal');
     const weaponPolymer = makeWeaponFinish('polymer');
     const weaponRubber = makeWeaponFinish('rubber');
     const weaponEdge = new THREE.MeshStandardMaterial({
-      color: 0x77807a, metalness: .78, roughness: .42,
+      color: 0x97a39d, metalness: .72, roughness: .54,
       map: weaponMetal.map, normalMap: weaponMetal.normalMap, roughnessMap: weaponMetal.roughnessMap
     });
     const weaponRecess = new THREE.MeshStandardMaterial({
-      color: 0x0b1113, metalness: .08, roughness: .86,
+      color: 0x202927, metalness: .06, roughness: .9,
       map: weaponRubber.map, normalMap: weaponRubber.normalMap, roughnessMap: weaponRubber.roughnessMap
     });
     const gunBody = new THREE.Mesh(new THREE.BoxGeometry(.19,.22,.72),weaponPolymer); gunBody.position.set(.28,-.24,-.58); weapon.add(gunBody);
@@ -749,13 +749,18 @@
     }
 
     weapon.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;}});
+    // A restrained camera-mounted fill keeps black phosphate details readable
+    // during the storm without changing the world lighting or adding shadows.
+    const weaponFillLight = new THREE.PointLight(0xb7c8c0, 0.72, 2.8, 2);
+    weaponFillLight.position.set(0.18, 0.28, 0.12);
+    weapon.add(weaponFillLight);
     const attachmentGroup=new THREE.Group();weapon.add(attachmentGroup);
     function applyAttachments(){while(attachmentGroup.children.length){const o=attachmentGroup.children[0];attachmentGroup.remove(o);if(o.geometry)o.geometry.dispose();}const optic=document.getElementById('optic-select')?.value||'reflex',muzzleType=document.getElementById('muzzle-select')?.value||'comp',underbarrel=document.getElementById('grip-select')?.value||'vertical';if(optic==='4x'){const tube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.28,12),weaponPolymer);tube.rotation.x=Math.PI/2;tube.position.set(.28,-.025,-.63);attachmentGroup.add(tube);const glassLens=new THREE.Mesh(new THREE.CircleGeometry(.064,16),new THREE.MeshBasicMaterial({color:0x72d9e6,transparent:true,opacity:.35}));glassLens.position.set(.28,-.025,-.78);attachmentGroup.add(glassLens);}else{const opticBody=new THREE.Mesh(new THREE.BoxGeometry(.16,.13,.22),weaponPolymer);opticBody.position.set(.28,-.02,-.61);attachmentGroup.add(opticBody);const ring=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,7,18),new THREE.MeshBasicMaterial({color:0x75e8e5}));ring.position.set(.28,.055,-.61);attachmentGroup.add(ring);}if(muzzleType==='suppressor'){const silencer=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.42,16),weaponMetal);silencer.rotation.x=Math.PI/2;silencer.position.set(.28,-.205,-1.56);attachmentGroup.add(silencer);}else{const comp=new THREE.Mesh(new THREE.BoxGeometry(.13,.1,.18),weaponMetal);comp.position.set(.28,-.205,-1.48);attachmentGroup.add(comp);}if(underbarrel==='laser'){const laser=new THREE.Mesh(new THREE.BoxGeometry(.11,.08,.16),weaponPolymer);laser.position.set(.28,-.34,-.92);attachmentGroup.add(laser);const diode=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xff4545}));diode.position.set(.28,-.34,-1.02);attachmentGroup.add(diode);}}
 
     const weaponDefs = {
-      assault:{label:'VX-9 // 5.56 NATO',mag:30,reserve:150,damage:38,rate:.105,reload:1.45,ads:48,scale:[1,1,1]},
-      smg:{label:'KITE-40 // 9 MM',mag:40,reserve:200,damage:25,rate:.075,reload:1.25,ads:53,scale:[.88,.92,.84]},
-      marksman:{label:'M47 // 7.62 NATO',mag:12,reserve:60,damage:82,rate:.38,reload:1.8,ads:39,scale:[1.05,1.08,1.24]}
+      assault:{label:'VX-9 // 5.56 NATO',mag:30,reserve:150,damage:38,rate:.105,reload:1.45,ads:48,scale:[.82,.82,.82]},
+      smg:{label:'KITE-40 // 9 MM',mag:40,reserve:200,damage:25,rate:.075,reload:1.25,ads:53,scale:[.76,.78,.72]},
+      marksman:{label:'M47 // 7.62 NATO',mag:12,reserve:60,damage:82,rate:.38,reload:1.8,ads:39,scale:[.9,.94,1.08]}
     };
     let currentWeapon='assault', weaponAction='idle', weaponActionTimer=0;
     const player={x:0,z:21,yaw:0,pitch:0,health:100,ammo:30,reserve:150,kills:0,shots:0,hits:0,time:360,reloading:false,reloadTimer:0,fireCooldown:0,damageCooldown:0,active:false,paused:false,ended:false,isDead:false,ads:false,recoil:0,bob:0,sprint:false,crouch:false,slideTimer:0,frags:2,fragCooldown:0,stamina:100};
@@ -1239,7 +1244,7 @@
       const inspectPhase=weaponAction==='inspect'?1-weaponActionTimer/1.55:0;const inspectBlend=weaponAction==='inspect'?Math.sin(Math.max(0,Math.min(1,inspectPhase))*Math.PI):0;const reloadProgress=player.reloading?Math.max(0,Math.min(1,1-player.reloadTimer/weaponDefs[currentWeapon].reload)):0;
       const adsBlend=player.ads?1:0;const fireKick=player.firePose||0;weapon.visible=true;
       weapon.position.x=(moving?Math.sin(player.bob*.5)*.012:Math.sin(performance.now()*.0012)*.0025)+inspectBlend*.13-adsBlend*.17;
-      weapon.position.y=-.012+(moving?Math.sin(player.bob)*.012:Math.sin(performance.now()*.0017)*.003)+inspectBlend*.045+adsBlend*.075+fireKick*.045;
+      weapon.position.y=-.075+(moving?Math.sin(player.bob)*.012:Math.sin(performance.now()*.0017)*.003)+inspectBlend*.045+adsBlend*.075+fireKick*.045;
       weapon.position.z=-adsBlend*.1+fireKick*.035;
       weapon.rotation.x=player.reloading?-.22+Math.sin(reloadProgress*Math.PI)*.12:player.recoil*.82-inspectBlend*.16-fireKick*.1;
       weapon.rotation.z=(moving?Math.sin(player.bob*.5)*.018:0)+(sprint?.06:0)+(sliding?-.18:0)+inspectBlend*.28;
@@ -1682,6 +1687,8 @@
           hasColorMap:!!entry.map,hasNormalMap:!!entry.normalMap,hasRoughnessMap:!!entry.roughnessMap,
           textureSize:entry.map?.image?.width||0
         })),
+        weaponScale:weapon.scale.toArray().map(value=>Number(value.toFixed(3))),
+        weaponFinishSettings:{metalness:weaponMetal.metalness,roughness:weaponMetal.roughness,polymerMetalness:weaponPolymer.metalness,polymerRoughness:weaponPolymer.roughness},
         vx9DetailParts:weapon.children.filter(part=>part.name==='VX9_DETAIL_PART').length,
         squad:missionEnvironment.debugSnapshot()
       }),
