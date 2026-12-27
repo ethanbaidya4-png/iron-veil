@@ -274,6 +274,7 @@ try {
 
   const recordWalk = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkToStage(2));
   assert.equal(recordWalk.ok, true, `Could not walk to the transmission-record objective: ${JSON.stringify(recordWalk)}`);
+  assert.equal(recordWalk.interactPromptVisible, true, `Transmission-record interaction prompt did not activate at the reached objective: ${JSON.stringify(recordWalk)}`);
   await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
   assert.match(await page.locator('#campaign-interact').textContent(), /RECOVER RECORD/i);
   await page.keyboard.press('E');
