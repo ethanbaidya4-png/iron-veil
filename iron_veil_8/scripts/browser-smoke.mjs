@@ -169,7 +169,9 @@ try {
   assert.equal(postInsertionState.environmentDetails.puddleInstances, 8, 'Reflective wet-ground patches must be combined into one eight-instance batch.');
   assert.equal(postInsertionState.environmentDetails.dynamicDetailLights, 0, 'Visual dressing must not add costly dynamic point lights.');
   assert.equal(postInsertionState.weaponMaterials.length, 3, 'Expected metal, polymer and rubber PBR finishes on the VX-9.');
-  assert.ok(postInsertionState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap && entry.textureSize === 128), 'VX-9 finishes must use complete 128px PBR maps.');
+  assert.ok(postInsertionState.weaponMaterials.every(entry => entry.hasColorMap && entry.hasNormalMap && entry.hasRoughnessMap && entry.textureSize === 256), 'VX-9 finishes must use complete 256px PBR maps.');
+  assert.ok(postInsertionState.weaponScale.every(value => Math.abs(value - 0.82) < 0.001), 'VX-9 must use the reduced first-person presentation scale.');
+  assert.ok(postInsertionState.weaponFinishSettings.metalness < 0.8 && postInsertionState.weaponFinishSettings.roughness > 0.5, 'VX-9 phosphate finish must remain readable under low-key storm lighting.');
   assert.ok(postInsertionState.squad.every(actor => actor.weaponAttached && actor.weaponVisible), 'Expected both rigged operators to show their rifle.');
   assert.ok(postInsertionState.squad[0].modelHeight >= 0.87 && postInsertionState.squad[0].modelHeight <= 0.90, 'Rook must retain the 1.38 m normalized height target.');
   assert.ok(postInsertionState.squad[1].modelHeight >= 0.84 && postInsertionState.squad[1].modelHeight <= 0.88, 'Elena must retain the 1.34 m normalized height target.');
