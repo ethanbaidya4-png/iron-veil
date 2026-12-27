@@ -134,8 +134,8 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     const roughnessImage = roughnessCtx.createImageData(size, size);
     const heights = new Float32Array(size * size);
     const tau = Math.PI * 2;
-    const seed = ({ ground: 1.7, concrete: 3.1, rock: 4.9, metal: 6.3 }[kind] || 2.4);
-    const baseRoughness = ({ ground: 0.94, concrete: 0.86, rock: 0.97, metal: 0.48 }[kind] || 0.82);
+    const seed = ({ ground: 1.7, concrete: 3.1, rock: 4.9, metal: 6.3, skin: 8.1, fabric: 9.7, gear: 11.3 }[kind] || 2.4);
+    const baseRoughness = ({ ground: 0.94, concrete: 0.86, rock: 0.97, metal: 0.48, skin: 0.68, fabric: 0.91, gear: 0.74 }[kind] || 0.82);
     for (let y = 0; y < size; y++) {
       const v = y / size;
       for (let x = 0; x < size; x++) {
@@ -146,12 +146,23 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         const brushed = kind === 'metal'
           ? Math.sin(tau * (v * 82 + Math.sin(u * tau * 5) * 0.025 + seed))
           : 0;
+        const skinPores = Math.sin(tau * (u * 89 + seed * 0.23))
+          * Math.cos(tau * (v * 83 - seed * 0.17));
         heights[y * size + x] = kind === 'metal'
           ? broad * 0.035 + medium * 0.018 + brushed * 0.012
-          : broad * 0.075 + medium * 0.052 + fine * 0.022;
+          : kind === 'skin'
+            ? broad * 0.004 + medium * 0.006 + fine * 0.006 + skinPores * 0.009
+            : kind === 'fabric'
+              ? broad * 0.045 + medium * 0.035 + fine * 0.025
+              : kind === 'gear'
+                ? broad * 0.035 + medium * 0.028 + fine * 0.018
+                : broad * 0.075 + medium * 0.052 + fine * 0.022;
       }
     }
-    const normalStrength = kind === 'metal' ? 5.2 : kind === 'concrete' ? 7.2 : 6.0;
+    const normalStrength = kind === 'skin' ? 8.4
+      : kind === 'fabric' ? 6.8
+        : kind === 'gear' ? 6.2
+          : kind === 'metal' ? 5.2 : kind === 'concrete' ? 7.2 : 6.0;
     for (let y = 0; y < size; y++) {
       const ym = (y + size - 1) % size, yp = (y + 1) % size;
       for (let x = 0; x < size; x++) {
@@ -165,7 +176,8 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         normalImage.data[index + 1] = Math.round((ny / length * 0.5 + 0.5) * 255);
         normalImage.data[index + 2] = Math.round((nz / length * 0.5 + 0.5) * 255);
         normalImage.data[index + 3] = 255;
-        const detail = Math.sin(tau * (x / size * 19 + y / size * 23 + seed)) * 0.035;
+        const detailStrength = kind === 'skin' ? 0.018 : kind === 'fabric' ? 0.035 : 0.045;
+        const detail = Math.sin(tau * (x / size * (kind === 'skin' ? 47 : 19) + y / size * (kind === 'skin' ? 43 : 23) + seed)) * detailStrength;
         const variation = Math.max(0, Math.min(1, baseRoughness + detail - heights[y * size + x] * 0.12));
         const roughness = Math.round(variation * 255);
         roughnessImage.data[index] = roughness;
@@ -209,6 +221,11 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   const metalRelief = makeSurfaceRelief('metal');
   metalRelief.normalMap.repeat.copy(metalTexture.repeat);
   metalRelief.roughnessMap.repeat.copy(metalTexture.repeat);
+  // Character-only detail maps are deliberately subtle: skin pores, woven cloth
+  // and worn equipment breakup fill missing PBR channels without replacing GLB maps.
+  const characterSkinRelief = makeSurfaceRelief('skin');
+  const characterFabricRelief = makeSurfaceRelief('fabric');
+  const characterGearRelief = makeSurfaceRelief('gear');
 
   const rock = material(0xffffff, 0.96, 0.02, {
     map: rockTexture, normalMap: rockRelief.normalMap, roughnessMap: rockRelief.roughnessMap,
@@ -1667,6 +1684,18 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     const physical = new THREE.MeshPhysicalMaterial().copy(source);
     physical.name = source.name || (skinLike ? 'operator-skin' : 'operator-fabric');
     physical.metalness = 0;
+    const category = skinLike ? 'skin' : fabricLike ? 'fabric' : 'gear';
+    const detailMaps = skinLike ? characterSkinRelief : fabricLike ? characterFabricRelief : characterGearRelief;
+    const detailNormalAdded = !physical.normalMap;
+    const detailRoughnessAdded = !physical.roughnessMap;
+    if (detailNormalAdded) {
+      physical.normalMap = detailMaps.normalMap;
+      physical.normalScale = new THREE.Vector2(
+        skinLike ? 0.14 : fabricLike ? 0.18 : 0.22,
+        skinLike ? 0.14 : fabricLike ? 0.18 : 0.22
+      );
+    }
+    if (detailRoughnessAdded) physical.roughnessMap = detailMaps.roughnessMap;
     if (skinLike) {
       physical.roughness = Math.max(0.62, physical.roughness ?? 0.78);
       physical.sheen = 0.075;
@@ -1686,12 +1715,15 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     physical.envMapIntensity = Math.min(0.85, physical.envMapIntensity ?? 1);
     characterMaterialCache.set(source, physical);
     characterMaterialDiagnostics.push({
-      actor: actorName, name: physical.name,
-      category: skinLike ? 'skin' : fabricLike ? 'fabric' : 'gear',
+      actor: actorName, name: physical.name, category,
       roughness: Number(physical.roughness.toFixed(3)),
       metalness: Number(physical.metalness.toFixed(3)),
       sheen: Number(physical.sheen.toFixed(3)),
-      hasColorMap: !!physical.map, hasNormalMap: !!physical.normalMap
+      hasColorMap: !!physical.map,
+      hasNormalMap: !!physical.normalMap,
+      hasRoughnessMap: !!physical.roughnessMap,
+      detailNormalAdded,
+      detailRoughnessAdded
     });
     return physical;
   }
@@ -2437,6 +2469,8 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         skinMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'skin').length,
         fabricMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'fabric').length,
         gearMaterialCount: characterMaterialDiagnostics.filter(entry => entry.category === 'gear').length,
+        detailNormalMapsAdded: characterMaterialDiagnostics.filter(entry => entry.detailNormalAdded).length,
+        detailRoughnessMapsAdded: characterMaterialDiagnostics.filter(entry => entry.detailRoughnessAdded).length,
         materials: characterMaterialDiagnostics.slice()
       };
     },
