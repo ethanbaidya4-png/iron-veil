@@ -1375,10 +1375,19 @@
           Object.keys(keys).forEach(key=>{if(key!=='KeyW')keys[key]=false;});
         }
         const distance=Math.hypot(player.x-target.x,player.z-target.z);
+        // The movement loop calls update() synchronously, but the last frame can
+        // enter the objective radius after campaignUpdate() has already evaluated
+        // the previous position. Refresh the live prompt once at the final position.
+        if(expectedStage!==0&&campaign.stage===expectedStage&&!player.paused)campaignUpdate();
+        const interactButton=document.getElementById('campaign-interact');
+        const interactPromptVisible=!interactButton.classList.contains('hide');
         return {
           ok:expectedStage===0?campaign.stage!==0:campaign.stage===expectedStage&&!player.paused&&distance<=target.r,
           stage:campaign.stage,position:[Number(player.x.toFixed(2)),Number(player.z.toFixed(2))],
-          objectiveDistance:Number(distance.toFixed(2)),frames,routeNodes:route.length,visited
+          objectiveDistance:Number(distance.toFixed(2)),interactionRadius:target.r,
+          interactPromptVisible,interactText:interactButton.textContent,
+          playerActive:player.active,playerPaused:player.paused,
+          frames,routeNodes:route.length,visited
         };
       },
       smokeReachRelay:()=>{
