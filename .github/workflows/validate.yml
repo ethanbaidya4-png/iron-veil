@@ -43,6 +43,5 @@ jobs:
         with:
           name: iron-veil-8-2-visual-review-gallery
           path: |
-            iron_veil_8/artifacts/iron-veil-*.png
             iron_veil_8/artifacts/iron-veil-8.2-visual-review/**
           if-no-files-found: ignore
