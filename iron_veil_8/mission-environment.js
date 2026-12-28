@@ -1775,9 +1775,10 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
           if (x < 0.45 || x > 0.67 || y < 0.60 || y > 0.87 || Math.abs(z) > 0.23) continue;
           if (skinIndex.getX(vertex) !== leftHandIndex || skinWeight.getX(vertex) < 0.95) continue;
 
-          // Raise the satchel into the belt/hip area, then prevent arm animation
-          // from pulling the bag down by binding it to the pelvis.
-          position.setY(vertex, y + 0.18);
+          // Retire the source satchel geometry: it is a hand-carried block, not a
+          // hip pouch. Collapse those vertices inside the pelvis and replace it
+          // with a purpose-built kit parented to the Hips bone below.
+          position.setXYZ(vertex, 0, 0.72, 0);
           skinIndex.setXYZW(vertex, hipsIndex, 0, 0, 0);
           skinWeight.setXYZW(vertex, 1, 0, 0, 0);
           adjustedVertices++;
@@ -1792,6 +1793,87 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       }
     });
     return adjustedVertices;
+  }
+
+  function createElenaMedicalKit(actor) {
+    const hipsBone = actor.bones?.hips?.bone;
+    if (!hipsBone) return false;
+
+    const kit = new THREE.Group();
+    kit.name = 'ELENA_HIP_MEDICAL_KIT';
+
+    const olive = new THREE.MeshStandardMaterial({
+      color: 0x46533f, roughness: 0.9, metalness: 0.02
+    });
+    const darkOlive = new THREE.MeshStandardMaterial({
+      color: 0x303c30, roughness: 0.88, metalness: 0.025
+    });
+    const webbing = new THREE.MeshStandardMaterial({
+      color: 0x252d27, roughness: 0.93, metalness: 0.01
+    });
+    const red = new THREE.MeshStandardMaterial({
+      color: 0x8f332d, roughness: 0.78, metalness: 0.015
+    });
+    const ivory = new THREE.MeshStandardMaterial({
+      color: 0xe1ded0, roughness: 0.72, metalness: 0
+    });
+
+    const pouch = new THREE.Mesh(
+      new RoundedBoxGeometry(0.44, 0.34, 0.18, 3, 0.025), olive
+    );
+    pouch.name = 'Medical pouch body';
+    kit.add(pouch);
+
+    const flap = new THREE.Mesh(
+      new RoundedBoxGeometry(0.42, 0.12, 0.025, 3, 0.012), darkOlive
+    );
+    flap.position.set(0, 0.105, 0.099);
+    kit.add(flap);
+
+    for (const side of [-1, 1]) {
+      const strap = new THREE.Mesh(
+        new RoundedBoxGeometry(0.045, 0.32, 0.022, 2, 0.008), webbing
+      );
+      strap.position.set(side * 0.155, 0, 0.103);
+      kit.add(strap);
+
+      const buckle = new THREE.Mesh(
+        new RoundedBoxGeometry(0.055, 0.045, 0.024, 2, 0.006), darkOlive
+      );
+      buckle.position.set(side * 0.155, -0.105, 0.116);
+      kit.add(buckle);
+    }
+
+    const patch = new THREE.Mesh(
+      new RoundedBoxGeometry(0.13, 0.095, 0.018, 2, 0.008), red
+    );
+    patch.position.set(0, 0.02, 0.112);
+    kit.add(patch);
+
+    const crossVertical = new THREE.Mesh(
+      new THREE.BoxGeometry(0.026, 0.068, 0.009), ivory
+    );
+    crossVertical.position.set(0, 0.02, 0.126);
+    kit.add(crossVertical);
+
+    const crossHorizontal = new THREE.Mesh(
+      new THREE.BoxGeometry(0.068, 0.026, 0.009), ivory
+    );
+    crossHorizontal.position.set(0, 0.02, 0.126);
+    kit.add(crossHorizontal);
+
+    // Character-local left hip, slightly forward so the pouch reads in profile
+    // and in the front review capture. Parent it to the pelvis, not the hand.
+    kit.position.set(0.34, -0.12, 0.18);
+    kit.traverse(node => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+    hipsBone.add(kit);
+    actor.medicalKitGroup = kit;
+    return true;
   }
 
   async function loadRiggedSquadModel(actor) {
@@ -1873,6 +1955,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       actor.activeAction = null;
       actor.animationState = '';
       actor.bones = captureRigBones(model);
+      actor.medicalKitAttached = actor.name === 'ELENA' ? createElenaMedicalKit(actor) : false;
       const rifle = createSquadRifle();
       actor.weaponProp = rifle.group;
       actor.weaponFlash = rifle.flash;
@@ -2824,6 +2907,14 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions,
         bodyShapeScale: actor.bodyShapeScale || null, visualScale: actor.visualScale || null,
         medicalBagVerticesAdjusted: actor.medicalBagVerticesAdjusted || 0,
+        medicalKitAttached: !!actor.medicalKitAttached,
+        medicalKitHipDistance: (() => {
+          const hip = actor.bones?.hips?.bone;
+          if (!hip || !actor.medicalKitGroup) return null;
+          const kitPosition = actor.medicalKitGroup.getWorldPosition(new THREE.Vector3());
+          const hipPosition = hip.getWorldPosition(new THREE.Vector3());
+          return Number(kitPosition.distanceTo(hipPosition).toFixed(3));
+        })(),
         ...projectedBounds(actor),
         weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
