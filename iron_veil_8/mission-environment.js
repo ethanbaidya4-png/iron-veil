@@ -1495,6 +1495,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
 
   // Squad operator models use simple articulated pivots and readable silhouettes.
   const squadActors = [];
+  const visualReviewPortraitVisibility = new Map();
   const nameTexture = (name, color) => {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 64;
@@ -1878,6 +1879,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.28), accentMat);
     shoulder.position.set(-0.44, 1.44, 0); fallback.add(shoulder);
     const badge = nameTexture(name + ' · ' + role, '#d8ece7');
+    badge.name = 'SQUAD_NAME_BADGE';
     badge.position.set(0, 1.96, 0); badge.scale.set(1.12, 0.28, 1); group.add(badge);
     group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
     root.add(group);
@@ -1887,7 +1889,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     muzzleFlash.visible = false;
     group.add(muzzleFlash);
     const actor = {
-      name, role, group, fallback, armL, armR, legL, legR, muzzleFlash,
+      name, role, group, fallback, armL, armR, legL, legR, muzzleFlash, nameBadge: badge,
       phase: Math.random() * 6.28, lost: false,
       mixer: null, activeAction: null, animationClips: [], animationState: '',
       assetRoot: null, assetStatus: 'fallback', assetSource: 'procedural',
@@ -2553,6 +2555,34 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         dynamicDetailLights: 0
       };
     },
+    setVisualReviewPortrait(name = null) {
+      const target = name ? squadActors.find(actor => actor.name === name) : null;
+      if (name && !target) return { ok: false, reason: 'Unknown squad actor: ' + name };
+      for (const actor of squadActors) {
+        let saved = visualReviewPortraitVisibility.get(actor);
+        if (!saved) {
+          saved = {
+            badge: actor.nameBadge?.visible ?? true,
+            weapon: actor.weaponProp?.visible ?? false,
+            weaponFlash: actor.weaponFlash?.visible ?? false,
+            muzzleFlash: actor.muzzleFlash?.visible ?? false
+          };
+          visualReviewPortraitVisibility.set(actor, saved);
+        }
+        const isPortraitTarget = actor === target;
+        if (actor.nameBadge) actor.nameBadge.visible = isPortraitTarget ? false : saved.badge;
+        if (actor.weaponProp) actor.weaponProp.visible = isPortraitTarget ? false : saved.weapon;
+        if (actor.weaponFlash) actor.weaponFlash.visible = isPortraitTarget ? false : saved.weaponFlash;
+        if (actor.muzzleFlash) actor.muzzleFlash.visible = isPortraitTarget ? false : saved.muzzleFlash;
+      }
+      if (!target) visualReviewPortraitVisibility.clear();
+      return {
+        ok: true,
+        actor: target?.name || null,
+        weaponHidden: target ? target.weaponProp?.visible === false : false,
+        badgeHidden: target ? target.nameBadge?.visible === false : false
+      };
+    },
     debugSnapshot() {
       const projectedBounds = actor => {
         if (!camera || !actor.assetRoot) return { screenWidthFraction: null, screenHeightFraction: null };
@@ -2560,8 +2590,10 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         actor.assetRoot.updateMatrixWorld(true);
         const worldBounds = new THREE.Box3();
         const meshBounds = new THREE.Box3();
+        const weaponNodes = new Set();
+        actor.weaponProp?.traverse(node => weaponNodes.add(node));
         actor.assetRoot.traverse(node => {
-          if (!node.isMesh || !node.geometry) return;
+          if (!node.isMesh || !node.geometry || weaponNodes.has(node)) return;
           if (node.isSkinnedMesh && typeof node.computeBoundingBox === 'function') {
             node.skeleton?.update();
             node.computeBoundingBox();
