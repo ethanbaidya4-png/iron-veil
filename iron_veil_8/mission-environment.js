@@ -2739,6 +2739,12 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         return {
           screenWidthFraction: Number(((maxX - minX) / 2).toFixed(3)),
           screenHeightFraction: Number(((maxY - minY) / 2).toFixed(3)),
+          screenBounds: {
+            minX: Number(minX.toFixed(3)),
+            maxX: Number(maxX.toFixed(3)),
+            minY: Number(minY.toFixed(3)),
+            maxY: Number(maxY.toFixed(3))
+          },
           worldBounds: {
             min: worldBounds.min.toArray().map(value => Number(value.toFixed(3))),
             max: worldBounds.max.toArray().map(value => Number(value.toFixed(3)))
