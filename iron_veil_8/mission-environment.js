@@ -1733,10 +1733,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   // The combat-medic GLB authors its small olive medical satchel and pale
   // bag stripe to the left hand, which makes it hang down beside Elena's knee
   // in the relaxed portrait pose. Keep that accessory mounted at her hip instead.
+  // The source GLB splits each material into its own SkinnedMesh. The small
+  // medical satchel is part of the Olive/Bag_Stripe primitives, but its vertices
+  // are weighted to Hand_L; rebind only that accessory to Hips for a stable loadout.
   function refineElenaMedicalBag(model) {
     let adjustedVertices = 0;
     model.traverse(node => {
-      if (!node.isSkinnedMesh || !node.geometry || !Array.isArray(node.material)) return;
+      if (!node.isSkinnedMesh || !node.geometry || !node.material) return;
       const geometry = node.geometry;
       const position = geometry.attributes.position;
       const skinIndex = geometry.attributes.skinIndex;
@@ -1746,14 +1749,23 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       const hipsIndex = bones.findIndex(bone => /^hips$/i.test(bone.name || ''));
       if (!position || !skinIndex || !skinWeight || leftHandIndex < 0 || hipsIndex < 0) return;
 
-      const bagGroups = (geometry.groups || []).filter(group => {
-        const materialName = String(node.material[group.materialIndex]?.name || '').toLowerCase();
-        return materialName === 'olive' || materialName === 'bag_stripe';
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      const relevantMaterialIndices = new Set();
+      materials.forEach((entry, index) => {
+        const name = String(entry?.name || '').toLowerCase();
+        if (name === 'olive' || name === 'bag_stripe') relevantMaterialIndices.add(index);
       });
+      if (!relevantMaterialIndices.size) return;
+
+      const groups = Array.isArray(node.material) ? (geometry.groups || []).filter(group =>
+        relevantMaterialIndices.has(group.materialIndex)) : [];
+      const ranges = groups.length
+        ? groups.map(group => ({ start: group.start, end: group.start + group.count }))
+        : [{ start: 0, end: geometry.index?.count ?? position.count }];
       const visited = new Set();
-      for (const group of bagGroups) {
-        const end = Math.min(group.start + group.count, geometry.index?.count ?? position.count);
-        for (let offset = group.start; offset < end; offset++) {
+      for (const range of ranges) {
+        const end = Math.min(range.end, geometry.index?.count ?? position.count);
+        for (let offset = range.start; offset < end; offset++) {
           const vertex = geometry.index ? geometry.index.getX(offset) : offset;
           if (visited.has(vertex)) continue;
           visited.add(vertex);
@@ -1763,8 +1775,8 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
           if (x < 0.45 || x > 0.67 || y < 0.68 || y > 0.87 || Math.abs(z) > 0.23) continue;
           if (skinIndex.getX(vertex) !== leftHandIndex || skinWeight.getX(vertex) < 0.95) continue;
 
-          // Raise the satchel into the belt/hip area, then bind these isolated
-          // accessory vertices to the pelvis so arm motion cannot pull it down.
+          // Raise the satchel into the belt/hip area, then prevent arm animation
+          // from pulling the bag down by binding it to the pelvis.
           position.setY(vertex, y + 0.18);
           skinIndex.setXYZW(vertex, hipsIndex, 0, 0, 0);
           skinWeight.setXYZW(vertex, 1, 0, 0, 0);
