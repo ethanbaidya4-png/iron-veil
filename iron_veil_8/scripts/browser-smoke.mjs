@@ -509,6 +509,28 @@ try {
     x: sum.x + actor.x / squadActors.length,
     z: sum.z + actor.z / squadActors.length
   }), { x: 0, z: 0 });
+  const makeOperatorPortrait = actor => {
+    const bounds = actor.worldBounds;
+    const forward = actor.worldForward;
+    assert.ok(bounds && Array.isArray(bounds.min) && Array.isArray(bounds.max),
+      'Missing transformed rig bounds for ' + actor.name + ': ' + JSON.stringify(bounds));
+    assert.ok(Array.isArray(forward) && forward.length === 2,
+      'Missing world-facing direction for ' + actor.name + ': ' + JSON.stringify(forward));
+    const height = bounds.max[1] - bounds.min[1];
+    assert.ok(Number.isFinite(height) && height > 0.45,
+      'Invalid transformed portrait height for ' + actor.name + ': ' + height);
+    const centreX = (bounds.min[0] + bounds.max[0]) * 0.5;
+    const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
+    const targetY = bounds.min[1] + height * 0.74;
+    const distance = 1.28;
+    return {
+      position: [centreX + forward[0] * distance, targetY, centreZ + forward[1] * distance],
+      target: [centreX, targetY, centreZ],
+      fov: 35
+    };
+  };
+  const rookPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ROOK'));
+  const elenaPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ELENA'));
   const reviewViews = [
     { file: '01-valley-overview.png', title: 'Valley overview', note: 'Wide look across the valley floor, distant ridgelines and approach.', position: [0, 11, 35], target: [0, 5, -13], fov: 64 },
     { file: '02-communications-compound.png', title: 'Communications compound', note: 'Both signal buildings, compound approach and facade detail.', position: [1.5, 4.2, 4.5], target: [2, 1.7, -10], fov: 61 },
@@ -526,8 +548,8 @@ try {
     { file: '14-workshop-and-gatehouse.png', title: 'Workshop and controlled entrance', note: 'Maintenance workshop, gate arch, station identity sign and security control.', position: [-25, 6, 15], target: [-9, 2, 6], fov: 65 },
     { file: '15-pbr-wet-surface-detail.png', title: 'Photographic wet surfaces and rain ripples', note: 'Close view of asphalt aggregate, the water normal response and expanding rain rings.', position: [-8, 2.1, -1], target: [-10, 0.12, 7], fov: 52 },
     { file: '16-operator-front-view.png', title: 'Rook and Elena — front view', note: 'Front-facing view of both locally loaded rigged operators in the actual insertion formation.', position: [squadCentre.x, 1.55, squadCentre.z - 3.7], target: [squadCentre.x, 0.82, squadCentre.z], fov: 72 },
-    { file: '17-rook-skin-and-kit-closeup.png', title: 'Rook — face, camouflage and carried kit', note: 'Tight front portrait of Rook, focused on the face, upper camouflage uniform and carried kit.', position: [squadActors[0].x, 0.88, squadActors[0].z - 1.8], target: [squadActors[0].x, 0.70, squadActors[0].z], fov: 20 },
-    { file: '18-elena-skin-and-kit-closeup.png', title: 'Elena — face, camouflage and medical kit', note: 'Tight front portrait of Elena, focused on the face, upper camouflage uniform and medical kit.', position: [squadActors[1].x, 0.88, squadActors[1].z - 1.8], target: [squadActors[1].x, 0.70, squadActors[1].z], fov: 20 }
+    { file: '17-rook-skin-and-kit-closeup.png', title: 'Rook — face, camouflage and carried kit', note: 'Rig-bounds-framed front portrait showing Rook face, upper camouflage uniform and carried kit.', ...rookPortrait },
+    { file: '18-elena-skin-and-kit-closeup.png', title: 'Elena — face, camouflage and medical kit', note: 'Rig-bounds-framed front portrait showing Elena face, upper camouflage uniform and medical kit.', ...elenaPortrait }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });
