@@ -161,3 +161,66 @@ The final production library should contain multiple shape / age variants for th
 - A model is not “photoreal” simply because its product page calls it realistic.
 - No purchases without first comparing a working free prototype.
 - This preparation document does not authorize implementation in the live mission. The portrait review gate remains first.
+
+
+### K. Additional CC0 fallback models — expanded catalogue review
+
+These were found in a second pass of the catalogue search. They provide more options, but none has been downloaded into the project or visually approved in the game.
+
+#### Mint Norway Spruce
+Source: https://mint.gg/free-3d-models/norway-spruce-tree
+
+- CC0 1.0; 19,450 triangles; 3.5 MB GLB; one mesh and one material with three embedded textures.
+- Listing describes drooping green sprays and a slender trunk, but also labels the asset stylized. Delivered GLB dimensions are 1.12 × 1.89 × 1.12 m, so it must be scaled uniformly to mature-tree size.
+- Candidate for a visual comparison against Tevy and Vinish Norway spruce, not a final Himalayan species match.
+- No supplied LOD set on the listing. The wider collection or browser polygon reducer may help create a lower LOD, but exported output must be validated.
+
+#### Mint Fir Tree
+Source: https://mint.gg/free-3d-models/fir-tree
+
+- CC0 1.0; 19,754 triangles; 3.3 MB GLB; one mesh, one material and three embedded textures.
+- The page describes stacked foliage tiers with small spiky clumps and a slightly stylized appearance.
+- The listing also advertises 496- and 1,178-triangle low-poly versions. These could form distance variants after checking that all versions preserve the same silhouette and materials.
+- Candidate as a fir silhouette proxy only; not Abies pindrow and not approved for close-up until trunk and branch detail are checked.
+
+#### Mint Scots Pine
+Source: https://mint.gg/free-3d-models/scots-pine-tree
+
+- CC0 1.0; 19,436 triangles; 2.2 MB GLB; one mesh, one material and three embedded textures.
+- Described as a tall bare trunk with rounded, puffy foliage clumps in two tiers.
+- Not a good close-up match for Pinus wallichiana because the foliage is not needle-detailed and the crown is stylized. Keep only as a distant silhouette comparison unless visual review disproves this concern.
+
+#### Mint Pine Tree
+Source: https://mint.gg/free-3d-models/pine-tree
+
+- CC0 1.0; 19,446 triangles; 2.8 MB GLB; one mesh, one material and three embedded textures.
+- Described as eight stacked tiers with rough tufted edges; the listing also offers 500- and 1,200-triangle low-poly versions.
+- This gives a possible low-cost silhouette LOD pair, but the tiered foliage is a stylized proxy, not a verified Himalayan blue pine. Do not use as a hero tree without close visual inspection.
+
+#### Innerscene Mature Norway Spruce
+Source: https://www.innerscene.com/tools/library/3d-parts/mature-norway-spruce-tree-48c2566f
+
+- CC0 public domain; GLB 2.0 MB; nominal mature height 16 m; dimensions 9.058 × 8.956 × 16.000 m.
+- The catalogue does not publish triangle or material counts, so those must be measured from the downloaded GLB.
+- Worth comparing as a correctly scaled mature-tree alternative to the 1.89 m-tall Mint GLB variants. It remains a Norway spruce proxy, not Picea smithiana.
+
+#### Innerscene Conifer detail pair
+Sources:
+- Light sprays: https://www.innerscene.com/tools/library/3d-parts/conifer-light-sprays-1014156d
+- Detailed needles: https://www.innerscene.com/tools/library/3d-parts/conifer-detailed-needles-ca8e7cef
+
+- Both are CC0 GLBs and are nominally 8 m tall with 13 branch whorls.
+- Light-spray variant: 505 KB, faceted sprays, no individual needle meshes.
+- Detailed-needle variant: 7.6 MB and 21,840 needle meshes.
+- Strong candidate pair for testing a near/mid LOD switch because the catalogue describes the same conifer silhouette at different foliage detail levels. The runtime cost of 21,840 needle meshes may be too high if the detailed asset is not merged/instanced efficiently; inspect the actual GLB hierarchy before use.
+- Botanical species is not specified, so these are general conifer proxies.
+
+#### Spritefy Spruce
+Source: https://spritefy.com/free-assets/spruce-tree
+
+- CC0; 14,248 triangles; 904 KB GLB; 2K PBR texture maps; nominal 7.8 m tall.
+- Candidate compact spruce for a quick loading/material test. It has no listed LOD chain and its catalogue preview must be checked for realistic branch structure before any close placement.
+
+**Updated testing priority:** compare the Innerscene mature spruce, Innerscene light/detailed conifer pair, Mint Norway spruce and Mint Fir against the Tevy/Vinish candidates. Use tree-specific references and actual GLB geometry/material inspection to choose; catalogue tags such as “realistic” are not approval evidence.
+
+**Download limitation observed during this preparation pass:** direct binary fetches from the Tevy and Vinish model hosts failed from the current build workspace because external host name resolution was unavailable. This does not establish that the sites or files are down for end users. No GLB binary has therefore been imported or validated from this pass.
