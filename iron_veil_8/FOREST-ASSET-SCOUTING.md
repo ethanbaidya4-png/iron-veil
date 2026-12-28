@@ -19,6 +19,8 @@ Source: https://tevy.dev/models/norway-spruce
 - Mature tree described at about 20 m, with drooping branchlets and needle-spray cards.
 - Three supplied LODs: LOD0 41,432 triangles / 4.5 MB; LOD1 14,282 / 1.8 MB; LOD2 2,520 / 496 KB.
 - Includes sway/flutter data for a custom wind shader.
+- Pinned immutable GLB paths: `https://tevy.dev/models/norway-spruce/v1/lod0.glb`, `/v1/lod1.glb`, `/v1/lod2.glb`.
+- SHA-256 by LOD: `63d364cdec9bbcef366c25ed0397d17f3cff57d3e62cf8aff2ce06fc987fbbf7`, `1a99b9b1d8c5307337c204e4db26cecaf6493e4c2e11f51f6254d822dd1e6d07`, `2dbb026f880470e94924e9eb99acba144a7486ecc27908487235a1558b91285f`.
 - Good for testing a tall spruce silhouette and a complete LOD pipeline.
 - Caveat: Norway spruce is a visual proxy, not Himalayan spruce (Picea smithiana). The needle-spray cards must be checked in close shots to ensure they do not read as flat planes.
 
@@ -30,10 +32,23 @@ Source: https://tevy.dev/models/scots-pine
 - Mature tree described at about 20 m.
 - Three supplied LODs: LOD0 46,910 triangles / 4.1 MB; LOD1 11,450 / 1.8 MB; LOD2 1,942 / 310 KB.
 - Includes sway/flutter data for a custom wind shader.
+- Pinned immutable GLB paths: `https://tevy.dev/models/scots-pine/v1/lod0.glb`, `/v1/lod1.glb`, `/v1/lod2.glb`.
+- SHA-256 by LOD: `937d65ec30f47b72800e684d9cb1c1b4524bcfbb1bcd65bd4532c1e28dd47f7b`, `9b6b04bd8c42f94abb5f6553106642eec808439ae2309846583b915c9b1c8d90`, `56a64a57948d13d22ed859bcee0ce5e284159a069942d2ea0e3f0d2169a41a8b`.
 - Good for validating scale, trunk visibility, branch silhouette and LOD switching.
 - Caveat: its long bare orange upper trunk and flat-topped crown are not an exact Himalayan blue-pine (Pinus wallichiana) silhouette. Treat as a prototype, not an approved final pine.
 
-### C. Mint Fir Tree — possible fir silhouette proxy, not approved for close-up use
+### C. Tevy Young Norway Spruce — understory / sapling candidate
+
+Source: https://tevy.dev/models (listed as “Young Norway Spruce”)
+
+- CC0 1.0; about 3.3 m tall with dense regular branch whorls down to the ground.
+- LOD0 7,259 triangles / 1.0 MB; LOD1 1,650 / 328 KB; LOD2 532 / 101 KB.
+- Includes wind data.
+- Pinned v1 paths: `https://tevy.dev/models/young-spruce/v1/lod0.glb`, `/v1/lod1.glb`, `/v1/lod2.glb`.
+- SHA-256 by LOD: `13b6e8804fca9fc62bac48634dc8978c49855c692ecefdf03f7d69ebc6739fe3`, `7e8b0f8f9af441d9fae9ac155e4a8c94bb69162c8586704f72a55a063abfc402`, `e5cff7768bc0debd6173bb5363723d64165e5befee041d5eea79127c862ec164`.
+- This gives us a useful young-tree variant for natural age variation, but it is still Norway spruce rather than Himalayan spruce.
+
+### D. Mint Fir Tree — possible fir silhouette proxy, not approved for close-up use
 
 Source: https://mint.gg/free-3d-models/fir-tree
 
@@ -44,7 +59,7 @@ Source: https://mint.gg/free-3d-models/fir-tree
 - Use only as a silhouette comparison / provisional distance variant until a proper branch-and-trunk close-up passes review.
 - Not an exact West Himalayan fir (Abies pindrow).
 
-### D. Mint Blue Spruce — reject for foreground / close-up
+### E. Mint Blue Spruce — reject for foreground / close-up
 
 Source: https://mint.gg/free-3d-models/blue-spruce-tree
 
