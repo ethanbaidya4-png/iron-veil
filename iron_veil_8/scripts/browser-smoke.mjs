@@ -523,12 +523,12 @@ try {
     const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
     // Frame a real upper-body portrait: keep the complete headwear, shoulders,
     // chest kit and relaxed arms visible while cropping the lower legs.
-    const targetY = bounds.min[1] + height * 0.66;
-    const distance = 3.1;
+    const targetY = bounds.min[1] + height * 0.78;
+    const distance = 2.2;
     return {
       position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
-      fov: 46
+      fov: 44
     };
   };
   const rookPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ROOK'));
@@ -574,9 +574,11 @@ try {
       assert.ok(frame && [frame.minX, frame.maxX, frame.minY, frame.maxY].every(Number.isFinite),
         `Missing projected portrait bounds for ${view.portraitActor}: ${JSON.stringify(framedActor)}`);
       assert.ok(frame.minX >= -0.92 && frame.maxX <= 0.92 && frame.maxY >= 0.1 && frame.maxY <= 0.92,
-        `${view.portraitActor} upper-body portrait must keep the full headwear and shoulders inside the frame: ${JSON.stringify(frame)}`);
-      assert.ok(framedActor.screenHeightFraction >= 0.72 && framedActor.screenHeightFraction <= 1.02,
-        `${view.portraitActor} upper-body portrait must be large enough to inspect the face and kit: ${JSON.stringify(framedActor)}`);
+        `${view.portraitActor} close portrait must keep the complete headwear and shoulder width inside the frame: ${JSON.stringify(frame)}`);
+      assert.ok(frame.minY <= -0.85,
+        `${view.portraitActor} close portrait must crop below the upper body instead of showing the full-body figure: ${JSON.stringify(frame)}`);
+      assert.ok(framedActor.screenHeightFraction >= 0.98 && framedActor.screenHeightFraction <= 1.5,
+        `${view.portraitActor} close portrait must fill the frame enough to inspect the face and carried kit: ${JSON.stringify(framedActor)}`);
     }
     // Allow the camera change to reach the WebGL back buffer, then export that
     // frame directly. Playwright page.screenshot() can stall on an animated
