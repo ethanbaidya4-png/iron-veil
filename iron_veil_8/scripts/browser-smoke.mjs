@@ -521,10 +521,10 @@ try {
       'Invalid transformed portrait height for ' + actor.name + ': ' + height);
     const centreX = (bounds.min[0] + bounds.max[0]) * 0.5;
     const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
-    // Aim above the torso centre and widen the portrait lens enough to keep
-    // the entire headwear silhouette and upper equipment inside the actual frame.
-    const targetY = bounds.min[1] + height * 0.72;
-    const distance = 1.85;
+    // Centre the full rig vertically, then leave enough camera distance for
+    // headwear, shoulders, kit and relaxed arms to remain inside the capture.
+    const targetY = bounds.min[1] + height * 0.5;
+    const distance = 3.85;
     return {
       position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
