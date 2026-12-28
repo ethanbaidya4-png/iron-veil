@@ -1772,7 +1772,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
           const x = position.getX(vertex);
           const y = position.getY(vertex);
           const z = position.getZ(vertex);
-          if (x < 0.45 || x > 0.67 || y < 0.68 || y > 0.87 || Math.abs(z) > 0.23) continue;
+          if (x < 0.45 || x > 0.67 || y < 0.60 || y > 0.87 || Math.abs(z) > 0.23) continue;
           if (skinIndex.getX(vertex) !== leftHandIndex || skinWeight.getX(vertex) < 0.95) continue;
 
           // Raise the satchel into the belt/hip area, then prevent arm animation
