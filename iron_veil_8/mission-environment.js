@@ -2596,9 +2596,17 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
           minX = Math.min(minX, corner.x); maxX = Math.max(maxX, corner.x);
           minY = Math.min(minY, corner.y); maxY = Math.max(maxY, corner.y);
         }
+        const worldForward = new THREE.Vector3(0, 0, 1)
+          .applyQuaternion(actor.assetRoot.getWorldQuaternion(new THREE.Quaternion()))
+          .normalize();
         return {
           screenWidthFraction: Number(((maxX - minX) / 2).toFixed(3)),
-          screenHeightFraction: Number(((maxY - minY) / 2).toFixed(3))
+          screenHeightFraction: Number(((maxY - minY) / 2).toFixed(3)),
+          worldBounds: {
+            min: worldBounds.min.toArray().map(value => Number(value.toFixed(3))),
+            max: worldBounds.max.toArray().map(value => Number(value.toFixed(3)))
+          },
+          worldForward: [Number(worldForward.x.toFixed(4)), Number(worldForward.z.toFixed(4))]
         };
       };
       return squadActors.map(actor => ({
