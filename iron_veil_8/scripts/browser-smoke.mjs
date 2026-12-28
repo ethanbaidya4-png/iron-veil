@@ -581,7 +581,11 @@ try {
         `${view.portraitActor} close portrait must fill the frame enough to inspect the face and carried kit: ${JSON.stringify(framedActor)}`);
       if (view.portraitActor === 'ELENA') {
         assert.ok(framedActor.medicalBagVerticesAdjusted >= 150,
-          `Elena's medical satchel must be repositioned from the hand to the hip: ${JSON.stringify(framedActor)}`);
+          `Elena's original hand-carried satchel geometry must be safely retired: ${JSON.stringify(framedActor)}`);
+        assert.equal(framedActor.medicalKitAttached, true,
+          `Elena's replacement medical pouch must be parented to her pelvis: ${JSON.stringify(framedActor)}`);
+        assert.ok(framedActor.medicalKitHipDistance !== null && framedActor.medicalKitHipDistance < 0.35,
+          `Elena's medical pouch must remain close to the hip bone: ${JSON.stringify(framedActor)}`);
       }
     }
     // Allow the camera change to reach the WebGL back buffer, then export that
