@@ -107,13 +107,26 @@ Source: https://www.turbosquid.com/3d-models/3d-model-spruce-sapling-2198258
 - No CC0 licence or ready-made LOD set is stated on the listing. It would require purchase, conversion to GLB and mobile optimisation.
 - This is not the Tevy Young Norway Spruce above. The Tevy sapling is CC0 and already has three GLB LODs, so the TurboSquid version is not our first choice.
 
+### J. Vinish.Dev forest scene pieces — useful composition and ground-dressing references
+
+Source: https://vinish.dev/free-3d-models/natural-landscape-scenes/pine-forest-clearing
+
+- The full pine-forest scene is 200 × 200 m, 163,579 triangles and 6.4 MB, CC BY 4.0. It contains a stream, trail, clearing, boulders, logs, grass, ferns, bushes and a mixed stand of 507 conifers plus 14 birches.
+- More useful for our mobile scene: the separate **Dense Pine Stand** asset is 32.06 × 32.00 × 22.19 m, 7,662 triangles / 1.1 MB, with 29 conifers, six ferns, 14 grass clumps, rocks and a needle-strewn forest floor.
+- The separate stand is a pre-composed far / middle-distance forest patch candidate, but it is not a substitute for individual LOD trees: inspect its material quality, internal visibility, scale and whether it can be split into reusable individual models before deciding.
+- The full 200 m scene should not be dropped into Mission 01 as-is: it would duplicate terrain, trees and props, and its geometry / layout would conflict with our existing connected mountain and mission routes. Use it as a source of composition and selected dressing only.
+- CC BY 4.0 requires credit to Vinish.Dev; include that attribution in the asset manifest / game credits if any pieces are shipped.
+- **Current status:** catalogue candidate only; not downloaded or visually approved in our actual mission.
+
 ## Asset decision
 
 Start the visual tests with **Tevy Norway Spruce + Young Norway Spruce** as the reproducible CC0 LOD baseline, and use the **Superhive Picea smithiana** mesh as the leading exact-Himalayan-spruce candidate if the delivered Blender asset passes inspection. The Superhive pack's parallax representation is appropriate only for very distant silhouettes.
 
 For pine, compare Tevy Scots Pine with Vinish.Dev's compact Scots Pine GLB; neither is an exact Pinus wallichiana. The final blue-pine silhouette remains an asset gap. For fir, use Vinish's balsam fir as a low-cost visual proxy while keeping exact Abies pindrow as an optional source to decimate—not a direct mobile asset.
 
-The paid TurboSquid sapling and the 848k-polygon Abies pindrow should not be bought/imported blindly. No assets have been purchased.
+The paid TurboSquid sapling and the 848k-polygon Abies pindrow should not be bought/imported blindly. The Vinish.Dev forest-scene pieces are useful candidates for composition / selected dressing, not a replacement for the individual tree LOD library. No assets have been purchased.
+
+**Download / inspection status:** the asset catalogue pages and metadata have been reviewed, but direct GLB downloads have not yet been verified in the game runtime. A catalogue listing or file hash alone is not visual approval.
 
 The final production library should contain multiple shape / age variants for the core roles:
 1. Tall irregular pine silhouette.
