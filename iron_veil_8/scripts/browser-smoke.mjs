@@ -521,12 +521,14 @@ try {
       'Invalid transformed portrait height for ' + actor.name + ': ' + height);
     const centreX = (bounds.min[0] + bounds.max[0]) * 0.5;
     const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
-    const targetY = bounds.min[1] + height * 0.62;
-    const distance = 1.65;
+    // Aim above the torso centre and widen the portrait lens enough to keep
+    // the entire headwear silhouette and upper equipment inside the actual frame.
+    const targetY = bounds.min[1] + height * 0.72;
+    const distance = 1.85;
     return {
       position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
-      fov: 40
+      fov: 46
     };
   };
   const rookPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ROOK'));
@@ -566,6 +568,15 @@ try {
       assert.equal(result.portrait?.armPose?.ok, true, `${view.portraitActor} relaxed portrait arm pose must be applied.`);
       assert.equal(result.portrait?.armPose?.left?.applied, true, `${view.portraitActor} left arm must be lowered for the portrait.`);
       assert.equal(result.portrait?.armPose?.right?.applied, true, `${view.portraitActor} right arm must be lowered for the portrait.`);
+      const framedState = await reviewPage.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+      const framedActor = framedState.squad.find(actor => actor.name === view.portraitActor);
+      const frame = framedActor?.screenBounds;
+      assert.ok(frame && [frame.minX, frame.maxX, frame.minY, frame.maxY].every(Number.isFinite),
+        `Missing projected portrait bounds for ${view.portraitActor}: ${JSON.stringify(framedActor)}`);
+      assert.ok(frame.minX >= -0.94 && frame.maxX <= 0.94 && frame.minY >= -0.92 && frame.maxY <= 0.92,
+        `${view.portraitActor} portrait must show the complete headwear and body silhouette without cropping: ${JSON.stringify(frame)}`);
+      assert.ok(framedActor.screenHeightFraction >= 0.38 && framedActor.screenHeightFraction <= 0.76,
+        `${view.portraitActor} portrait must be a clear close-up, not a tiny squad-distance view: ${JSON.stringify(framedActor)}`);
     }
     // Allow the camera change to reach the WebGL back buffer, then export that
     // frame directly. Playwright page.screenshot() can stall on an animated
