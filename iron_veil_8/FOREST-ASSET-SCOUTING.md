@@ -67,11 +67,53 @@ Source: https://mint.gg/free-3d-models/blue-spruce-tree
 - The published description explicitly says the surface reads as one sculpted mass and has no visible trunk.
 - It may be useful as a distant fill experiment, but it does not meet the requirement for believable close 3D trunks and branching. Do not use it as the main forest tree.
 
+### D. Himalayan & East Asian Conifers pack — best exact-species candidate for Himalayan spruce
+
+Source: https://superhivemarket.com/products/world-vegetation-himalayan-east-asian-conifers-and-bamboo
+
+- Includes an actual **Picea smithiana (West Himalayan / Morinda spruce)** original mesh: 7,428 triangles, 11.10 m tall.
+- Also includes **Cedrus deodara (Himalayan cedar)**: 4,880 triangles, 9.51 m tall, plus six other East Asian / Himalayan-region plants.
+- All eight original meshes total 51,976 triangles. The pack also includes Parallax versions: two crossed quads (4 triangles) per plant for distant representation. These are only for far LODs, never close-up trees.
+- Product page lists Blender 4.5, packed materials/textures and a **Royalty Free** licence. Current price: $5; one rating is shown, so inspect the delivered file before approving it.
+- The page documents original geometry but does not describe ready-made GLB exports or full LOD0/1/2 geometry. We would need to export selected objects from Blender, generate simplified LODs, and verify the embedded textures/materials in Three.js.
+- **Current status:** strongest exact-species spruce candidate; not purchased, imported or visually approved.
+
+### G. Vinish.Dev free conifer collection — useful compact GLB comparison set
+
+Source: https://vinish.dev/free-3d-models/conifers
+
+- Twelve conifers are listed in GLB, glTF, OBJ and STL; individual assets are 395 KB–1.8 MB and 4,384–49,944 triangles.
+- Listed as free for commercial use under **CC BY 4.0** (credit required); no login is listed as necessary.
+- Useful candidates include Norway spruce (47,032 tris / 1.8 MB / 19.19 m), Scots pine (14,572 / 753 KB / 17.86 m), blue spruce (22,159 / about 1 MB / 8.69 m) and balsam fir (31,816 / 1.3 MB / 10.69 m).
+- Balsam fir is a fir proxy for Abies pindrow, not the same species. Blue spruce is Picea pungens, not Picea smithiana. Scots pine is not Pinus wallichiana.
+- The collection is worth testing because it has GLB downloads and named parts (trunk, needles, cones) at reasonable file sizes. Keep CC BY 4.0 attribution in the game credits / asset manifest.
+- **Current status:** free testing set; individual model visuals and mesh structure still require in-game review.
+
+### H. Exact West Himalayan fir source — technically heavy, not mobile-ready as supplied
+
+Source: https://www.turbosquid.com/3d-models/abies-pindrow-3d-model-1940788
+
+- Explicitly named **Abies pindrow / West Himalayan fir**, with three models approximately 7–9 m tall.
+- Listed at $13, with 3ds Max and FBX formats plus a texture archive; the model page lists 848,321 polygons and 2,380,631 vertices.
+- Too dense for direct use as a repeated mobile-game forest asset. It would require substantial decimation, material consolidation, texture baking and custom LOD generation before a meaningful test.
+- **Current status:** exact botanical reference / possible high-detail source only; do not buy or import without checking whether the delivered assets can be reduced cleanly.
+
+### I. TurboSquid Spruce Sapling — separate paid sapling, not a Tevy asset
+
+Source: https://www.turbosquid.com/3d-models/3d-model-spruce-sapling-2198258
+
+- A 0.5 m spruce sapling with 14,722 triangles, four materials and PBR textures.
+- Listed at $19. Formats shown: 3ds Max, FBX and OBJ.
+- No CC0 licence or ready-made LOD set is stated on the listing. It would require purchase, conversion to GLB and mobile optimisation.
+- This is not the Tevy Young Norway Spruce above. The Tevy sapling is CC0 and already has three GLB LODs, so the TurboSquid version is not our first choice.
+
 ## Asset decision
 
-Start visual tests with **Tevy Norway Spruce LODs and Tevy Scots Pine LODs** because they provide three actual geometry levels, consistent pinned model versions and CC0 licensing.
+Start the visual tests with **Tevy Norway Spruce + Young Norway Spruce** as the reproducible CC0 LOD baseline, and use the **Superhive Picea smithiana** mesh as the leading exact-Himalayan-spruce candidate if the delivered Blender asset passes inspection. The Superhive pack's parallax representation is appropriate only for very distant silhouettes.
 
-Keep **a realistic fir model as an open asset gap**. Do not disguise the Mint fir proxy as a true Himalayan fir, and do not purchase the FoliMesh pack until the free prototypes have been assessed in the game.
+For pine, compare Tevy Scots Pine with Vinish.Dev's compact Scots Pine GLB; neither is an exact Pinus wallichiana. The final blue-pine silhouette remains an asset gap. For fir, use Vinish's balsam fir as a low-cost visual proxy while keeping exact Abies pindrow as an optional source to decimate—not a direct mobile asset.
+
+The paid TurboSquid sapling and the 848k-polygon Abies pindrow should not be bought/imported blindly. No assets have been purchased.
 
 The final production library should contain multiple shape / age variants for the core roles:
 1. Tall irregular pine silhouette.
