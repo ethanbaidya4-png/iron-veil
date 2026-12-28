@@ -1725,6 +1725,8 @@
         player.isDead = false;
         player.ads = false;
         player.recoil = 0;
+        const portrait = missionEnvironment.setVisualReviewPortrait(view.portraitActor || null);
+        if (!portrait.ok) return { ok: false, reason: portrait.reason };
         weapon.visible = view.weapon === true;
         camera.position.set(position[0], position[1], position[2]);
         camera.rotation.order = 'YXZ';
@@ -1744,7 +1746,7 @@
         }
         renderer.render(scene, camera);
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return { ok: true, weaponVisible: weapon.visible, position: camera.position.toArray(), fov: camera.fov, shadersPrepared: visualReviewProgramsReady };
+        return { ok: true, weaponVisible: weapon.visible, portrait, position: camera.position.toArray(), fov: camera.fov, shadersPrepared: visualReviewProgramsReady };
       }
     };
   </script>
