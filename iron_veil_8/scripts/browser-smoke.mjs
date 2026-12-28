@@ -523,12 +523,12 @@ try {
     const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
     // Frame a real upper-body portrait: keep the complete headwear, shoulders,
     // chest kit and relaxed arms visible while cropping the lower legs.
-    const targetY = bounds.min[1] + height * 0.78;
-    const distance = 2.2;
+    const targetY = bounds.min[1] + height * 0.82;
+    const distance = 1.85;
     return {
       position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
-      fov: 44
+      fov: 42
     };
   };
   const rookPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ROOK'));
@@ -579,6 +579,10 @@ try {
         `${view.portraitActor} close portrait must crop below the upper body instead of showing the full-body figure: ${JSON.stringify(frame)}`);
       assert.ok(framedActor.screenHeightFraction >= 0.98 && framedActor.screenHeightFraction <= 1.5,
         `${view.portraitActor} close portrait must fill the frame enough to inspect the face and carried kit: ${JSON.stringify(framedActor)}`);
+      if (view.portraitActor === 'ELENA') {
+        assert.ok(framedActor.medicalBagVerticesAdjusted >= 150,
+          `Elena's medical satchel must be repositioned from the hand to the hip: ${JSON.stringify(framedActor)}`);
+      }
     }
     // Allow the camera change to reach the WebGL back buffer, then export that
     // frame directly. Playwright page.screenshot() can stall on an animated
