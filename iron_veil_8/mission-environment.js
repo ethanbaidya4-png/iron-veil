@@ -1496,6 +1496,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   // Squad operator models use simple articulated pivots and readable silhouettes.
   const squadActors = [];
   const visualReviewPortraitVisibility = new Map();
+  let visualReviewPortraitActor = null;
   const nameTexture = (name, color) => {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 64;
@@ -2276,6 +2277,85 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     actor.weaponGripMode = supportHandValid ? 'two-hand-ik' : 'right-hand';
   }
 
+  function applyVisualReviewPortraitPose(actor) {
+    if (!actor?.assetRoot) return { ok: false, reason: 'Rigged asset is unavailable.' };
+    actor.mixer?.stopAllAction();
+    actor.activeAction = null;
+    actor.animationState = 'portrait-review';
+    actor.poseTargets.aim = 0;
+    actor.poseTargets.crouch = 0;
+    actor.poseTargets.reload = 0;
+    actor.poseTargets.fire = 0;
+    actor.poseTargets.hit = 0;
+    actor.poseWeights.aim = 0;
+    actor.poseWeights.crouch = 0;
+    actor.poseWeights.reload = 0;
+    actor.poseWeights.fire = 0;
+    actor.poseWeights.hit = 0;
+    for (const entry of Object.values(actor.bones)) {
+      entry.bone.position.copy(entry.bindPosition);
+      entry.bone.quaternion.copy(entry.bindQuaternion);
+    }
+    actor.group.updateWorldMatrix(true, true);
+    actor.assetRoot.updateWorldMatrix(true, true);
+
+    const poseArm = side => {
+      const upperKey = 'upperArm' + side;
+      const lowerKey = 'lowerArm' + side;
+      const handKey = 'hand' + side;
+      const upper = actor.bones[upperKey]?.bone;
+      const lower = actor.bones[lowerKey]?.bone;
+      const hand = actor.bones[handKey]?.bone;
+      if (!upper || !lower || !hand) return { applied: false, reason: 'Missing arm chain.' };
+
+      actor.group.updateWorldMatrix(true, true);
+      const shoulderWorld = upper.getWorldPosition(new THREE.Vector3());
+      const elbowWorld = lower.getWorldPosition(new THREE.Vector3());
+      const wristWorld = hand.getWorldPosition(new THREE.Vector3());
+      const upperLength = shoulderWorld.distanceTo(elbowWorld);
+      const lowerLength = elbowWorld.distanceTo(wristWorld);
+      if (upperLength < 0.04 || lowerLength < 0.04) {
+        return { applied: false, reason: 'Invalid arm segment lengths.' };
+      }
+
+      const shoulderLocal = actor.assetRoot.worldToLocal(shoulderWorld.clone());
+      const sideSign = Math.sign(shoulderLocal.x) || (side === 'L' ? -1 : 1);
+      // Hang the upper arm beside the torso, then tuck the forearm slightly inward
+      // so the character reads as relaxed rather than frozen in a T-pose.
+      const elbowLocal = new THREE.Vector3(
+        shoulderLocal.x + sideSign * Math.min(0.065, upperLength * 0.28),
+        shoulderLocal.y - upperLength * 0.74,
+        shoulderLocal.z + 0.018
+      );
+      const handLocal = new THREE.Vector3(
+        shoulderLocal.x + sideSign * Math.min(0.025, lowerLength * 0.12),
+        shoulderLocal.y - upperLength * 0.74 - lowerLength * 0.9,
+        shoulderLocal.z + 0.055
+      );
+      const elbowTarget = actor.assetRoot.localToWorld(elbowLocal);
+      const handTarget = actor.assetRoot.localToWorld(handLocal);
+      const upperApplied = rotateJointTowardChild(actor, upperKey, lowerKey, elbowTarget);
+      const lowerApplied = upperApplied && rotateJointTowardChild(actor, lowerKey, handKey, handTarget);
+      actor.group.updateWorldMatrix(true, true);
+      const actualWrist = hand.getWorldPosition(new THREE.Vector3());
+      const handError = actualWrist.distanceTo(handTarget);
+      return {
+        applied: !!lowerApplied,
+        handError: Number(handError.toFixed(3)),
+        upperLength: Number(upperLength.toFixed(3)),
+        lowerLength: Number(lowerLength.toFixed(3))
+      };
+    };
+
+    const left = poseArm('L');
+    const right = poseArm('R');
+    actor.assetRoot.updateMatrixWorld(true);
+    actor.weaponProp && (actor.weaponProp.visible = false);
+    if (actor.weaponFlash) actor.weaponFlash.visible = false;
+    if (actor.muzzleFlash) actor.muzzleFlash.visible = false;
+    return { ok: left.applied && right.applied, left, right };
+  }
+
   function updateSquad(dt) {
     if (!active || !player.active) return;
     const fx = -Math.sin(player.yaw);
@@ -2288,6 +2368,14 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
 
     squadActors.forEach((actor, i) => {
       if (actor.lost) return;
+      if (actor === visualReviewPortraitActor) {
+        actor.combatTarget = null;
+        actor.weaponProp && (actor.weaponProp.visible = false);
+        if (actor.weaponFlash) actor.weaponFlash.visible = false;
+        if (actor.muzzleFlash) actor.muzzleFlash.visible = false;
+        actor.group.position.y = 0;
+        return;
+      }
       const o = offsets[i];
       let tx = player.x + fx * o.forward + rx * o.right;
       let tz = player.z + fz * o.forward + rz * o.right;
@@ -2558,6 +2646,20 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     setVisualReviewPortrait(name = null) {
       const target = name ? squadActors.find(actor => actor.name === name) : null;
       if (name && !target) return { ok: false, reason: 'Unknown squad actor: ' + name };
+
+      const previous = visualReviewPortraitActor;
+      if (previous && previous !== target) {
+        previous.mixer?.stopAllAction();
+        previous.activeAction = null;
+        previous.animationState = '';
+        for (const entry of Object.values(previous.bones)) {
+          entry.bone.position.copy(entry.bindPosition);
+          entry.bone.quaternion.copy(entry.bindQuaternion);
+        }
+        setSquadAnimation(previous, 'idle', 0);
+      }
+      visualReviewPortraitActor = target;
+
       for (const actor of squadActors) {
         let saved = visualReviewPortraitVisibility.get(actor);
         if (!saved) {
@@ -2575,12 +2677,15 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         if (actor.weaponFlash) actor.weaponFlash.visible = isPortraitTarget ? false : saved.weaponFlash;
         if (actor.muzzleFlash) actor.muzzleFlash.visible = isPortraitTarget ? false : saved.muzzleFlash;
       }
+
+      const armPose = target ? applyVisualReviewPortraitPose(target) : null;
       if (!target) visualReviewPortraitVisibility.clear();
       return {
         ok: true,
         actor: target?.name || null,
         weaponHidden: target ? target.weaponProp?.visible === false : false,
-        badgeHidden: target ? target.nameBadge?.visible === false : false
+        badgeHidden: target ? target.nameBadge?.visible === false : false,
+        armPose
       };
     },
     debugSnapshot() {
