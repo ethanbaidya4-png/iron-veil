@@ -521,10 +521,10 @@ try {
       'Invalid transformed portrait height for ' + actor.name + ': ' + height);
     const centreX = (bounds.min[0] + bounds.max[0]) * 0.5;
     const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
-    // Centre the full rig vertically, then leave enough camera distance for
-    // headwear, shoulders, kit and relaxed arms to remain inside the capture.
-    const targetY = bounds.min[1] + height * 0.5;
-    const distance = 3.85;
+    // Frame a real upper-body portrait: keep the complete headwear, shoulders,
+    // chest kit and relaxed arms visible while cropping the lower legs.
+    const targetY = bounds.min[1] + height * 0.66;
+    const distance = 3.1;
     return {
       position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
@@ -573,10 +573,10 @@ try {
       const frame = framedActor?.screenBounds;
       assert.ok(frame && [frame.minX, frame.maxX, frame.minY, frame.maxY].every(Number.isFinite),
         `Missing projected portrait bounds for ${view.portraitActor}: ${JSON.stringify(framedActor)}`);
-      assert.ok(frame.minX >= -0.94 && frame.maxX <= 0.94 && frame.minY >= -0.92 && frame.maxY <= 0.92,
-        `${view.portraitActor} portrait must show the complete headwear and body silhouette without cropping: ${JSON.stringify(frame)}`);
-      assert.ok(framedActor.screenHeightFraction >= 0.38 && framedActor.screenHeightFraction <= 0.76,
-        `${view.portraitActor} portrait must be a clear close-up, not a tiny squad-distance view: ${JSON.stringify(framedActor)}`);
+      assert.ok(frame.minX >= -0.92 && frame.maxX <= 0.92 && frame.maxY >= 0.1 && frame.maxY <= 0.92,
+        `${view.portraitActor} upper-body portrait must keep the full headwear and shoulders inside the frame: ${JSON.stringify(frame)}`);
+      assert.ok(framedActor.screenHeightFraction >= 0.72 && framedActor.screenHeightFraction <= 1.02,
+        `${view.portraitActor} upper-body portrait must be large enough to inspect the face and kit: ${JSON.stringify(framedActor)}`);
     }
     // Allow the camera change to reach the WebGL back buffer, then export that
     // frame directly. Playwright page.screenshot() can stall on an animated
