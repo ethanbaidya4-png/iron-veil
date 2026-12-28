@@ -1730,6 +1730,58 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     return physical;
   }
 
+  // The combat-medic GLB authors its small olive medical satchel and pale
+  // bag stripe to the left hand, which makes it hang down beside Elena's knee
+  // in the relaxed portrait pose. Keep that accessory mounted at her hip instead.
+  function refineElenaMedicalBag(model) {
+    let adjustedVertices = 0;
+    model.traverse(node => {
+      if (!node.isSkinnedMesh || !node.geometry || !Array.isArray(node.material)) return;
+      const geometry = node.geometry;
+      const position = geometry.attributes.position;
+      const skinIndex = geometry.attributes.skinIndex;
+      const skinWeight = geometry.attributes.skinWeight;
+      const bones = node.skeleton?.bones || [];
+      const leftHandIndex = bones.findIndex(bone => /hand[_\\s]*l$/i.test(bone.name || ''));
+      const hipsIndex = bones.findIndex(bone => /^hips$/i.test(bone.name || ''));
+      if (!position || !skinIndex || !skinWeight || leftHandIndex < 0 || hipsIndex < 0) return;
+
+      const bagGroups = (geometry.groups || []).filter(group => {
+        const materialName = String(node.material[group.materialIndex]?.name || '').toLowerCase();
+        return materialName === 'olive' || materialName === 'bag_stripe';
+      });
+      const visited = new Set();
+      for (const group of bagGroups) {
+        const end = Math.min(group.start + group.count, geometry.index?.count ?? position.count);
+        for (let offset = group.start; offset < end; offset++) {
+          const vertex = geometry.index ? geometry.index.getX(offset) : offset;
+          if (visited.has(vertex)) continue;
+          visited.add(vertex);
+          const x = position.getX(vertex);
+          const y = position.getY(vertex);
+          const z = position.getZ(vertex);
+          if (x < 0.45 || x > 0.67 || y < 0.68 || y > 0.87 || Math.abs(z) > 0.23) continue;
+          if (skinIndex.getX(vertex) !== leftHandIndex || skinWeight.getX(vertex) < 0.95) continue;
+
+          // Raise the satchel into the belt/hip area, then bind these isolated
+          // accessory vertices to the pelvis so arm motion cannot pull it down.
+          position.setY(vertex, y + 0.18);
+          skinIndex.setXYZW(vertex, hipsIndex, 0, 0, 0);
+          skinWeight.setXYZW(vertex, 1, 0, 0, 0);
+          adjustedVertices++;
+        }
+      }
+      if (adjustedVertices > 0) {
+        position.needsUpdate = true;
+        skinIndex.needsUpdate = true;
+        skinWeight.needsUpdate = true;
+        geometry.computeBoundingBox();
+        geometry.computeBoundingSphere();
+      }
+    });
+    return adjustedVertices;
+  }
+
   async function loadRiggedSquadModel(actor) {
     const spec = squadModelSpecs[actor.name];
     if (!spec) return;
@@ -1793,6 +1845,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
           node.frustumCulled = true;
         }
       });
+      actor.medicalBagVerticesAdjusted = actor.name === 'ELENA' ? refineElenaMedicalBag(model) : 0;
       actor.group.add(model);
       actor.assetRoot = model;
       const finalBounds = new THREE.Box3().setFromObject(model);
@@ -2758,6 +2811,7 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         animationState: actor.animationState, weaponAttached: actor.weaponAttached,
         modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions,
         bodyShapeScale: actor.bodyShapeScale || null, visualScale: actor.visualScale || null,
+        medicalBagVerticesAdjusted: actor.medicalBagVerticesAdjusted || 0,
         ...projectedBounds(actor),
         weaponVisible: !!actor.weaponProp?.visible,
         weaponGripMode: actor.weaponGripMode || 'unknown',
