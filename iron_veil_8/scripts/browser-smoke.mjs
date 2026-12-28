@@ -524,11 +524,11 @@ try {
     // Frame a real upper-body portrait: keep the complete headwear, shoulders,
     // chest kit and relaxed arms visible while cropping the lower legs.
     const targetY = bounds.min[1] + height * 0.82;
-    const distance = 1.85;
+    const distance = 2.2;
     return {
       position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
-      fov: 42
+      fov: 44
     };
   };
   const rookPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ROOK'));
