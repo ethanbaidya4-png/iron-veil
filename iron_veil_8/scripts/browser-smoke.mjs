@@ -521,12 +521,12 @@ try {
       'Invalid transformed portrait height for ' + actor.name + ': ' + height);
     const centreX = (bounds.min[0] + bounds.max[0]) * 0.5;
     const centreZ = (bounds.min[2] + bounds.max[2]) * 0.5;
-    const targetY = bounds.min[1] + height * 0.74;
-    const distance = 1.45;
+    const targetY = bounds.min[1] + height * 0.62;
+    const distance = 1.65;
     return {
-      position: [centreX + forward[0] * distance, targetY + 0.045, centreZ + forward[1] * distance],
+      position: [centreX + forward[0] * distance, targetY + 0.035, centreZ + forward[1] * distance],
       target: [centreX, targetY, centreZ],
-      fov: 34
+      fov: 40
     };
   };
   const rookPortrait = makeOperatorPortrait(squadActors.find(actor => actor.name === 'ROOK'));
@@ -548,8 +548,8 @@ try {
     { file: '14-workshop-and-gatehouse.png', title: 'Workshop and controlled entrance', note: 'Maintenance workshop, gate arch, station identity sign and security control.', position: [-25, 6, 15], target: [-9, 2, 6], fov: 65 },
     { file: '15-pbr-wet-surface-detail.png', title: 'Photographic wet surfaces and rain ripples', note: 'Close view of asphalt aggregate, the water normal response and expanding rain rings.', position: [-8, 2.1, -1], target: [-10, 0.12, 7], fov: 52 },
     { file: '16-operator-front-view.png', title: 'Rook and Elena — front view', note: 'Front-facing view of both locally loaded rigged operators in the actual insertion formation.', position: [squadCentre.x, 1.55, squadCentre.z - 3.7], target: [squadCentre.x, 0.82, squadCentre.z], fov: 72 },
-    { file: '17-rook-skin-and-kit-closeup.png', title: 'Rook — face, camouflage and carried kit', note: 'Clean character-only portrait with Rook’s rifle and floating name badge temporarily hidden.', portraitActor: 'ROOK', ...rookPortrait },
-    { file: '18-elena-skin-and-kit-closeup.png', title: 'Elena — face, camouflage and medical kit', note: 'Clean character-only portrait with Elena’s rifle and floating name badge temporarily hidden.', portraitActor: 'ELENA', ...elenaPortrait }
+    { file: '17-rook-skin-and-kit-closeup.png', title: 'Rook — face, camouflage and carried kit', note: 'Clean portrait with a relaxed lowered-arm pose, full helmet framing and no rifle/name badge.', portraitActor: 'ROOK', ...rookPortrait },
+    { file: '18-elena-skin-and-kit-closeup.png', title: 'Elena — face, camouflage and medical kit', note: 'Clean portrait with a relaxed lowered-arm pose, full helmet framing and no rifle/name badge.', portraitActor: 'ELENA', ...elenaPortrait }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });
@@ -563,6 +563,9 @@ try {
       assert.equal(result.portrait?.actor, view.portraitActor, `Portrait mode did not select ${view.portraitActor}.`);
       assert.equal(result.portrait?.weaponHidden, true, `${view.portraitActor} rifle must be hidden only for the portrait capture.`);
       assert.equal(result.portrait?.badgeHidden, true, `${view.portraitActor} name badge must be hidden only for the portrait capture.`);
+      assert.equal(result.portrait?.armPose?.ok, true, `${view.portraitActor} relaxed portrait arm pose must be applied.`);
+      assert.equal(result.portrait?.armPose?.left?.applied, true, `${view.portraitActor} left arm must be lowered for the portrait.`);
+      assert.equal(result.portrait?.armPose?.right?.applied, true, `${view.portraitActor} right arm must be lowered for the portrait.`);
     }
     // Allow the camera change to reach the WebGL back buffer, then export that
     // frame directly. Playwright page.screenshot() can stall on an animated
