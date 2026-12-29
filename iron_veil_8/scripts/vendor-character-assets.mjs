@@ -6,7 +6,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assets = [
   { name: 'infantry-soldier.glb', url: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb' },
   { name: 'combat-medic.glb', url: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb' },
-  { name: 'military-male-01.glb', url: 'https://models.codelove.in/models/military-male-01.glb' }
+  { name: 'military-male-01.glb', url: 'https://models.codelove.in/models/military-male-01.glb' },
+  { name: 'animations/m_idle_neutral_01.glb', url: 'https://models.codelove.in/animations/m_idle_neutral_01.glb' },
+  { name: 'animations/m_walk_neutral_01.glb', url: 'https://models.codelove.in/animations/m_walk_neutral_01.glb' },
+  { name: 'animations/m_run_neutral_01.glb', url: 'https://models.codelove.in/animations/m_run_neutral_01.glb' }
 ];
 
 function validateGlb(buffer, name) {
@@ -24,6 +27,7 @@ function validateGlb(buffer, name) {
 await mkdir(resolve(root, 'assets/characters'), { recursive: true });
 for (const asset of assets) {
   const target = resolve(root, 'assets/characters', asset.name);
+  await mkdir(dirname(target), { recursive: true });
   try {
     const existing = await readFile(target);
     validateGlb(existing, asset.name);

@@ -1514,8 +1514,13 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     ROOK: {
       localUrl: new URL('./assets/characters/military-male-01.glb', import.meta.url).href,
       remoteUrl: 'https://models.codelove.in/models/military-male-01.glb',
-      // Trial a higher-detail 80-bone military operator while preserving the
-      // current in-game height, formation and first-person screen-space budget.
+      animations: {
+        idle: new URL('./assets/characters/animations/m_idle_neutral_01.glb', import.meta.url).href,
+        walk: new URL('./assets/characters/animations/m_walk_neutral_01.glb', import.meta.url).href,
+        run: new URL('./assets/characters/animations/m_run_neutral_01.glb', import.meta.url).href
+      },
+      // Trial the higher-detail 80-bone soldier with the publisher's matching
+      // Biped motion clips while preserving the established gameplay scale.
       targetHeight: 1.38,
       yawOffset: Math.PI
     },
@@ -1672,8 +1677,11 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     if (!source || typeof source !== 'object') return source;
     if (characterMaterialCache.has(source)) return characterMaterialCache.get(source);
     const name = String(source.name || '').toLowerCase();
-    const skinLike = /skin|face|flesh|body|head/.test(name);
-    const fabricLike = /camo|olive|coyote|cloth|fabric|uniform|shirt|trouser|pants|vest|webbing|backpack|strap|sleeve|armband|bag/.test(name);
+    // Male Soldier 01 uses sm002_body for the clothed torso/uniform and
+    // sm002_head for exposed face/skin; classify the body as fabric, not skin.
+    const uniformBody = actorName === 'ROOK' && name === 'sm002_body';
+    const skinLike = !uniformBody && /skin|face|flesh|body|head/.test(name);
+    const fabricLike = uniformBody || /camo|olive|coyote|cloth|fabric|uniform|shirt|trouser|pants|vest|webbing|backpack|strap|sleeve|armband|bag/.test(name);
     const gearLike = /leather|sole|helmet|glove|boot|canteen/.test(name);
     if (!skinLike && !fabricLike && !gearLike) {
       characterMaterialCache.set(source, source);
@@ -1962,7 +1970,23 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         depth: Number(finalSize.z.toFixed(3))
       };
       actor.mixer = new THREE.AnimationMixer(model);
-      actor.animationClips = Array.isArray(gltf.animations) ? gltf.animations : [];
+      actor.animationClips = Array.isArray(gltf.animations) ? [...gltf.animations] : [];
+      // Codelove distributes Male Soldier 01's character mesh separately from
+      // its skeleton-only motion files. The matching Bip001 bone names let the
+      // clips bind directly to this model's mixer root.
+      if (actor.name === 'ROOK' && spec.animations) {
+        const externalClips = await Promise.all(
+          Object.entries(spec.animations).map(async ([state, url]) => {
+            const animationAsset = await squadModelLoader.loadAsync(url);
+            const clip = animationAsset.animations?.[0];
+            if (!clip) throw new Error('Rook ' + state + ' animation GLB contains no animation clip.');
+            clip.name = 'Rook ' + state;
+            return clip;
+          })
+        );
+        actor.animationClips.push(...externalClips);
+      }
+      actor.animationClipNames = actor.animationClips.map(clip => clip.name);
       actor.activeAction = null;
       actor.animationState = '';
       actor.bones = captureRigBones(model);
@@ -2330,18 +2354,22 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
     const child = actor.bones[childKey]?.bone;
     if (!joint || !child || !joint.parent) return false;
     actor.group.updateWorldMatrix(true, true);
-    const jointPosition = joint.getWorldPosition(new THREE.Vector3());
-    const childPosition = child.getWorldPosition(new THREE.Vector3());
-    const currentDirection = childPosition.sub(jointPosition);
-    const desiredDirection = targetWorld.clone().sub(jointPosition);
+
+    // Solve in the joint parent's complete local transform, not by subtracting
+    // world-space directions and converting only quaternions. Rook's source mesh
+    // is non-uniformly compressed in X/Z to fit the established formation; using
+    // the full inverse parent matrix prevents that scale from skewing the IK swing.
+    const parent = joint.parent;
+    const childInParent = parent.worldToLocal(child.getWorldPosition(new THREE.Vector3()));
+    const targetInParent = parent.worldToLocal(targetWorld.clone());
+    const currentDirection = childInParent.sub(joint.position.clone());
+    const desiredDirection = targetInParent.sub(joint.position.clone());
     if (currentDirection.lengthSq() < 1e-6 || desiredDirection.lengthSq() < 1e-6) return false;
+
     const swing = new THREE.Quaternion().setFromUnitVectors(
       currentDirection.normalize(), desiredDirection.normalize()
     );
-    const currentWorldRotation = joint.getWorldQuaternion(new THREE.Quaternion());
-    const desiredWorldRotation = swing.multiply(currentWorldRotation);
-    const parentWorldInverse = joint.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-    joint.quaternion.copy(parentWorldInverse.multiply(desiredWorldRotation));
+    joint.quaternion.premultiply(swing);
     actor.group.updateWorldMatrix(true, true);
     return true;
   }
@@ -2914,7 +2942,9 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       return squadActors.map(actor => ({
         name: actor.name, assetStatus: actor.assetStatus, assetSource: actor.assetSource,
         loadErrors: actor.loadErrors.slice(),
-        animationState: actor.animationState, weaponAttached: actor.weaponAttached,
+        animationState: actor.animationState,
+        animationClipNames: actor.animationClipNames || (actor.animationClips || []).map(clip => clip.name),
+        weaponAttached: actor.weaponAttached,
         modelHeight: actor.modelHeight || null, modelDimensions: actor.modelDimensions,
         bodyShapeScale: actor.bodyShapeScale || null, visualScale: actor.visualScale || null,
         medicalBagVerticesAdjusted: actor.medicalBagVerticesAdjusted || 0,

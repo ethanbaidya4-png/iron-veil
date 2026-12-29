@@ -6,6 +6,8 @@ Mission 01 uses the following rigged GLB characters:
 - **Combat Medic** — model by **vinish.dev**. Source: https://vinish.dev/free-3d-models/soldiers
 - **Male Soldier 01 (Rook candidate)** — model from **models.codelove.in**. Source: https://models.codelove.in/models/military-male-01/
   The publisher lists this GLB under the MIT License, with the license embedded in the model file.
+- **Male Idle Neutral 01, Male Walk Neutral 01 and Male Run Neutral 01** — skeleton-only motion clips from **models.codelove.in**. Source: https://models.codelove.in/animations/
+  These clips are licensed with the Male Soldier 01 asset and are designed for its matching Biped skeleton.
 
 The publisher lists both models under **Creative Commons Attribution 4.0 International (CC BY 4.0)**:
 https://creativecommons.org/licenses/by/4.0/
