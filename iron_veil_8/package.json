@@ -13,7 +13,8 @@
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "assets:vendor": "node scripts/vendor-character-assets.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
-    "test:city": "node scripts/city-blockout-smoke.mjs"
+    "test:city": "node scripts/check-city-layout.mjs && node scripts/city-blockout-smoke.mjs",
+    "check:city-layout": "node scripts/check-city-layout.mjs"
   },
   "engines": {
     "node": ">=18"
