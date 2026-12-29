@@ -1864,7 +1864,8 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
 
     // Character-local left hip, slightly forward so the pouch reads in profile
     // and in the front review capture. Parent it to the pelvis, not the hand.
-    kit.position.set(0.34, -0.12, 0.18);
+    kit.position.set(0.22, -0.08, 0.10);
+    kit.scale.setScalar(0.78);
     kit.traverse(node => {
       if (node.isMesh) {
         node.castShadow = true;
