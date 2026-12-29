@@ -137,7 +137,8 @@
       "width": 8,
       "xMin": -43,
       "xMax": 43,
-      "route": "central-bypass"
+      "route": "central-bypass",
+      "sidewalkSide": "north"
     },
     {
       "id": "plaza-south-connector",
@@ -146,7 +147,8 @@
       "width": 8,
       "xMin": -43,
       "xMax": 43,
-      "route": "central-bypass"
+      "route": "central-bypass",
+      "sidewalkSide": "south"
     }
   ],
   "districts": [
