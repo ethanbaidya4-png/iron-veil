@@ -129,6 +129,24 @@
       "xMin": 48,
       "xMax": 150,
       "route": "alley"
+    },
+    {
+      "id": "plaza-north-connector",
+      "axis": "z",
+      "centre": -35,
+      "width": 8,
+      "xMin": -43,
+      "xMax": 43,
+      "route": "central-bypass"
+    },
+    {
+      "id": "plaza-south-connector",
+      "axis": "z",
+      "centre": 35,
+      "width": 8,
+      "xMin": -43,
+      "xMax": 43,
+      "route": "central-bypass"
     }
   ],
   "districts": [
