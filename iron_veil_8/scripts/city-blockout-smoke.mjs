@@ -50,7 +50,7 @@ try {
   const state = await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.getSnapshot());
   assert.equal(state.mapId, 'CITY-01-KALDAR', 'The wrong city manifest was loaded.');
   assert.equal(state.districts, 9, 'Level 0 must contain all nine city districts.');
-  assert.equal(state.streets, 12, 'Level 0 must contain all twelve planned street segments.');
+  assert.equal(state.streets, 14, 'Level 0 must contain all fourteen planned street segments, including both civic-plaza loop connectors.');
   assert.equal(state.buildings, 18, 'Level 0 must contain all eighteen planned building footprints.');
   assert.equal(state.objectives, 7, 'The campaign/combat objective markers must all be visible.');
   assert.ok(state.sceneChildren >= 7, 'The city scene did not build its expected geometry groups.');
