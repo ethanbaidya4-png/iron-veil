@@ -68,11 +68,11 @@ A 12 m transition strip remains between the north/south district bounds and the 
 | Central Avenue | X = 0 | 16 m | Main civic route; split around the pedestrian plaza |
 | East / Residential Street | X = +92 | 12 m | Winding residential route with clinic and parking access |
 | North Cross Street | Z = -70 | 10 m | Connects all three routes behind the north districts |
-| South Cross Street | Z = +70 | 10 m | Connects all three routes behind the south districts |
+| South Cross Street | Z = +70 | 10 m | Connects all three routes behind the south districts |\n| Plaza end connectors | Z = -35 and +35 | 8 m | Join Central Avenue to both bypass lanes and close the civic-plaza loop |
 
 ### Civic Plaza interruption
 
-Civic Plaza occupies X = -34 to +34 and Z = -31 to +31. It is pedestrian-only. Central Avenue terminates at the north and south edges of the plaza. Two 8 m bypass lanes run along X = -43 and X = +43, joining Central Avenue north and south of the plaza. The lanes create a loop and preserve a way around the open objective.
+Civic Plaza occupies X = -34 to +34 and Z = -31 to +31. It is pedestrian-only. Central Avenue terminates at the north and south edges of the plaza. Two 8 m bypass lanes run along X = -43 and X = +43 between Z = -35 and Z = +35. Two 8 m east-west connectors at Z = -35 and Z = +35 join both bypass lanes to the north and south ends of Central Avenue. This creates a continuous loop around the open objective, while preserving an uninterrupted pedestrian plaza.
 
 ### Alleys
 
