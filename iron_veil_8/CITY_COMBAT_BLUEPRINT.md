@@ -185,13 +185,13 @@ Three objective spaces are placed far enough apart to create route choices:
 
 | Objective | Position (X, Z) | District | Purpose |
 |---|---:|---|---|
-| A — Market | (-118, -108) | Old Market | Tight urban control point |
+| A — Market | (-118, -91) | Old Market courtyard | Tight urban control point |
 | B — Civic | (0, 0) | Civic Plaza | Central landmark/control point |
-| C — Clinic | (+118, 0) | Clinic Quarter | Courtyard/interior control point |
+| C — Clinic | (+118, +25) | Clinic Quarter courtyard | Courtyard/interior control point |
 
 Campaign-only objectives:
-- Restore power: Power Yard, approx. (-24, +112).
-- Recover communications record: Municipal HQ, approx. (+26, -112).
+- Restore power: Power Yard exterior approach, approx. (-25, +94).
+- Recover communications record: Municipal HQ exterior approach, approx. (+29, -94).
 - Campaign entry: south gate, approx. (0, +144).
 - Campaign extraction: north gate, approx. (0, -144).
 
