@@ -274,11 +274,11 @@
       "district": "D02",
       "name": "Municipal HQ",
       "centre": [
-        25,
+        29,
         -112
       ],
       "footprint": [
-        38,
+        32,
         28
       ],
       "height": 11,
@@ -349,11 +349,11 @@
       "district": "D04",
       "name": "Loading canopy",
       "centre": [
-        -60,
+        -66,
         0
       ],
       "footprint": [
-        42,
+        26,
         14
       ],
       "height": 5,
@@ -486,11 +486,11 @@
       "district": "D09",
       "name": "Parking deck",
       "centre": [
-        120,
+        123,
         112
       ],
       "footprint": [
-        48,
+        38,
         38
       ],
       "height": 6,
