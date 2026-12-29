@@ -229,11 +229,11 @@
       "district": "D01",
       "name": "Market arcade",
       "centre": [
-        -120,
+        -123,
         -111
       ],
       "footprint": [
-        42,
+        40,
         24
       ],
       "height": 9,
@@ -244,11 +244,11 @@
       "district": "D01",
       "name": "Shop row",
       "centre": [
-        -60,
+        -58,
         -111
       ],
       "footprint": [
-        48,
+        44,
         18
       ],
       "height": 7,
@@ -319,11 +319,11 @@
       "district": "D03",
       "name": "Apartment east",
       "centre": [
-        120,
+        123,
         -111
       ],
       "footprint": [
-        42,
+        38,
         30
       ],
       "height": 12,
@@ -411,11 +411,11 @@
       "district": "D06",
       "name": "Clinic annex",
       "centre": [
-        61,
+        64,
         35
       ],
       "footprint": [
-        24,
+        20,
         18
       ],
       "height": 4.5,
@@ -426,11 +426,11 @@
       "district": "D07",
       "name": "Warehouse",
       "centre": [
-        -120,
+        -123,
         112
       ],
       "footprint": [
-        42,
+        40,
         30
       ],
       "height": 7,
@@ -471,11 +471,11 @@
       "district": "D08",
       "name": "Switchgear footprint",
       "centre": [
-        22,
+        25,
         112
       ],
       "footprint": [
-        28,
+        20,
         24
       ],
       "height": 4,
