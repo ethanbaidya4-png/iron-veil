@@ -503,7 +503,7 @@
       "name": "Market",
       "position": [
         -118,
-        -108
+        -91
       ],
       "district": "D01",
       "mode": "competitive"
@@ -523,7 +523,7 @@
       "name": "Clinic",
       "position": [
         118,
-        0
+        25
       ],
       "district": "D06",
       "mode": "competitive"
@@ -532,8 +532,8 @@
       "id": "POWER",
       "name": "Restore power",
       "position": [
-        -24,
-        112
+        -25,
+        94
       ],
       "district": "D08",
       "mode": "campaign"
@@ -542,8 +542,8 @@
       "id": "RECORDS",
       "name": "Recover communications record",
       "position": [
-        25,
-        -112
+        29,
+        -94
       ],
       "district": "D02",
       "mode": "campaign"
