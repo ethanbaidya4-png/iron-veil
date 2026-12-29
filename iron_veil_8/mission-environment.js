@@ -3,6 +3,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createHimalayanForest } from './himalayan-forest.js';
 
 export function createMissionEnvironment({ THREE, scene, renderer = null, player, camera = null, onThunder = null, getThreats = null, getCombatActive = null, onSquadFire = null }) {
   const root = new THREE.Group();
@@ -829,6 +830,16 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       });
       environmentAssetState.grassClumpInstances++;
     }
+  });
+
+  // A first real conifer pass uses pinned CC0 tree LODs, slope-aware clustered
+  // placement and InstancedMesh batches. The main compound and combat lanes stay open.
+  const forestSystem = createHimalayanForest({
+    THREE,
+    loader: environmentModelLoader,
+    sceneRoot: root,
+    mountainHeightAt,
+    isClearScatterPoint
   });
 
   // Rock shoulders frame the playable approach without closing the sightline.
@@ -2792,7 +2803,8 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
         fenceVerticalInstances: stationStats.fenceVerticalCount,
         gateOpeningWidth: stationStats.gateOpeningWidth,
         puddleInstances: puddles.count,
-        dynamicDetailLights: 0
+        dynamicDetailLights: 0,
+        ...forestSystem.snapshot()
       };
     },
     setVisualReviewPortrait(name = null) {
