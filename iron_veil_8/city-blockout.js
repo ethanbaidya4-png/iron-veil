@@ -165,12 +165,13 @@ function addDistricts(data) {
     tile.position.set((xMin + xMax) / 2, -0.13 + index * 0.0001, (zMin + zMax) / 2);
     tile.name = 'DISTRICT_' + district.id;
     districtGroup.add(tile);
-    addLabel(district.name, [tile.position.x, 1.2, tile.position.z], { width: 28, height: 7, color: '#dce8e8' });
+    addLabel(district.id + ' · ' + district.name, [xMin + 12, 1.2, zMin + 12], { width: 29, height: 5.5, color: '#dce8e8' });
   });
 }
 function addBuilding(building, index) {
   const [x, z] = building.centre;
   const [width, depth] = building.footprint;
+  if (building.openSpace) return;
   const height = Math.max(1.5, building.height);
   const bodyMat = materials.building[index % materials.building.length];
   if (building.openSided) {
@@ -204,7 +205,7 @@ function addPlaza() {
   addBox(coverGroup, 67, 0.18, 61, 0, 0.08, 0, materials.sidewalk, 'CIVIC_PLAZA_PAVING');
   const fountain = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.5, 0.55, 24),
     new THREE.MeshStandardMaterial({ color: 0x626e6b, roughness: 0.72 }));
-  fountain.position.set(0, 0.42, -2);
+  fountain.position.set(0, 0.42, -10);
   coverGroup.add(fountain);
   const lowWall = new THREE.MeshStandardMaterial({ color: 0x727b76, roughness: 0.95 });
   for (const [x, z, w, d] of [[-20,-17,9,2.2],[20,-17,9,2.2],[-20,18,9,2.2],[20,18,9,2.2]]) {
@@ -334,6 +335,8 @@ async function start() {
         streets: data.streets.length,
         objectives: data.objectives.length,
         buildingNames: data.buildings.map(item => item.name),
+        plazaShellPresent: !!root.getObjectByName('PLA-01'),
+        plazaPavingPresent: !!root.getObjectByName('CIVIC_PLAZA_PAVING'),
         sceneChildren: root.children.length,
         renderer: {
           width: renderer.domElement.width,
