@@ -1512,11 +1512,10 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
   squadModelLoader.setCrossOrigin('anonymous');
   const squadModelSpecs = {
     ROOK: {
-      localUrl: new URL('./assets/characters/infantry-soldier.glb', import.meta.url).href,
-      remoteUrl: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb',
-      // Slightly smaller than the previous pass and kept back from Alex's camera.
-      // The visual target is deliberately conservative so the squad supports, not
-      // overwhelms, the player silhouette in first-person framing.
+      localUrl: new URL('./assets/characters/military-male-01.glb', import.meta.url).href,
+      remoteUrl: 'https://models.codelove.in/models/military-male-01.glb',
+      // Trial a higher-detail 80-bone military operator while preserving the
+      // current in-game height, formation and first-person screen-space budget.
       targetHeight: 1.38,
       yawOffset: Math.PI
     },
@@ -1539,8 +1538,16 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       if (!node.isBone) return;
       const name = String(node.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (!(aliases[part] || []).some(alias => name.includes(alias))) return;
-      if (side === 'left' && !(/left/.test(name) || /l$/.test(name))) return;
-      if (side === 'right' && !(/right/.test(name) || /r$/.test(name))) return;
+      // Support Mixamo-style LeftHand names and Biped names such as
+      // Bip001LHand / Bip001RUpperArm in addition to the source rig's *_L suffixes.
+      const leftSide = /left/.test(name)
+        || /(?:^|bip\\d*)l(?=upperarm|forearm|hand|thigh|calf|foot)/.test(name)
+        || /l$/.test(name);
+      const rightSide = /right/.test(name)
+        || /(?:^|bip\\d*)r(?=upperarm|forearm|hand|thigh|calf|foot)/.test(name)
+        || /r$/.test(name);
+      if (side === 'left' && !leftSide) return;
+      if (side === 'right' && !rightSide) return;
       matches.push(node);
     });
     return matches[0] || null;
