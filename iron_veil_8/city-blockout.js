@@ -146,7 +146,9 @@ function addRoadAndSidewalks(route) {
     addBox(roadGroup, length, 0.22, route.width, x, -0.015, route.centre,
       route.route === 'alley' ? materials.alley : materials.road, 'ROAD_' + route.id);
     if (route.route !== 'alley') {
-      for (const side of [-1, 1]) {
+      const sides = route.sidewalkSide === 'north' ? [-1]
+        : route.sidewalkSide === 'south' ? [1] : [-1, 1];
+      for (const side of sides) {
         addBox(sidewalkGroup, length, 0.28, 2.5, x, 0.015, route.centre + side * (route.width / 2 + 1.25),
           materials.sidewalk, 'SIDEWALK_' + route.id);
       }
