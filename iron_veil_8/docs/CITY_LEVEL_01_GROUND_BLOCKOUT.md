@@ -45,9 +45,9 @@ The cross streets at Z=-70 and Z=+70 create the gaps between district rows. Do n
 | Central Avenue — north | X=0 | 16 m | Z=-150..-35 |
 | Central Avenue — south | X=0 | 16 m | Z=+35..+150 |
 | Plaza west bypass | X=-43 | 8 m | Z=-34..+34 |
-| Plaza east bypass | X=+43 | 8 m | Z=-34..+34 |
+| Plaza east bypass | X=+43 | 8 m | Z=-34..+34 |\n| Plaza north connector | Z=-35 | 8 m | X=-43..+43; joins both bypasses to north avenue |\n| Plaza south connector | Z=+35 | 8 m | X=-43..+43; joins both bypasses to south avenue |
 
-Central Avenue must not cut through the centre of Civic Plaza. The two side bypasses connect to the main avenue at both ends of the plaza and preserve circulation around the pedestrian objective.
+Central Avenue must not cut through the centre of Civic Plaza. The two side bypasses run at X=-43 and X=+43. Add an 8 m connector across X=-43..+43 at each plaza end (Z=-35 and Z=+35). The north connector ties both bypasses into the north Central Avenue segment; the south connector ties them into the south segment. This must form a continuous, testable loop around the pedestrian objective.
 
 ### 3.2 East–west connectors
 
