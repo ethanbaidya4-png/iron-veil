@@ -43,6 +43,12 @@ function sidewalkRects(street) {
   }
   const near = street.centre - street.width / 2;
   const far = street.centre + street.width / 2;
+  if (street.sidewalkSide === 'north') {
+    return [{ x0: street.xMin, x1: street.xMax, z0: near - 2.5, z1: near }];
+  }
+  if (street.sidewalkSide === 'south') {
+    return [{ x0: street.xMin, x1: street.xMax, z0: far, z1: far + 2.5 }];
+  }
   return [
     { x0: street.xMin, x1: street.xMax, z0: near - 2.5, z1: near },
     { x0: street.xMin, x1: street.xMax, z0: far, z1: far + 2.5 }
