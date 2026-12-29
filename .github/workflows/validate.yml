@@ -35,8 +35,6 @@ jobs:
         run: npm run assets:vendor
       - name: Install headless Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run mission browser smoke test
-        run: npm run test:browser
       - name: Run city Level 0 blockout browser smoke test
         run: npm run test:city
       - name: Upload Kaldar City Level 0 blockout captures
@@ -46,6 +44,8 @@ jobs:
           name: iron-veil-city-01-level-0-greybox
           path: iron_veil_8/artifacts/city-01-level0-*.png
           if-no-files-found: ignore
+      - name: Run mission browser smoke test
+        run: npm run test:browser
       - name: Upload mission-flow browser screenshot
         if: always()
         uses: actions/upload-artifact@v4
