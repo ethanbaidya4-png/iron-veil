@@ -82,7 +82,7 @@ Civic Plaza occupies X = -34 to +34 and Z = -31 to +31. It is pedestrian-only. C
 - No alley may end in an inaccessible pocket. A deliberate dead-end combat pocket must have at least one side exit and a clear tactical purpose.
 - Alley connections are secondary choices, not the only route to an objective.
 
-## 4. District briefs
+The machine-readable Level 0 layout keeps every building footprint inside its assigned district; road, sidewalk and objective-clearance checks are part of the blockout validation.\n\n## 4. District briefs
 
 ### D01 — Old Market (north-west)
 
