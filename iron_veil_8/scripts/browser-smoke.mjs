@@ -257,9 +257,9 @@ try {
   assert.ok(postInsertionState.squad.every(actor => actor.assetStatus === 'ready' && actor.assetSource === 'local'), 'Rook and Elena must load the locally vendored rigged character GLBs; procedural fallbacks are not accepted for visual approval.');
   const reviewedCharacterMaterials = postInsertionState.characterMaterials.materials;
   assert.ok(reviewedCharacterMaterials.some(entry => entry.actor === 'ROOK' && entry.name === 'sm002_head' && entry.category === 'skin'), 'Rook must retain a separately tuned skin/face material.');
-  assert.ok(reviewedCharacterMaterials.some(entry => entry.actor === 'ROOK' && entry.name === 'sm002_body' && entry.category === 'fabric'), 'Rook's clothed body must use the fabric response rather than skin shading.');
-  assert.ok(reviewedCharacterMaterials.some(entry => entry.actor === 'ROOK' && entry.name === 'sm002_helmet' && entry.category === 'gear'), 'Rook's helmet must use the equipment material response.');
-  assert.ok(['Camo_Field', 'Olive', 'Bag_Stripe'].every(name => reviewedCharacterMaterials.some(entry => entry.actor === 'ELENA' && entry.name === name && entry.category === 'fabric')), 'Elena's camouflage, pouch body and pouch stripe must use the fabric response.');
+  assert.ok(reviewedCharacterMaterials.some(entry => entry.actor === 'ROOK' && entry.name === 'sm002_body' && entry.category === 'fabric'), "Rook's clothed body must use the fabric response rather than skin shading.");
+  assert.ok(reviewedCharacterMaterials.some(entry => entry.actor === 'ROOK' && entry.name === 'sm002_helmet' && entry.category === 'gear'), "Rook's helmet must use the equipment material response.");
+  assert.ok(['Camo_Field', 'Olive', 'Bag_Stripe'].every(name => reviewedCharacterMaterials.some(entry => entry.actor === 'ELENA' && entry.name === name && entry.category === 'fabric')), "Elena's camouflage, pouch body and pouch stripe must use the fabric response.");
   assert.ok(postInsertionState.characterMaterials.skinMaterialCount >= 3 && postInsertionState.characterMaterials.fabricMaterialCount >= 7 && postInsertionState.characterMaterials.gearMaterialCount >= 3, 'Both operators must expose skin, uniform/fabric and equipment material categories.');
   assert.ok(postInsertionState.characterMaterials.detailNormalMapsAdded >= 4 && postInsertionState.characterMaterials.detailRoughnessMapsAdded >= 4, 'Bare operator skin, fabric and equipment materials must receive missing detail maps.');
   const rookAnimationClips = postInsertionState.squad.find(actor => actor.name === 'ROOK')?.animationClipNames || [];
