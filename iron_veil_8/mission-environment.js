@@ -1541,10 +1541,10 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       // Support Mixamo-style LeftHand names and Biped names such as
       // Bip001LHand / Bip001RUpperArm in addition to the source rig's *_L suffixes.
       const leftSide = /left/.test(name)
-        || /(?:^|bip\\d*)l(?=upperarm|forearm|hand|thigh|calf|foot)/.test(name)
+        || /(?:^|bip[0-9]*)l(?=upperarm|forearm|hand|thigh|calf|foot)/.test(name)
         || /l$/.test(name);
       const rightSide = /right/.test(name)
-        || /(?:^|bip\\d*)r(?=upperarm|forearm|hand|thigh|calf|foot)/.test(name)
+        || /(?:^|bip[0-9]*)r(?=upperarm|forearm|hand|thigh|calf|foot)/.test(name)
         || /r$/.test(name);
       if (side === 'left' && !leftSide) return;
       if (side === 'right' && !rightSide) return;
