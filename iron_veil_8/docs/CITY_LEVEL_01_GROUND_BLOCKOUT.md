@@ -80,12 +80,12 @@ The centre positions and footprints below are initial greybox placements. A foot
 | MKT-01 Market arcade | D01 | (-120,-111) | 42 × 24 m | 9 m | 2 storeys |
 | MKT-02 Shop row | D01 | (-60,-111) | 48 × 18 m | 6–8 m | 1–2 storeys |
 | MKT-03 Courtyard kiosk | D01 | (-119,-82) | 10 × 8 m | 3.5 m | Single storey |
-| HQ-01 Municipal HQ | D02 | (+25,-112) | 38 × 28 m | 11 m | 2 storeys |
+| HQ-01 Municipal HQ | D02 | (+29,-112) | 32 × 28 m | 11 m | 2 storeys |
 | HQ-02 Records annex | D02 | (-25,-112) | 26 × 18 m | 7 m | 1–2 storeys |
 | APT-01 Apartment west | D03 | (+61,-111) | 27 × 28 m | 10 m | 3 storeys, shell only |
 | APT-02 Apartment east | D03 | (+120,-111) | 42 × 30 m | 12 m | 3 storeys, shell only |
 | DEP-01 Terminal hall | D04 | (-120,0) | 38 × 24 m | 7 m | Single storey |
-| DEP-02 Loading canopy | D04 | (-60,0) | 42 × 14 m | 5 m | Open-sided |
+| DEP-02 Loading canopy | D04 | (-66,0) | 26 × 14 m | 5 m | Open-sided |
 | DEP-03 Maintenance shed | D04 | (-120,+43) | 22 × 16 m | 5 m | Single storey |
 | PLA-01 Civic landmark | D05 | (0,0) | Plaza 68 × 62 m | Props below 2.2 m initially | Open |
 | CLI-01 Clinic | D06 | (+120,0) | 38 × 30 m | 8.5 m | 2 storeys |
@@ -94,7 +94,7 @@ The centre positions and footprints below are initial greybox placements. A foot
 | WH-02 Side office | D07 | (-61,+112) | 14 × 12 m | 4 m | Single storey |
 | PWR-01 Control cabin | D08 | (-25,+112) | 16 × 12 m | 4 m | Single storey |
 | PWR-02 Switchgear footprint | D08 | (+22,+112) | 28 × 24 m | 3–5 m | Equipment shells |
-| PK-01 Parking deck | D09 | (+120,+112) | 48 × 38 m | 6 m | Ground-level shell now; upper deck later |
+| PK-01 Parking deck | D09 | (+123,+112) | 38 × 38 m | 6 m | Ground-level shell now; upper deck later |
 
 Check all footprints against road, sidewalk and setback geometry in the greybox. If any footprint overlaps a road, adjust the building placement first; do not silently narrow the street.
 
