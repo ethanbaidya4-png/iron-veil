@@ -10,6 +10,7 @@ on:
       - feature/8.1.4-controls-and-world-realism
       - feature/8.1.5-stabilisation
       - feature/8.2-realistic-environment-weapons
+      - feature/8.2-himalayan-forest-prototype
   pull_request:
   workflow_dispatch:
 jobs:
