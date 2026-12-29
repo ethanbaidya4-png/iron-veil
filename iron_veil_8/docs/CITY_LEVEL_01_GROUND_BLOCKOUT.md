@@ -1,0 +1,176 @@
+# CITY-01 — LEVEL 0 GROUND BLOCKOUT SPECIFICATION
+
+**Map:** KALDAR — Upper Valley Municipal District  
+**Pass:** Ground / Level 0 only  
+**Status:** First build slice; dimensions are design targets until checked against player collision and movement  
+**Coordinate system:** metres; north = -Z, south = +Z, west = -X, east = +X  
+**Origin:** Civic Plaza centre (0, 0)
+
+---
+
+## 1. What this pass must deliver
+
+A walkable, collision-tested city skeleton. This pass is successful only when a player can traverse the city, understand the three routes, reach every district, and see the major landmarks. It is not meant to look finished.
+
+**Build now:** terrain base, five road corridors, sidewalks, crossings, nine district footprints, shell buildings, bus yard, power yard, plaza, parking-deck footprint, perimeter walls and basic cover.
+
+**Do not build now:** detailed interiors, climbable roofs, second floors, destructible props, final PBR materials, crowds, traffic simulation or multiplayer systems.
+
+## 2. Coordinate grid and district bounds
+
+All bounds are inclusive planning ranges. Leave a 2–4 m service/sidewalk setback between building shells and road kerbs unless a building is intentionally built to the street line.
+
+| ID | District | X min..max | Z min..max |
+|---|---|---:|---:|
+| D01 | Old Market | -150..-46 | -150..-76 |
+| D02 | Municipal HQ | -46..+46 | -150..-76 |
+| D03 | Apartment Quarter | +46..+150 | -150..-76 |
+| D04 | Bus Depot | -150..-46 | -64..+64 |
+| D05 | Civic Plaza | -46..+46 | -64..+64 |
+| D06 | Clinic Quarter | +46..+150 | -64..+64 |
+| D07 | Warehouse Yard | -150..-46 | +76..+150 |
+| D08 | Power Yard | -46..+46 | +76..+150 |
+| D09 | Parking Deck | +46..+150 | +76..+150 |
+
+The cross streets at Z=-70 and Z=+70 create the gaps between district rows. Do not fill those gaps with building footprints.
+
+## 3. Street geometry
+
+### 3.1 North–south routes
+
+| Segment | Centreline | Width | Extent |
+|---|---|---:|---|
+| West / Market Street | X=-92 | 12 m | Z=-150..+150 |
+| East / Residential Street | X=+92 | 12 m | Z=-150..+150 |
+| Central Avenue — north | X=0 | 16 m | Z=-150..-35 |
+| Central Avenue — south | X=0 | 16 m | Z=+35..+150 |
+| Plaza west bypass | X=-43 | 8 m | Z=-34..+34 |
+| Plaza east bypass | X=+43 | 8 m | Z=-34..+34 |
+
+Central Avenue must not cut through the centre of Civic Plaza. The two side bypasses connect to the main avenue at both ends of the plaza and preserve circulation around the pedestrian objective.
+
+### 3.2 East–west connectors
+
+| Segment | Centreline | Width | Extent |
+|---|---|---:|---|
+| North Cross Street | Z=-70 | 10 m | X=-150..+150 |
+| South Cross Street | Z=+70 | 10 m | X=-150..+150 |
+| West market/service link | Z=-18 | 5.5 m | X=-150..-48 |
+| East clinic/service link | Z=-18 | 5.5 m | X=+48..+150 |
+| West depot/service link | Z=+18 | 5.5 m | X=-150..-48 |
+| East residential/service link | Z=+18 | 5.5 m | X=+48..+150 |
+
+These alleys sit behind the district frontages. They are not extra full-width roads. Use paving changes, drainage channels and wall setbacks to communicate their secondary status.
+
+### 3.3 Sidewalks and crossings
+
+- Main streets: 2.5–3 m sidewalks on each side.
+- Cross streets: 2–2.5 m sidewalks.
+- Alleys: no continuous raised sidewalk; use a 0.5–1 m edge/doorstep zone where space allows.
+- Mark four pedestrian crossing locations at the major route intersections. Do not paint every road crossing.
+- Keep kerbs low enough for the actual player collision and vehicle props.
+- Use ramps at any sidewalk corner where the player can cross; avoid invisible collision lips.
+
+## 4. Building shell schedule
+
+The centre positions and footprints below are initial greybox placements. A footprint is width along X × depth along Z.
+
+| Asset ID | District | Centre (X,Z) | Footprint | Height target | Shell |
+|---|---|---:|---:|---:|---|
+| MKT-01 Market arcade | D01 | (-120,-111) | 42 × 24 m | 9 m | 2 storeys |
+| MKT-02 Shop row | D01 | (-60,-111) | 48 × 18 m | 6–8 m | 1–2 storeys |
+| MKT-03 Courtyard kiosk | D01 | (-119,-82) | 10 × 8 m | 3.5 m | Single storey |
+| HQ-01 Municipal HQ | D02 | (+25,-112) | 38 × 28 m | 11 m | 2 storeys |
+| HQ-02 Records annex | D02 | (-25,-112) | 26 × 18 m | 7 m | 1–2 storeys |
+| APT-01 Apartment west | D03 | (+61,-111) | 27 × 28 m | 10 m | 3 storeys, shell only |
+| APT-02 Apartment east | D03 | (+120,-111) | 42 × 30 m | 12 m | 3 storeys, shell only |
+| DEP-01 Terminal hall | D04 | (-120,0) | 38 × 24 m | 7 m | Single storey |
+| DEP-02 Loading canopy | D04 | (-60,0) | 42 × 14 m | 5 m | Open-sided |
+| DEP-03 Maintenance shed | D04 | (-120,+43) | 22 × 16 m | 5 m | Single storey |
+| PLA-01 Civic landmark | D05 | (0,0) | Plaza 68 × 62 m | Props below 2.2 m initially | Open |
+| CLI-01 Clinic | D06 | (+120,0) | 38 × 30 m | 8.5 m | 2 storeys |
+| CLI-02 Clinic annex | D06 | (+61,+35) | 24 × 18 m | 4.5 m | Single storey |
+| WH-01 Warehouse | D07 | (-120,+112) | 42 × 30 m | 7 m | 1–2 storeys |
+| WH-02 Side office | D07 | (-61,+112) | 14 × 12 m | 4 m | Single storey |
+| PWR-01 Control cabin | D08 | (-25,+112) | 16 × 12 m | 4 m | Single storey |
+| PWR-02 Switchgear footprint | D08 | (+22,+112) | 28 × 24 m | 3–5 m | Equipment shells |
+| PK-01 Parking deck | D09 | (+120,+112) | 48 × 38 m | 6 m | Ground-level shell now; upper deck later |
+
+Check all footprints against road, sidewalk and setback geometry in the greybox. If any footprint overlaps a road, adjust the building placement first; do not silently narrow the street.
+
+## 5. Civic Plaza layout
+
+Plaza boundary: X=-34..+34, Z=-31..+31 (68 × 62 m).
+
+Place these greybox objects:
+- Dry fountain/monument footprint: 10 × 8 m, centred near (0,-2).
+- Four low planter/stone-wall islands, each 6–9 m long and no higher than 1.1 m.
+- Two small kiosk shells, approximately 5 × 4 m, offset from the centreline.
+- One clock/monument landmark, total height target 8–10 m; its base must not obstruct the objective marker.
+- Two wide pedestrian entries from north/south and one side entry from each bypass lane.
+
+The plaza must have at least three visible exits. No solid prop may create a hidden single-entry pocket.
+
+## 6. Cover and prop blockout
+
+Greybox the cover before decorative detail.
+
+- Market: stall counters, shutter recesses, low walls, parked scooter/bike placeholders and two delivery vehicles.
+- Depot: three bus placeholders aligned to bays, canopy columns and two low concrete islands.
+- Plaza: four low planters, dry fountain, one kiosk pair and two damaged street-furniture groups.
+- Clinic: ambulance placeholder, courtyard wall sections and a covered entrance.
+- Warehouse: pallet stacks, two cargo-container placeholders and a loading-dock lip.
+- Power yard: fence segments, one gate opening, transformer/switchgear shells and cable-gantry posts.
+- Parking: concrete perimeter walls and one ramp placeholder; no playable upper floor in this pass.
+
+Do not scatter cover uniformly. Every cover object must have a clear reason: protect a crossing, shape a route, establish a landmark or support a specific encounter. Avoid thin decorative objects being treated as bulletproof cover.
+
+## 7. Route and navigation checks
+
+Before art:
+1. Walk south spawn to Power Yard.
+2. Walk Power Yard to Bus Depot.
+3. Walk Bus Depot to Civic Plaza using the west route.
+4. Reach Civic Plaza by the central route and both bypasses.
+5. Reach Clinic by the east route.
+6. Move from Clinic to Municipal HQ through the north connector.
+7. Reach north extraction from at least two routes.
+8. Verify every alley has a through-route or a deliberate side exit.
+
+For each objective A/B/C, verify at least two routes that differ for a meaningful part of the journey. A route does not count as independent if it rejoins the same narrow choke immediately before the objective.
+
+## 8. Sightline audit
+
+Capture from player eye height at:
+- Each spawn exit.
+- Each major four-way junction.
+- Each objective approach.
+- Both ends of Central Avenue.
+- Plaza north, south, east and west entries.
+- Market arcade entrances.
+- Bus depot vehicle yard.
+- Clinic courtyard.
+- Parking deck approach.
+
+Record any uninterrupted view longer than 60 m. Keep intentional landmark views, but break ordinary street views with building corners, parked vehicles, planters, kiosks, bends or covered structures. Never solve a sightline problem by placing random tall props in the middle of the road.
+
+## 9. Greybox acceptance checklist
+
+- [ ] The playable ground footprint is within 300 × 300 m.
+- [ ] All nine districts fit their bound ranges.
+- [ ] West, central and east primary routes connect north-to-south.
+- [ ] North and south cross streets connect all three routes.
+- [ ] Civic Plaza interrupts Central Avenue and both bypasses connect around it.
+- [ ] No building shell clips a road or blocks a sidewalk crossing.
+- [ ] Every objective has at least two distinct approaches.
+- [ ] No alley, yard or courtyard accidentally traps the player.
+- [ ] Spawn exits have no direct line into the opposing spawn.
+- [ ] Main street and plaza screenshots are readable at player eye height.
+- [ ] The existing Mission 01 scene is unchanged.
+
+## 10. Later passes (not part of this file's current build)
+
+- **Level 1:** playable ground-floor interiors and selected first-floor rooms.
+- **Level 2:** parking deck upper level, limited apartment/municipal rooftops and one pedestrian link.
+- **Combat:** objective activation, patrol navigation, squad routes, cover validation and enemy encounter testing.
+- **Art:** architectural assets, PBR, decals, signage, wet surfaces, weather and lighting after greybox approval.
