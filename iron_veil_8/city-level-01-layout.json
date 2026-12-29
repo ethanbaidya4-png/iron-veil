@@ -1,0 +1,612 @@
+{
+  "mapId": "CITY-01-KALDAR",
+  "version": "0.1-ground-blockout",
+  "status": "design-only-not-integrated",
+  "units": "metres",
+  "orientation": {
+    "north": "-Z",
+    "south": "+Z",
+    "west": "-X",
+    "east": "+X"
+  },
+  "origin": {
+    "x": 0,
+    "z": 0,
+    "meaning": "Civic Plaza centre"
+  },
+  "bounds": {
+    "minX": -150,
+    "maxX": 150,
+    "minZ": -150,
+    "maxZ": 150,
+    "planningBoundary": 320
+  },
+  "streets": [
+    {
+      "id": "west-market-spine",
+      "axis": "x",
+      "centre": -92,
+      "width": 12,
+      "zMin": -150,
+      "zMax": 150,
+      "route": "west"
+    },
+    {
+      "id": "east-residential-spine",
+      "axis": "x",
+      "centre": 92,
+      "width": 12,
+      "zMin": -150,
+      "zMax": 150,
+      "route": "east"
+    },
+    {
+      "id": "central-avenue-north",
+      "axis": "x",
+      "centre": 0,
+      "width": 16,
+      "zMin": -150,
+      "zMax": -35,
+      "route": "central"
+    },
+    {
+      "id": "central-avenue-south",
+      "axis": "x",
+      "centre": 0,
+      "width": 16,
+      "zMin": 35,
+      "zMax": 150,
+      "route": "central"
+    },
+    {
+      "id": "plaza-west-bypass",
+      "axis": "x",
+      "centre": -43,
+      "width": 8,
+      "zMin": -34,
+      "zMax": 34,
+      "route": "central-bypass"
+    },
+    {
+      "id": "plaza-east-bypass",
+      "axis": "x",
+      "centre": 43,
+      "width": 8,
+      "zMin": -34,
+      "zMax": 34,
+      "route": "central-bypass"
+    },
+    {
+      "id": "north-cross-street",
+      "axis": "z",
+      "centre": -70,
+      "width": 10,
+      "xMin": -150,
+      "xMax": 150,
+      "route": "cross"
+    },
+    {
+      "id": "south-cross-street",
+      "axis": "z",
+      "centre": 70,
+      "width": 10,
+      "xMin": -150,
+      "xMax": 150,
+      "route": "cross"
+    },
+    {
+      "id": "west-market-service-link",
+      "axis": "z",
+      "centre": -18,
+      "width": 5.5,
+      "xMin": -150,
+      "xMax": -48,
+      "route": "alley"
+    },
+    {
+      "id": "east-clinic-service-link",
+      "axis": "z",
+      "centre": -18,
+      "width": 5.5,
+      "xMin": 48,
+      "xMax": 150,
+      "route": "alley"
+    },
+    {
+      "id": "west-depot-service-link",
+      "axis": "z",
+      "centre": 18,
+      "width": 5.5,
+      "xMin": -150,
+      "xMax": -48,
+      "route": "alley"
+    },
+    {
+      "id": "east-residential-service-link",
+      "axis": "z",
+      "centre": 18,
+      "width": 5.5,
+      "xMin": 48,
+      "xMax": 150,
+      "route": "alley"
+    }
+  ],
+  "districts": [
+    {
+      "id": "D01",
+      "name": "Old Market",
+      "bounds": {
+        "xMin": -150,
+        "xMax": -46,
+        "zMin": -150,
+        "zMax": -76
+      }
+    },
+    {
+      "id": "D02",
+      "name": "Municipal HQ",
+      "bounds": {
+        "xMin": -46,
+        "xMax": 46,
+        "zMin": -150,
+        "zMax": -76
+      }
+    },
+    {
+      "id": "D03",
+      "name": "Apartment Quarter",
+      "bounds": {
+        "xMin": 46,
+        "xMax": 150,
+        "zMin": -150,
+        "zMax": -76
+      }
+    },
+    {
+      "id": "D04",
+      "name": "Bus Depot",
+      "bounds": {
+        "xMin": -150,
+        "xMax": -46,
+        "zMin": -64,
+        "zMax": 64
+      }
+    },
+    {
+      "id": "D05",
+      "name": "Civic Plaza",
+      "bounds": {
+        "xMin": -46,
+        "xMax": 46,
+        "zMin": -64,
+        "zMax": 64
+      }
+    },
+    {
+      "id": "D06",
+      "name": "Clinic Quarter",
+      "bounds": {
+        "xMin": 46,
+        "xMax": 150,
+        "zMin": -64,
+        "zMax": 64
+      }
+    },
+    {
+      "id": "D07",
+      "name": "Warehouse Yard",
+      "bounds": {
+        "xMin": -150,
+        "xMax": -46,
+        "zMin": 76,
+        "zMax": 150
+      }
+    },
+    {
+      "id": "D08",
+      "name": "Power Yard",
+      "bounds": {
+        "xMin": -46,
+        "xMax": 46,
+        "zMin": 76,
+        "zMax": 150
+      }
+    },
+    {
+      "id": "D09",
+      "name": "Parking Deck",
+      "bounds": {
+        "xMin": 46,
+        "xMax": 150,
+        "zMin": 76,
+        "zMax": 150
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "id": "MKT-01",
+      "district": "D01",
+      "name": "Market arcade",
+      "centre": [
+        -120,
+        -111
+      ],
+      "footprint": [
+        42,
+        24
+      ],
+      "height": 9,
+      "floors": 2
+    },
+    {
+      "id": "MKT-02",
+      "district": "D01",
+      "name": "Shop row",
+      "centre": [
+        -60,
+        -111
+      ],
+      "footprint": [
+        48,
+        18
+      ],
+      "height": 7,
+      "floors": 2
+    },
+    {
+      "id": "MKT-03",
+      "district": "D01",
+      "name": "Courtyard kiosk",
+      "centre": [
+        -119,
+        -82
+      ],
+      "footprint": [
+        10,
+        8
+      ],
+      "height": 3.5,
+      "floors": 1
+    },
+    {
+      "id": "HQ-01",
+      "district": "D02",
+      "name": "Municipal HQ",
+      "centre": [
+        25,
+        -112
+      ],
+      "footprint": [
+        38,
+        28
+      ],
+      "height": 11,
+      "floors": 2
+    },
+    {
+      "id": "HQ-02",
+      "district": "D02",
+      "name": "Records annex",
+      "centre": [
+        -25,
+        -112
+      ],
+      "footprint": [
+        26,
+        18
+      ],
+      "height": 7,
+      "floors": 2
+    },
+    {
+      "id": "APT-01",
+      "district": "D03",
+      "name": "Apartment west",
+      "centre": [
+        61,
+        -111
+      ],
+      "footprint": [
+        27,
+        28
+      ],
+      "height": 10,
+      "floors": 3
+    },
+    {
+      "id": "APT-02",
+      "district": "D03",
+      "name": "Apartment east",
+      "centre": [
+        120,
+        -111
+      ],
+      "footprint": [
+        42,
+        30
+      ],
+      "height": 12,
+      "floors": 3
+    },
+    {
+      "id": "DEP-01",
+      "district": "D04",
+      "name": "Terminal hall",
+      "centre": [
+        -120,
+        0
+      ],
+      "footprint": [
+        38,
+        24
+      ],
+      "height": 7,
+      "floors": 1
+    },
+    {
+      "id": "DEP-02",
+      "district": "D04",
+      "name": "Loading canopy",
+      "centre": [
+        -60,
+        0
+      ],
+      "footprint": [
+        42,
+        14
+      ],
+      "height": 5,
+      "floors": 1,
+      "openSided": true
+    },
+    {
+      "id": "DEP-03",
+      "district": "D04",
+      "name": "Maintenance shed",
+      "centre": [
+        -120,
+        43
+      ],
+      "footprint": [
+        22,
+        16
+      ],
+      "height": 5,
+      "floors": 1
+    },
+    {
+      "id": "PLA-01",
+      "district": "D05",
+      "name": "Civic Plaza",
+      "centre": [
+        0,
+        0
+      ],
+      "footprint": [
+        68,
+        62
+      ],
+      "height": 0,
+      "floors": 0,
+      "openSpace": true
+    },
+    {
+      "id": "CLI-01",
+      "district": "D06",
+      "name": "Clinic",
+      "centre": [
+        120,
+        0
+      ],
+      "footprint": [
+        38,
+        30
+      ],
+      "height": 8.5,
+      "floors": 2
+    },
+    {
+      "id": "CLI-02",
+      "district": "D06",
+      "name": "Clinic annex",
+      "centre": [
+        61,
+        35
+      ],
+      "footprint": [
+        24,
+        18
+      ],
+      "height": 4.5,
+      "floors": 1
+    },
+    {
+      "id": "WH-01",
+      "district": "D07",
+      "name": "Warehouse",
+      "centre": [
+        -120,
+        112
+      ],
+      "footprint": [
+        42,
+        30
+      ],
+      "height": 7,
+      "floors": 2
+    },
+    {
+      "id": "WH-02",
+      "district": "D07",
+      "name": "Side office",
+      "centre": [
+        -61,
+        112
+      ],
+      "footprint": [
+        14,
+        12
+      ],
+      "height": 4,
+      "floors": 1
+    },
+    {
+      "id": "PWR-01",
+      "district": "D08",
+      "name": "Control cabin",
+      "centre": [
+        -25,
+        112
+      ],
+      "footprint": [
+        16,
+        12
+      ],
+      "height": 4,
+      "floors": 1
+    },
+    {
+      "id": "PWR-02",
+      "district": "D08",
+      "name": "Switchgear footprint",
+      "centre": [
+        22,
+        112
+      ],
+      "footprint": [
+        28,
+        24
+      ],
+      "height": 4,
+      "floors": 1
+    },
+    {
+      "id": "PK-01",
+      "district": "D09",
+      "name": "Parking deck",
+      "centre": [
+        120,
+        112
+      ],
+      "footprint": [
+        48,
+        38
+      ],
+      "height": 6,
+      "floors": 1
+    }
+  ],
+  "objectives": [
+    {
+      "id": "A",
+      "name": "Market",
+      "position": [
+        -118,
+        -108
+      ],
+      "district": "D01",
+      "mode": "competitive"
+    },
+    {
+      "id": "B",
+      "name": "Civic",
+      "position": [
+        0,
+        0
+      ],
+      "district": "D05",
+      "mode": "competitive"
+    },
+    {
+      "id": "C",
+      "name": "Clinic",
+      "position": [
+        118,
+        0
+      ],
+      "district": "D06",
+      "mode": "competitive"
+    },
+    {
+      "id": "POWER",
+      "name": "Restore power",
+      "position": [
+        -24,
+        112
+      ],
+      "district": "D08",
+      "mode": "campaign"
+    },
+    {
+      "id": "RECORDS",
+      "name": "Recover communications record",
+      "position": [
+        25,
+        -112
+      ],
+      "district": "D02",
+      "mode": "campaign"
+    },
+    {
+      "id": "SOUTH-ENTRY",
+      "name": "Campaign entry",
+      "position": [
+        0,
+        144
+      ],
+      "district": "south-boundary",
+      "mode": "campaign"
+    },
+    {
+      "id": "NORTH-EXFIL",
+      "name": "Campaign extraction",
+      "position": [
+        0,
+        -144
+      ],
+      "district": "north-boundary",
+      "mode": "campaign"
+    }
+  ],
+  "levels": [
+    {
+      "id": 0,
+      "name": "Ground blockout",
+      "status": "starting",
+      "scope": [
+        "terrain",
+        "roads",
+        "sidewalks",
+        "district shells",
+        "plaza",
+        "yards",
+        "ground cover",
+        "navigation"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Interiors and first floors",
+      "status": "planned",
+      "scope": [
+        "market arcade",
+        "municipal HQ",
+        "clinic",
+        "bus terminal",
+        "selected apartment rooms"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Upper deck and rooftops",
+      "status": "planned",
+      "scope": [
+        "parking upper deck",
+        "selected rooftops",
+        "one pedestrian link",
+        "stairs"
+      ]
+    }
+  ]
+}
