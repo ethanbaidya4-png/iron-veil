@@ -53,6 +53,8 @@ try {
   assert.equal(state.streets, 14, 'Level 0 must contain all fourteen planned street segments, including both civic-plaza loop connectors.');
   assert.equal(state.buildings, 18, 'Level 0 must contain all eighteen planned building footprints.');
   assert.equal(state.objectives, 7, 'The campaign/combat objective markers must all be visible.');
+  assert.equal(state.plazaShellPresent, false, 'Civic Plaza must remain an open public space, not a building shell.');
+  assert.equal(state.plazaPavingPresent, true, 'Civic Plaza must use its dedicated pedestrian paving mesh.');
   assert.ok(state.sceneChildren >= 7, 'The city scene did not build its expected geometry groups.');
   assert.deepEqual(pageErrors, [], 'The city page raised browser runtime errors.');
 
