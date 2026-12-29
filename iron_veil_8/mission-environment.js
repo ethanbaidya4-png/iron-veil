@@ -1818,57 +1818,57 @@ export function createMissionEnvironment({ THREE, scene, renderer = null, player
       color: 0xe1ded0, roughness: 0.72, metalness: 0
     });
 
-    // Compact belt-mounted IFAK. Keep the profile shallow so it sits against
-    // Elena's hip instead of reading as a large box in front of her torso.
+    // A compact field-dressing pouch: roughly 21 x 15 x 7 cm before the
+    // character rig's scale. Softer corners and a shallow profile keep it
+    // from reading as a hard crate or projecting away from Elena's thigh.
     const pouch = new THREE.Mesh(
-      new RoundedBoxGeometry(0.26, 0.23, 0.11, 3, 0.035), olive
+      new RoundedBoxGeometry(0.42, 0.30, 0.14, 4, 0.035), olive
     );
     pouch.name = 'Medical pouch body';
     kit.add(pouch);
 
     const flap = new THREE.Mesh(
-      new RoundedBoxGeometry(0.245, 0.075, 0.018, 3, 0.012), darkOlive
+      new RoundedBoxGeometry(0.40, 0.095, 0.022, 4, 0.012), darkOlive
     );
-    flap.position.set(0, 0.075, 0.061);
+    flap.position.set(0, 0.092, 0.079);
     kit.add(flap);
 
     for (const side of [-1, 1]) {
       const strap = new THREE.Mesh(
-        new RoundedBoxGeometry(0.026, 0.215, 0.014, 2, 0.006), webbing
+        new RoundedBoxGeometry(0.034, 0.265, 0.018, 3, 0.007), webbing
       );
-      strap.position.set(side * 0.087, 0, 0.064);
+      strap.position.set(side * 0.145, 0, 0.082);
       kit.add(strap);
 
       const buckle = new THREE.Mesh(
-        new RoundedBoxGeometry(0.034, 0.031, 0.016, 2, 0.005), darkOlive
+        new RoundedBoxGeometry(0.04, 0.032, 0.02, 3, 0.006), darkOlive
       );
-      buckle.position.set(side * 0.087, -0.075, 0.073);
+      buckle.position.set(side * 0.145, -0.098, 0.096);
       kit.add(buckle);
     }
 
     const patch = new THREE.Mesh(
-      new RoundedBoxGeometry(0.085, 0.064, 0.012, 2, 0.006), red
+      new RoundedBoxGeometry(0.11, 0.075, 0.015, 3, 0.009), red
     );
-    patch.position.set(0, 0.012, 0.066);
+    patch.position.set(0, 0.015, 0.096);
     kit.add(patch);
 
     const crossVertical = new THREE.Mesh(
-      new THREE.BoxGeometry(0.016, 0.046, 0.006), ivory
+      new THREE.BoxGeometry(0.021, 0.054, 0.008), ivory
     );
-    crossVertical.position.set(0, 0.012, 0.076);
+    crossVertical.position.set(0, 0.015, 0.108);
     kit.add(crossVertical);
 
     const crossHorizontal = new THREE.Mesh(
-      new THREE.BoxGeometry(0.046, 0.016, 0.006), ivory
+      new THREE.BoxGeometry(0.054, 0.021, 0.008), ivory
     );
-    crossHorizontal.position.set(0, 0.012, 0.076);
+    crossHorizontal.position.set(0, 0.015, 0.108);
     kit.add(crossHorizontal);
 
-    // Tuck it inward and rearward on the character-local left belt line;
-    // a slight yaw follows the curve of the hip while retaining a readable patch.
-    kit.position.set(0.14, -0.07, 0.025);
-    kit.rotation.y = 0.22;
-    kit.scale.setScalar(0.78);
+    // Seat the pouch close to the character-local left hip. Pulling it inward
+    // and back toward the pelvis reduces the forward projection in the portrait.
+    kit.position.set(0.17, -0.03, 0.045);
+    kit.scale.setScalar(0.50);
     kit.traverse(node => {
       if (node.isMesh) {
         node.castShadow = true;
