@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1118">
+  <title>IRON VEIL — Kaldar City Level 0 Blockout</title>
+  <style>
+    :root{color-scheme:dark;--bg:#091119;--panel:rgba(9,17,25,.91);--line:rgba(174,206,214,.18);--text:#e8f1f2;--muted:#91a5ad;--blue:#62b7ec;--gold:#e9bd69;--green:#83cfa4;--red:#ff8d82}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    #city-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+    .topbar{position:fixed;z-index:3;left:14px;right:14px;top:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+    .brand,.stats,.toolbar,.legend,.status{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.24)}
+    .brand{padding:10px 13px;min-width:235px}
+    .eyebrow{color:var(--blue);font-size:9px;font-weight:900;letter-spacing:.24em}
+    .title{font-weight:950;letter-spacing:.06em;font-size:15px;margin-top:3px}
+    .subtitle{font-size:9px;color:var(--muted);letter-spacing:.13em;margin-top:3px}
+    .stats{padding:9px 12px;display:flex;gap:16px}
+    .stat b{display:block;font-size:15px;line-height:1.1;font-variant-numeric:tabular-nums}
+    .stat small{display:block;color:var(--muted);font-size:8px;letter-spacing:.14em;margin-top:3px}
+    .toolbar{position:fixed;z-index:3;top:100px;left:14px;display:flex;flex-direction:column;gap:6px;padding:8px;pointer-events:auto}
+    button{border:1px solid rgba(174,206,214,.2);background:rgba(255,255,255,.045);color:var(--text);padding:9px 11px;font:800 9px system-ui;letter-spacing:.13em;cursor:pointer;text-align:left;white-space:nowrap}
+    button:hover,button.active{border-color:rgba(98,183,236,.8);background:rgba(98,183,236,.13);color:#c8edff}
+    .legend{position:fixed;z-index:3;left:14px;bottom:14px;padding:10px 12px;display:grid;gap:7px;min-width:195px}
+    .legend-row{display:flex;align-items:center;gap:8px;font-size:9px;color:#bdcbd0}
+    .swatch{width:17px;height:3px;border-radius:3px;display:inline-block}
+    .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+    .status{position:fixed;z-index:3;right:14px;bottom:14px;max-width:min(420px,calc(100vw - 28px));padding:11px 13px;font-size:9px;line-height:1.55;color:#adbec3}
+    .status b{color:var(--green);letter-spacing:.12em}
+    .north{position:fixed;z-index:3;right:18px;top:102px;text-align:center;color:#e2ecee;font-size:9px;font-weight:900;letter-spacing:.2em;text-shadow:0 2px 6px #000;pointer-events:none}
+    .north span{display:block;font-size:24px;color:var(--gold);line-height:1.1}
+    .help{position:fixed;z-index:3;right:14px;top:145px;padding:8px 10px;max-width:210px;background:rgba(9,17,25,.74);border:1px solid var(--line);color:#90a4ad;font-size:8px;line-height:1.5;pointer-events:none}
+    .loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:rgba(5,10,15,.88);font-size:11px;font-weight:900;letter-spacing:.2em;color:#bceaf5}
+    .loading.hide{display:none}
+    @media(max-width:720px){
+      .topbar{left:8px;right:8px;top:8px;flex-wrap:wrap}
+      .brand{min-width:0;flex:1}
+      .stats{gap:10px;padding:8px}
+      .toolbar{top:auto;bottom:116px;left:8px;right:8px;flex-direction:row;flex-wrap:wrap}
+      button{padding:8px}
+      .legend{left:8px;bottom:8px;min-width:150px;padding:8px}
+      .status{right:8px;bottom:8px;max-width:48vw;font-size:8px}
+      .north{right:10px;top:124px}
+      .help{display:none}
+    }
+  </style>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+  <canvas id="city-canvas" aria-label="Interactive three-dimensional Kaldar city blockout"></canvas>
+  <div class="topbar">
+    <div class="brand">
+      <div class="eyebrow">IRON VEIL // CITY-01</div>
+      <div class="title">KALDAR — LEVEL 0</div>
+      <div class="subtitle">UPPER VALLEY MUNICIPAL DISTRICT · GROUND GREYBOX</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="district-count">—</b><small>DISTRICTS</small></div>
+      <div class="stat"><b id="building-count">—</b><small>BUILDINGS</small></div>
+      <div class="stat"><b id="street-count">—</b><small>STREET SEGMENTS</small></div>
+    </div>
+  </div>
+  <nav class="toolbar" aria-label="Map preview controls">
+    <button id="view-3d" class="active" type="button">3D OVERVIEW</button>
+    <button id="view-top" type="button">TOP-DOWN PLAN</button>
+    <button id="toggle-labels" class="active" type="button">BUILDING LABELS</button>
+    <button id="toggle-routes" class="active" type="button">ROUTE COLOURS</button>
+    <button id="toggle-objectives" class="active" type="button">OBJECTIVES</button>
+    <button id="reset-view" type="button">RESET CAMERA</button>
+  </nav>
+  <div class="north">NORTH<span>↑</span></div>
+  <div class="help">DRAG — orbit<br>RIGHT-DRAG — pan<br>SCROLL — zoom<br>Use TOP-DOWN to inspect footprints and street spacing.</div>
+  <div class="legend">
+    <div class="legend-row"><i class="swatch" style="background:#62b7ec"></i> WEST / MARKET ROUTE</div>
+    <div class="legend-row"><i class="swatch" style="background:#e9bd69"></i> CENTRAL / CIVIC ROUTE</div>
+    <div class="legend-row"><i class="swatch" style="background:#83cfa4"></i> EAST / RESIDENTIAL ROUTE</div>
+    <div class="legend-row"><i class="dot" style="background:#f0c66d"></i> COMPETITIVE OBJECTIVE</div>
+    <div class="legend-row"><i class="dot" style="background:#67d4cf"></i> CAMPAIGN OBJECTIVE</div>
+  </div>
+  <div class="status" id="city-status"><b>BLOCKOUT PREVIEW</b><br>Loading city coordinate manifest…</div>
+  <div class="loading" id="loading">LOADING KALDAR CITY BLOCKOUT…</div>
+  <script type="module" src="./city-blockout.js"></script>
+</body>
+</html>
