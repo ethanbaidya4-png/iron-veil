@@ -78,7 +78,7 @@ The centre positions and footprints below are initial greybox placements. A foot
 | Asset ID | District | Centre (X,Z) | Footprint | Height target | Shell |
 |---|---|---:|---:|---:|---|
 | MKT-01 Market arcade | D01 | (-123,-111) | 40 × 24 m | 9 m | 2 storeys |
-| MKT-02 Shop row | D01 | (-58,-111) | 44 × 18 m | 6–8 m | 1–2 storeys |
+| MKT-02 Shop row | D01 | (-64,-111) | 36 × 18 m | 6–8 m | 1–2 storeys |
 | MKT-03 Courtyard kiosk | D01 | (-119,-82) | 10 × 8 m | 3.5 m | Single storey |
 | HQ-01 Municipal HQ | D02 | (+29,-112) | 32 × 28 m | 11 m | 2 storeys |
 | HQ-02 Records annex | D02 | (-25,-112) | 26 × 18 m | 7 m | 1–2 storeys |
