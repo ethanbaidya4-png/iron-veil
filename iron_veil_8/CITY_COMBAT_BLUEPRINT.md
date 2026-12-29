@@ -262,6 +262,17 @@ The city will be built in distinct vertical passes. The ground network is the fi
 
 This blueprint is a design asset on an isolated branch. It does not alter `mission-environment.js`, Mission 01, forest code, character assets, the default branch, or existing pull requests. The first implementation should be a separate city environment module and a debug/test route so the team can inspect the city without changing the existing campaign flow.
 
+## 11. Existing player-controller compatibility gate
+
+The current stable campaign baseline (`feature/8.1.6-combat-proportion-fix`) has a legacy movement boundary and collision selection that must be changed before Kaldar can become a walkable mission:
+
+- `canMove(x,z)` currently rejects positions beyond approximately ±27.8 m on either axis. Kaldar uses a ±150 m map boundary, so the existing limit cannot be reused.
+- The existing movement function selects `missionEnvironment.colliders` only for the `signal` map; other maps use the legacy `solids` list. Kaldar needs its own city collider set and explicit map-specific boundary.
+- The existing collision test adds 0.48 m of clearance around rectangular blockers. Keep that player clearance in mind when building doorway and alley collision boxes.
+- Current controller targets are 5.15 m/s normal movement, 8.8 m/s sprint, 3.05 m/s crouch and 12.2 m/s slide. Camera height targets are 1.68 m standing, 1.22 m crouched and 1.02 m sliding.
+
+**Integration requirement:** before calling this a playable city, add map-specific bounds of X/Z = -150..+150, route collision through a dedicated Kaldar collider list, and verify standing, crouched, sprinting and sliding movement through all three routes, yards, doorways and spawn/extraction boundaries. Squad navigation and enemy navigation need the same city bounds. The current Level 0 preview does not perform these player-collision tests.
+
 ## 10. Research references
 
 - Epic Games — [Project Setup and Level Blockout](https://dev.epicgames.com/documentation/en-us/unreal-engine/designer-01-project-setup-and-level-blockout-in-unreal-engine)
