@@ -77,8 +77,11 @@ try {
   assert.equal(before.kaldar?.districts, 9, 'Kaldar must load all nine districts.');
   assert.equal(before.kaldar?.streets, 14, 'Kaldar must load the 14-segment road network.');
   assert.equal(before.kaldar?.buildings, 18, 'Kaldar must load all 18 building shells.');
-  assert.equal(before.kaldar?.props, 65, 'Kaldar must load all 65 placed ground props.');
-  assert.equal(before.kaldar?.collidableProps, 64, '64 props must supply collision rectangles.');
+  assert.equal(before.kaldar?.props, 74, 'Kaldar must load all 74 placed Level 0 props.');
+  assert.equal(before.kaldar?.collidableProps, 73, '73 props must supply collision rectangles.');
+  assert.equal(before.kaldar?.surfaceDetails?.crosswalks, 6, 'Live Kaldar needs six marked main-route crossings.');
+  assert.equal(before.kaldar?.surfaceDetails?.clinicBayOutlines, 4, 'Live clinic bay markings are missing.');
+  assert.equal(before.kaldar?.surfaceDetails?.powerGateHazards, 12, 'Live power-yard gate markings are missing.');
 
   await page.screenshot({
     path: join(artifactDir, 'city-01-player-kaldar-insertion.png'),
