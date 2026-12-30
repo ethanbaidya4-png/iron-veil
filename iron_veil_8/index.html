@@ -1135,7 +1135,7 @@
           samples
         };
       },
-      setKaldarReviewPose:({x,z,direction='north'})=>{
+      setKaldarReviewPose:({x,z,direction='north',showWeapon=false})=>{
         if(!browserSmokeTest||currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar review camera is unavailable.'};
         if(!Number.isFinite(x)||!Number.isFinite(z)||!['north','south'].includes(direction))return {ok:false,reason:'Invalid Kaldar review pose.'};
         const yaw=direction==='north'?0:Math.PI;
@@ -1143,8 +1143,9 @@
         camera.position.set(x,1.68,z);
         camera.rotation.set(0,yaw,0,'YXZ');
         camera.updateMatrixWorld(true);
+        weapon.visible=!!showWeapon;
         updateHud();
-        return {ok:true,eyeHeight:1.68,x,z,direction,yaw};
+        return {ok:true,eyeHeight:1.68,x,z,direction,yaw,weaponVisible:weapon.visible};
       },
       runKaldarTraversalAudit:()=>{
         if(!browserSmokeTest)return {ok:false,reason:'Kaldar traversal audit is only available in browser smoke mode.'};
