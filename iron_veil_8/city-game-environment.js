@@ -1,3 +1,5 @@
+import { addCitySurfaceDetails } from './city-surface-details.js';
+
 // Kaldar City Level 0 environment builder.
 // This module is deliberately independent from Mission 01: it returns its own
 // collision boxes and solid meshes so the legacy arena bounds stay unchanged.
@@ -12,6 +14,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
 
   const colliders = [];
   const solidMeshes = [];
+  const signTextures = new Set();
   const materials = {
     ground: new THREE.MeshStandardMaterial({ color: 0x69736e, roughness: 0.98 }),
     district: [
@@ -46,6 +49,11 @@ export function createKaldarEnvironment(THREE, scene, layout) {
     yellow: new THREE.MeshStandardMaterial({ color: 0xc69a4c, roughness: 0.92 }),
     electrical: new THREE.MeshStandardMaterial({ color: 0x596a70, roughness: 0.84, metalness: 0.18 }),
     fence: new THREE.MeshStandardMaterial({ color: 0x4c5b60, roughness: 0.84, metalness: 0.34 }),
+    signBacking: new THREE.MeshStandardMaterial({ color: 0x26343a, metalness: 0.32, roughness: 0.72 }),
+    lineYellow: new THREE.MeshStandardMaterial({ color: 0xe1bd56, roughness: 0.86 }),
+    lineWhite: new THREE.MeshStandardMaterial({ color: 0xd5d9d1, roughness: 0.88 }),
+    curb: new THREE.MeshStandardMaterial({ color: 0x9b9d92, roughness: 0.96 }),
+    roadRepair: new THREE.MeshStandardMaterial({ color: 0x242d31, roughness: 1 }),
     fenceMesh: new THREE.MeshStandardMaterial({
       color: 0x779095, roughness: 0.82, metalness: 0.12,
       transparent: true, opacity: 0.36, side: THREE.DoubleSide
@@ -127,6 +135,21 @@ export function createKaldarEnvironment(THREE, scene, layout) {
     }
   }
 
+  const addFacadeSign = (building,label) => {
+    const [x,z]=building.centre,[w,d]=building.footprint,h=building.height;
+    const width=Math.min(10,Math.max(5.2,w*.66)),height=.82,y=Math.max(2.7,h-1.05),frontZ=z+d/2+.15;
+    addBox(width+.22,1.02,.18,x,y,z+d/2+.04,materials.signBacking,building.id+'_SIGN_PANEL');
+    if(typeof document==='undefined')return;
+    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=128;const ctx=canvas.getContext('2d');
+    const colors={D01:'#73523b',D02:'#354d5a',D04:'#526c68',D06:'#e6e6dc',D07:'#465b4e',D08:'#53666c',D09:'#59615f'};
+    ctx.fillStyle=colors[building.district]||'#35464b';ctx.fillRect(0,0,640,128);ctx.strokeStyle='#d7d1bd';ctx.lineWidth=7;ctx.strokeRect(7,7,626,114);
+    ctx.fillStyle=building.district==='D06'?'#26363a':'#f0ead8';ctx.font='900 43px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label.toUpperCase(),320,66,590);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;signTextures.add(texture);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(width-.18,height),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));face.position.set(x,y,frontZ);face.name=building.id+'_SIGN_FACE';group.add(face);
+  };
+
+  const surfaceDetails=addCitySurfaceDetails(THREE,group,layout,{surfaceY:.045,lineYellow:materials.lineYellow,lineWhite:materials.lineWhite,curb:materials.curb,roadRepair:materials.roadRepair,hazard:materials.yellow});
+
   // Building shells. The plaza is an open public space and never receives a shell.
   layout.buildings.forEach((building,index) => {
     if (building.openSpace) return;
@@ -156,6 +179,8 @@ export function createKaldarEnvironment(THREE, scene, layout) {
           materials.glass,building.id+'_WINDOW_'+i);
       }
     }
+    const signLabels={'MKT-01':'KALDAR MARKET','MKT-02':'GENERAL STORE','HQ-01':'MUNICIPAL HQ','DEP-01':'BUS TERMINAL','CLI-01':'KALDAR CLINIC','WH-01':'WAREHOUSE 04','PWR-01':'POWER CONTROL','PK-01':'PUBLIC PARKING'};
+    if(signLabels[building.id])addFacadeSign(building,signLabels[building.id]);
   });
 
   function addVehicle(prop,kind) {
@@ -207,6 +232,12 @@ export function createKaldarEnvironment(THREE, scene, layout) {
         for(const dx of [-w*.43,w*.43])for(const dz of [-d*.4,d*.4])
           addBox(.13,h-.16,.13,x+dx,(h-.16)/2,z+dz,materials.wood,prop.id+'_POST');
         break;
+      case 'market-crate':
+        addBox(w,.16,d,x,.08,z,materials.wood,prop.id+'_BASE',prop.collider);
+        addBox(w*.9,h*.72,d*.9,x,h*.52,z,materials.timber,prop.id+'_CRATE_BODY',prop.collider);
+        addBox(w*.96,.08,.1,x,h*.84,z-d*.38,materials.wood,prop.id+'_FRONT_RAIL');
+        addBox(w*.96,.08,.1,x,h*.84,z+d*.38,materials.wood,prop.id+'_BACK_RAIL');
+        break;
       case 'street-barrier':
         addBox(w,h,d,x,h/2,z,materials.concrete,prop.id,prop.collider);
         break;
@@ -223,6 +254,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
         addBox(w,.16,.16,x,.91,z+d*.36,materials.wood,prop.id+'_BACK');
         for(const dx of [-w*.38,w*.38])addBox(.16,.48,.18,x+dx,.25,z,materials.darkMetal,prop.id+'_LEG');
         break;
+      case 'roadside-planter':
       case 'planter':
         addBox(w,h*.62,d,x,h*.31,z,materials.concrete,prop.id+'_BASE',prop.collider);
         for(let i=0;i<Math.max(3,Math.floor(w/1.8));i++){
@@ -339,6 +371,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
       buildings: layout.buildings.length,
       props: layout.props.length,
       collidableProps: layout.props.filter(prop=>prop.collider).length,
+      surfaceDetails,
       objectives: layout.objectives.length,
       bounds: layout.bounds
     },
@@ -346,6 +379,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
       scene.remove(group);
       group.traverse(object => { if(object.geometry)object.geometry.dispose(); });
       for (const material of materialSet) material.dispose();
+      for (const texture of signTextures) texture.dispose();
       group.clear();
       colliders.length=0;
       solidMeshes.length=0;
