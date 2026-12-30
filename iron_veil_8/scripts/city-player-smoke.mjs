@@ -1,0 +1,160 @@
+import { spawn } from 'node:child_process';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const root = resolve(new URL('..', import.meta.url).pathname);
+const port = Number(process.env.IRON_VEIL_CITY_PLAYER_TEST_PORT || 17880);
+const origin = 'http://127.0.0.1:' + port;
+const dataDir = await mkdtemp(join(tmpdir(), 'iron-veil-city-player-'));
+const artifactDir = resolve(root, 'artifacts');
+await mkdir(artifactDir, { recursive: true });
+
+const server = spawn(process.execPath, ['server.js'], {
+  cwd: root,
+  env: { ...process.env, PORT: String(port), DATA_DIR: dataDir },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+let serverOutput = '';
+server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+
+let browser;
+let page;
+const pageErrors = [];
+const failedRequests = [];
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      const response = await fetch(origin + '/health');
+      if (response.ok) { ready = true; break; }
+    } catch {}
+    await delay(200);
+  }
+  assert.equal(ready, true, 'City player test server did not start. ' + serverOutput);
+
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
+  });
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('requestfailed', request => failedRequests.push({
+    url: request.url(),
+    error: request.failure()?.errorText || 'failed'
+  }));
+
+  const response = await page.goto(origin + '/index.html?smoke=1', {
+    waitUntil: 'networkidle',
+    timeout: 90000
+  });
+  assert.equal(response?.status(), 200, 'IRON VEIL game page did not return HTTP 200.');
+  await page.waitForFunction(
+    () => window.__IRON_VEIL_DEBUG__?.ready === true,
+    undefined,
+    { timeout: 90000 }
+  );
+
+  await page.selectOption('#map-select', 'kaldar');
+  await page.waitForFunction(
+    () => window.__IRON_VEIL_DEBUG__?.getState()?.map === 'kaldar',
+    undefined,
+    { timeout: 30000 }
+  );
+  await page.click('#deploy');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState?.();
+    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 65;
+  }, undefined, { timeout: 30000 });
+
+  const before = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(before.map, 'kaldar', 'The live controller did not select Kaldar.');
+  assert.equal(before.active, true, 'The live player controller did not deploy.');
+  assert.equal(before.kaldar?.districts, 9, 'Kaldar must load all nine districts.');
+  assert.equal(before.kaldar?.streets, 14, 'Kaldar must load the 14-segment road network.');
+  assert.equal(before.kaldar?.buildings, 18, 'Kaldar must load all 18 building shells.');
+  assert.equal(before.kaldar?.props, 65, 'Kaldar must load all 65 placed ground props.');
+  assert.equal(before.kaldar?.collidableProps, 64, '64 props must supply collision rectangles.');
+
+  await page.screenshot({
+    path: join(artifactDir, 'city-01-player-kaldar-insertion.png'),
+    fullPage: false
+  });
+
+  const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());
+  assert.equal(audit.ok, true, 'Kaldar player collision/traversal audit failed: ' + JSON.stringify(audit));
+  assert.deepEqual(audit.collisionChecks, {
+    spawn: true,
+    civicPlaza: true,
+    powerGate: true,
+    nearNorthBoundary: true,
+    outsideNorthBoundary: true,
+    municipalShellBlocked: true,
+    depotBusBlocked: true
+  }, 'Kaldar boundary or representative collision checks failed.');
+  assert.equal(audit.routes.length, 3, 'All three primary routes must be exercised.');
+  for (const route of audit.routes) {
+    assert.equal(route.ok, true, route.route + ' did not reach the north city edge.');
+    assert.ok(route.frames < 3500, route.route + ' exceeded its traversal frame budget.');
+    assert.ok(route.drift <= 0.05, route.route + ' drifted out of its street lane.');
+    assert.ok(route.finish[1] <= -143.5, route.route + ' stopped short of the extraction edge.');
+  }
+  assert.ok(audit.colliderCount >= 80, 'Kaldar must expose building and ground-prop collision boxes.');
+  assert.ok(audit.solidMeshCount >= 60, 'Kaldar must expose solid meshes for hitscan blocking.');
+
+  const after = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(after.map, 'kaldar', 'The traversal audit must leave Kaldar selected.');
+  assert.equal(after.active, true, 'The traversal audit must restore the live player state.');
+  await page.screenshot({
+    path: join(artifactDir, 'city-01-player-kaldar-traversal-complete.png'),
+    fullPage: false
+  });
+
+  assert.deepEqual(pageErrors, [], 'The Kaldar player test raised browser runtime errors.');
+  console.log('Kaldar real-player traversal test passed:', JSON.stringify({
+    map: before.map,
+    districts: before.kaldar.districts,
+    buildings: before.kaldar.buildings,
+    props: before.kaldar.props,
+    collidableProps: before.kaldar.collidableProps,
+    collisionChecks: audit.collisionChecks,
+    routes: audit.routes,
+    colliderCount: audit.colliderCount,
+    solidMeshCount: audit.solidMeshCount
+  }));
+  console.log('Player screenshots:', 'artifacts/city-01-player-kaldar-insertion.png',
+    'artifacts/city-01-player-kaldar-traversal-complete.png');
+} catch (error) {
+  console.error(error);
+  const diagnosticState = page
+    ? await Promise.race([
+      page.evaluate(() => window.__IRON_VEIL_DEBUG__?.getState?.() || null).catch(() => null),
+      delay(4000).then(() => null)
+    ])
+    : null;
+  if (page) await Promise.race([
+    page.screenshot({
+      path: join(artifactDir, 'city-01-player-traversal-failure.png'),
+      fullPage: false,
+      timeout: 5000
+    }).catch(() => {}),
+    delay(5500)
+  ]);
+  console.error('Kaldar player diagnostic state:', JSON.stringify(diagnosticState));
+  console.error('Browser errors:', JSON.stringify(pageErrors));
+  console.error('Failed requests:', JSON.stringify(failedRequests));
+  console.error('City player test server output:', serverOutput);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  server.kill('SIGTERM');
+  await Promise.race([
+    new Promise(resolveExit => server.once('exit', resolveExit)),
+    delay(3000)
+  ]);
+  await rm(dataDir, { recursive: true, force: true });
+}
