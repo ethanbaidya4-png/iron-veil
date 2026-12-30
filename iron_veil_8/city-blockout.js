@@ -48,10 +48,11 @@ const roadGroup = new THREE.Group();
 const sidewalkGroup = new THREE.Group();
 const routeGroup = new THREE.Group();
 const buildingGroup = new THREE.Group();
+const propGroup = new THREE.Group();
 const coverGroup = new THREE.Group();
 const objectiveGroup = new THREE.Group();
 const labelGroup = new THREE.Group();
-root.add(districtGroup, roadGroup, sidewalkGroup, routeGroup, buildingGroup, coverGroup, objectiveGroup, labelGroup);
+root.add(districtGroup, roadGroup, sidewalkGroup, routeGroup, buildingGroup, propGroup, coverGroup, objectiveGroup, labelGroup);
 
 const materials = {
   ground: new THREE.MeshStandardMaterial({ color: 0x626e69, roughness: 1 }),
@@ -73,6 +74,24 @@ const materials = {
   window: new THREE.MeshStandardMaterial({ color: 0x233b47, roughness: 0.34, metalness: 0.18 }),
   door: new THREE.MeshStandardMaterial({ color: 0x303a3a, roughness: 0.88 }),
   cover: new THREE.MeshStandardMaterial({ color: 0x59645f, roughness: 1 }),
+  props: {
+    wood: new THREE.MeshStandardMaterial({ color: 0x805b3f, roughness: 0.96 }),
+    timber: new THREE.MeshStandardMaterial({ color: 0x9b7650, roughness: 0.94 }),
+    canvas: new THREE.MeshStandardMaterial({ color: 0x9b765b, roughness: 0.98 }),
+    concrete: new THREE.MeshStandardMaterial({ color: 0x747b78, roughness: 0.96 }),
+    painted: new THREE.MeshStandardMaterial({ color: 0x64736f, roughness: 0.88 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x46545a, metalness: 0.48, roughness: 0.56 }),
+    darkMetal: new THREE.MeshStandardMaterial({ color: 0x283237, metalness: 0.55, roughness: 0.48 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x6b99a1, roughness: 0.28, metalness: 0.08, transparent: true, opacity: 0.72 }),
+    vehicle: new THREE.MeshStandardMaterial({ color: 0x71817b, roughness: 0.72, metalness: 0.12 }),
+    bus: new THREE.MeshStandardMaterial({ color: 0x7b887d, roughness: 0.78, metalness: 0.08 }),
+    ambulance: new THREE.MeshStandardMaterial({ color: 0xd9ded9, roughness: 0.7, metalness: 0.06 }),
+    red: new THREE.MeshStandardMaterial({ color: 0xa14c42, roughness: 0.76 }),
+    tire: new THREE.MeshStandardMaterial({ color: 0x202628, roughness: 0.98 }),
+    greenery: new THREE.MeshStandardMaterial({ color: 0x566f4e, roughness: 1 }),
+    safety: new THREE.MeshStandardMaterial({ color: 0xc69a4f, roughness: 0.9 }),
+    electrical: new THREE.MeshStandardMaterial({ color: 0x596b72, roughness: 0.78, metalness: 0.2 })
+  },
   objective: new THREE.MeshStandardMaterial({ color: 0xf0c66d, emissive: 0x704a16, emissiveIntensity: 0.35, roughness: 0.38 }),
   campaign: new THREE.MeshStandardMaterial({ color: 0x67d4cf, emissive: 0x155a59, emissiveIntensity: 0.5, roughness: 0.32 })
 };
@@ -201,6 +220,203 @@ function addBuilding(building, index) {
   }
   addLabel(building.name, [x, height + 4, z], { width: Math.max(15, Math.min(29, width * 0.65)), height: 5 });
 }
+
+function addPropLabelAnchor(prop) {
+  const anchor = new THREE.Object3D();
+  anchor.name = prop.id + '_ANCHOR';
+  anchor.position.set(prop.position[0], 0, prop.position[1]);
+  propGroup.add(anchor);
+}
+function addStreetlight(prop) {
+  const [x,z]=prop.position, h=prop.height;
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,h,10),materials.props.darkMetal);
+  pole.position.set(x,h/2,z);pole.name=prop.id+'_POLE';propGroup.add(pole);
+  const arm=addBox(propGroup,1.05,.12,.12,x+.48,h-.34,z,materials.props.darkMetal,prop.id+'_ARM');
+  arm.rotation.z=-.16;
+  addBox(propGroup,.62,.2,.38,x+.86,h-.42,z,materials.props.safety,prop.id+'_LAMP');
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),
+    new THREE.MeshBasicMaterial({color:0xffdfa2}));
+  glow.position.set(x+.86,h-.55,z);propGroup.add(glow);
+}
+function addBench(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size;
+  addBox(propGroup,w,.2,d,x,.5,z,materials.props.wood,prop.id+'_SEAT');
+  addBox(propGroup,w,.16,.16,x,.91,z+d*.36,materials.props.wood,prop.id+'_BACK');
+  for(const dx of [-w*.38,w*.38]){
+    addBox(propGroup,.16,.48,.18,x+dx,.25,z,materials.props.darkMetal,prop.id+'_LEG');
+  }
+}
+function addPlanter(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w,h*.62,d,x,h*.31,z,materials.props.concrete,prop.id+'_BASE');
+  const count=Math.max(3,Math.floor(w/1.8));
+  for(let i=0;i<count;i++){
+    const px=x-w*.36+i*(w*.72/Math.max(1,count-1));
+    const plant=new THREE.Mesh(new THREE.ConeGeometry(.55,.85,7),materials.props.greenery);
+    plant.position.set(px,h*.62+.38,z);plant.name=prop.id+'_PLANT_'+i;propGroup.add(plant);
+  }
+}
+function addBollard(prop) {
+  const [x,z]=prop.position,r=prop.size[0]*.43,h=prop.height;
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,h,10),materials.props.safety);
+  mesh.position.set(x,h/2,z);mesh.name=prop.id;propGroup.add(mesh);
+  addBox(propGroup,r*1.1,.12,r*1.1,x,h*.78,z,materials.props.darkMetal,prop.id+'_CAP');
+}
+function addMarketStall(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w*.86,.88,d*.42,x,.46,z+d*.12,materials.props.wood,prop.id+'_COUNTER');
+  addBox(propGroup,w,.16,d,x,h-.08,z,materials.props.canvas,prop.id+'_AWNING');
+  for(const dx of [-w*.43,w*.43])for(const dz of [-d*.4,d*.4]){
+    addBox(propGroup,.13,h-.16,.13,x+dx,(h-.16)/2,z+dz,materials.props.wood,prop.id+'_POST');
+  }
+  addBox(propGroup,w*.78,.12,.18,x,.96,z-d*.16,materials.props.timber,prop.id+'_FRONT_RAIL');
+}
+function addVehicle(prop, kind) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  const bus=kind==='bus',ambulance=kind==='ambulance';
+  const bodyMat=bus?materials.props.bus:ambulance?materials.props.ambulance:materials.props.vehicle;
+  const bodyHeight=bus?h*.7:h*.54;
+  addBox(propGroup,w,bodyHeight,d,x,bodyHeight*.5+.32,z,bodyMat,prop.id+'_BODY');
+  const cabinW=bus?w*.52:w*.54,cabinH=bus?h*.3:h*.38;
+  addBox(propGroup,cabinW,cabinH,d*.84,x+w*.08,bodyHeight+.32+cabinH*.5,z,bodyMat,prop.id+'_CABIN');
+  const windowMat=materials.props.glass;
+  const windowCount=bus?5:3;
+  for(let i=0;i<windowCount;i++){
+    const px=x-w*.36+i*(w*.72/Math.max(1,windowCount-1));
+    addBox(propGroup,bus?1.05:.72,cabinH*.5,.06,px,bodyHeight+.32+cabinH*.53,z+d*.43,windowMat,prop.id+'_WINDOW_'+i);
+  }
+  const wheelRadius=bus?.52:.38;
+  for(const dx of [-w*.31,w*.31])for(const dz of [-d*.48,d*.48]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.28,12),materials.props.tire);
+    wheel.rotation.x=Math.PI/2;wheel.position.set(x+dx,wheelRadius+.14,z+dz);
+    wheel.name=prop.id+'_WHEEL';propGroup.add(wheel);
+  }
+  if(ambulance){
+    addBox(propGroup,w*.74,.2,.05,x,bodyHeight*.68,z-d*.505,materials.props.red,prop.id+'_RED_STRIPE');
+    addBox(propGroup,.8,.12,.34,x,h-.2,z,materials.props.red,prop.id+'_LIGHTBAR');
+  }
+  if(bus){
+    for(let i=0;i<3;i++)addBox(propGroup,.12,.16,d*.7,x-w*.42+i*.22,h*.55,z,materials.props.safety,prop.id+'_BAY_MARK_'+i);
+  }
+}
+function addContainer(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w,h,d,x,h/2,z,materials.props.painted,prop.id+'_BODY');
+  for(let i=0;i<13;i++){
+    const px=x-w*.46+i*(w*.92/12);
+    addBox(propGroup,.055,h*.9,.06,px,h*.5,z+d*.51,materials.props.metal,prop.id+'_RIB_'+i);
+  }
+  addBox(propGroup,w*.9,.12,.08,x,h*.84,z-d*.51,materials.props.safety,prop.id+'_TOP_RAIL');
+  addBox(propGroup,w*.04,h*.88,.12,x+w*.38,h*.5,z-d*.52,materials.props.darkMetal,prop.id+'_DOOR_SEAM');
+}
+function addPalletStack(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w,.16,d,x,.08,z,materials.props.wood,prop.id+'_PALLET_BASE');
+  for(let i=0;i<4;i++)addBox(propGroup,w*.82,.22,d*.82,x,.27+i*.25,z,materials.props.timber,prop.id+'_CRATE_'+i);
+  addBox(propGroup,w*.9,.08,d*.9,x,h-.08,z,materials.props.wood,prop.id+'_TOP');
+}
+function addForklift(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w*.84,.72,d*.72,x,.48,z,materials.props.safety,prop.id+'_BODY');
+  addBox(propGroup,w*.44,.92,d*.62,x-w*.04,1.18,z,materials.props.metal,prop.id+'_CABIN');
+  for(const dx of [-w*.3,w*.3])for(const dz of [-d*.32,d*.32]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.25,10),materials.props.tire);
+    wheel.rotation.x=Math.PI/2;wheel.position.set(x+dx,.34,z+dz);propGroup.add(wheel);
+  }
+  addBox(propGroup,.16,h-0.25,.16,x+w*.34,h/2,z+d*.18,materials.props.darkMetal,prop.id+'_MAST');
+  addBox(propGroup,w*.72,.14,.18,x+w*.34,.28,z-d*.55,materials.props.darkMetal,prop.id+'_FORKS');
+}
+function addSecurityFence(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  const horizontal=w>=d,length=horizontal?w:d,thickness=horizontal?d:w;
+  const count=Math.max(2,Math.ceil(length/2.5));
+  for(let i=0;i<=count;i++){
+    const t=-length/2+i*(length/count);
+    const px=x+(horizontal?t:0),pz=z+(horizontal?0:t);
+    addBox(propGroup,horizontal?.16:thickness+.04,h,horizontal?thickness+.04:.16,
+      px,h/2,pz,materials.props.darkMetal,prop.id+'_POST_'+i);
+  }
+  const railW=horizontal?length:thickness+.04,railD=horizontal?thickness+.04:length;
+  addBox(propGroup,railW,.12,railD,x,.62,z,materials.props.metal,prop.id+'_LOW_RAIL');
+  addBox(propGroup,railW,.12,railD,x,h-.18,z,materials.props.metal,prop.id+'_TOP_RAIL');
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(railW,h*.44,.035),materials.props.glass);
+  mesh.position.set(x,h*.52,z);mesh.name=prop.id+'_MESH';propGroup.add(mesh);
+}
+function addTransformer(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w,h*.72,d,x,h*.36,z,materials.props.electrical,prop.id+'_TANK');
+  for(let i=0;i<5;i++){
+    const px=x-w*.36+i*(w*.72/4);
+    addBox(propGroup,.18,h*.48,d*.9,px,h*.75,z,materials.props.metal,prop.id+'_COOLING_'+i);
+  }
+  for(const dx of [-w*.26,w*.26]){
+    const insulator=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.72,8),materials.props.safety);
+    insulator.position.set(x+dx,h+.25,z);propGroup.add(insulator);
+  }
+}
+function addCableGantry(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  for(const dx of [-w*.46,w*.46])addBox(propGroup,.42,h,.42,x+dx,h/2,z,materials.props.darkMetal,prop.id+'_LEG');
+  addBox(propGroup,w,.5,.55,x,h,z,materials.props.metal,prop.id+'_BEAM');
+  for(let i=0;i<5;i++)addBox(propGroup,.08,.8,.08,x-w*.36+i*(w*.72/4),h-.25,z,materials.props.safety,prop.id+'_INSULATOR_'+i);
+}
+function addBusShelter(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  for(const dx of [-w*.46,w*.46])for(const dz of [-d*.42,d*.42]){
+    addBox(propGroup,.12,h,.12,x+dx,h/2,z+dz,materials.props.darkMetal,prop.id+'_POST');
+  }
+  addBox(propGroup,w,.16,d,x,h,z,materials.props.metal,prop.id+'_ROOF');
+  addBox(propGroup,w*.9,h*.55,.08,x,h*.43,z+d*.42,materials.props.glass,prop.id+'_BACK');
+  addBox(propGroup,w*.82,.18,.85,x,.62,z-d*.08,materials.props.wood,prop.id+'_BENCH');
+}
+function addBikeRack(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size;
+  for(let i=0;i<3;i++){
+    const px=x-w*.34+i*(w*.34);
+    addBox(propGroup,.11,.95,.11,px,.48,z,materials.props.metal,prop.id+'_UPRIGHT');
+    addBox(propGroup,.11,.11,d,px,.94,z,materials.props.metal,prop.id+'_BAR');
+  }
+}
+function addRamp(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size;
+  const slab=addBox(propGroup,w,.3,d,x,.46,z,materials.props.concrete,prop.id+'_SLAB');
+  slab.rotation.x=-.12;
+  for(let i=0;i<4;i++)addBox(propGroup,.16,.14,d*.9,x-w*.4+i*(w*.8/3),.7,z,materials.props.safety,prop.id+'_EDGE_'+i);
+}
+function addWheelStop(prop) {
+  const [x,z]=prop.position,[w,d]=prop.size;
+  addBox(propGroup,w,.22,d,x,.11,z,materials.props.concrete,prop.id);
+  for(let i=0;i<3;i++)addBox(propGroup,.22,.08,.08,x-w*.32+i*(w*.32),.23,z,materials.props.safety,prop.id+'_MARK_'+i);
+}
+function addGroundProp(prop) {
+  const type=prop.type;
+  if(type==='market-stall')return addMarketStall(prop);
+  if(type==='street-barrier'){
+    const [x,z]=prop.position,[w,d]=prop.size;
+    return addBox(propGroup,w,prop.height,d,x,prop.height/2,z,materials.props.concrete,prop.id);
+  }
+  if(type==='bollard')return addBollard(prop);
+  if(type==='streetlight')return addStreetlight(prop);
+  if(type==='bench')return addBench(prop);
+  if(type==='planter')return addPlanter(prop);
+  if(type==='bike-rack')return addBikeRack(prop);
+  if(type==='bus'||type==='ambulance'||type==='car')return addVehicle(prop,type);
+  if(type==='bus-shelter')return addBusShelter(prop);
+  if(type==='container')return addContainer(prop);
+  if(type==='pallet-stack')return addPalletStack(prop);
+  if(type==='forklift')return addForklift(prop);
+  if(type==='security-fence')return addSecurityFence(prop);
+  if(type==='transformer')return addTransformer(prop);
+  if(type==='cable-gantry')return addCableGantry(prop);
+  if(type==='ramp')return addRamp(prop);
+  if(type==='wheel-stop')return addWheelStop(prop);
+  throw new Error('Unknown Level 0 prop type: '+type+' ('+prop.id+')');
+}
+function addGroundProps(data) {
+  if(!Array.isArray(data.props))throw new Error('The city prop manifest is missing.');
+  data.props.forEach(addGroundProp);
+}
+
 function addPlaza() {
   addBox(coverGroup, 67, 0.18, 61, 0, 0.08, 0, materials.sidewalk, 'CIVIC_PLAZA_PAVING');
   const fountain = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.5, 0.55, 24),
@@ -301,6 +517,7 @@ async function start() {
   addDistricts(data);
   data.streets.forEach(addRoadAndSidewalks);
   data.buildings.forEach(addBuilding);
+  addGroundProps(data);
   addPlaza();
   addCrossings(data);
   addObjectives(data);
@@ -308,16 +525,20 @@ async function start() {
   document.getElementById('district-count').textContent = data.districts.length;
   document.getElementById('building-count').textContent = data.buildings.length;
   document.getElementById('street-count').textContent = data.streets.length;
-  status.innerHTML = '<b>LEVEL 0 GREYBOX READY</b><br>' +
+  document.getElementById('prop-count').textContent = data.props.length;
+  const coverCount = data.props.filter(prop => prop.coverClass !== 'none').length;
+  const colliderCount = data.props.filter(prop => prop.collider).length;
+  status.innerHTML = '<b>LEVEL 0 GROUND-COVER PASS</b><br>' +
     data.districts.length + ' districts · ' + data.streets.length + ' street segments · ' +
-    data.buildings.length + ' building footprints · ' + data.objectives.length + ' objectives<br>' +
+    data.buildings.length + ' building shells · ' + data.props.length + ' ground props<br>' +
+    coverCount + ' cover pieces · ' + colliderCount + ' collision candidates<br>' +
     'Design preview only — not connected to campaign gameplay.';
   loading.classList.add('hide');
 
   document.getElementById('view-3d').addEventListener('click', () => setView('3d'));
   document.getElementById('view-top').addEventListener('click', () => setView('top'));
   document.getElementById('reset-view').addEventListener('click', () => setView('3d'));
-  for (const [buttonId, group] of [['toggle-labels',labelGroup],['toggle-routes',routeGroup],['toggle-objectives',objectiveGroup]]) {
+  for (const [buttonId, group] of [['toggle-labels',labelGroup],['toggle-routes',routeGroup],['toggle-objectives',objectiveGroup],['toggle-props',propGroup]]) {
     const button = document.getElementById(buttonId);
     button.addEventListener('click', () => {
       group.visible = !group.visible;
@@ -334,6 +555,11 @@ async function start() {
         buildings: data.buildings.length,
         streets: data.streets.length,
         objectives: data.objectives.length,
+        props: data.props.length,
+        coverProps: data.props.filter(item => item.coverClass !== 'none').length,
+        colliderProps: data.props.filter(item => item.collider).length,
+        propMeshCount: propGroup.children.length,
+        propNames: data.props.map(item => item.name),
         buildingNames: data.buildings.map(item => item.name),
         plazaShellPresent: !!root.getObjectByName('PLA-01'),
         plazaPavingPresent: !!root.getObjectByName('CIVIC_PLAZA_PAVING'),
