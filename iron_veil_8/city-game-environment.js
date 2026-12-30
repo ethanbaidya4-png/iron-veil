@@ -155,7 +155,6 @@ export function createKaldarEnvironment(THREE, scene, layout) {
         addBox(2.2,1.15,.12,wx,Math.min(h-1.7,3.1),z+d/2+.08,
           materials.glass,building.id+'_WINDOW_'+i);
       }
-      solidMeshes.push(body);
     }
   });
 
@@ -163,7 +162,6 @@ export function createKaldarEnvironment(THREE, scene, layout) {
     const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
     if (kind==='bus') {
       const body=addBox(w,h*.79,d,x,h*.425,z,materials.bus,prop.id+'_COACH',true);
-      solidMeshes.push(body);
       addBox(w,.18,d,x,.34,z,materials.darkMetal,prop.id+'_CHASSIS');
       for(const side of [-1,1]){
         for(let i=0;i<5;i++){
@@ -181,7 +179,6 @@ export function createKaldarEnvironment(THREE, scene, layout) {
     }
     const body=addBox(w,h*.54,d,x,h*.27+.32,z,
       kind==='ambulance'?materials.ambulance:materials.vehicle,prop.id+'_BODY',true);
-    solidMeshes.push(body);
     addBox(w*.54,h*.38,d*.84,x+w*.08,h*.54+.32+h*.19,z,
       kind==='ambulance'?materials.ambulance:materials.vehicle,prop.id+'_CABIN');
     for(let i=0;i<3;i++){
@@ -277,14 +274,14 @@ export function createKaldarEnvironment(THREE, scene, layout) {
         for(let i=0;i<=count;i++){
           const t=-length/2+i*length/count;
           const px=x+(horizontal?t:0),pz=z+(horizontal?0:t);
-          addBox(horizontal?.16:thickness+.04,h,horizontal?thickness+.04:.16,
+          addBox(horizontal ? .16 : thickness + .04,h,horizontal ? thickness + .04 : .16,
             px,h/2,pz,materials.fence,prop.id+'_POST',prop.collider&&i===0);
         }
         const panel=new THREE.Mesh(
           horizontal?new THREE.BoxGeometry(length,h*.44,.035):new THREE.BoxGeometry(.035,h*.44,length),
           materials.fenceMesh
         );
-        panel.position.set(x,h*.52,z);panel.name=prop.id+'_MESH';group.add(panel);
+        panel.position.set(x,h*.52,z);panel.name=prop.id+'_MESH';group.add(panel);solidMeshes.push(panel);
         addBox(horizontal?length:thickness+.04,.12,horizontal?thickness+.04:length,
           x,h-.18,z,materials.fence,prop.id+'_TOP_RAIL');
         break;
