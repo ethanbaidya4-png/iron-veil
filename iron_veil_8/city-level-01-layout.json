@@ -2098,7 +2098,7 @@
       "name": "Market Street northbound east-side parked vehicle",
       "type": "roadside-car",
       "position": [
-        -80.8,
+        -78.8,
         -43.4
       ],
       "size": [
@@ -2115,7 +2115,7 @@
       "name": "Market Street southbound west-side parked vehicle",
       "type": "roadside-car",
       "position": [
-        -103.2,
+        -104.2,
         43.4
       ],
       "size": [
@@ -2132,7 +2132,7 @@
       "name": "Residential Street northbound east-side parked vehicle",
       "type": "roadside-car",
       "position": [
-        104,
+        105,
         -43.4
       ],
       "size": [
@@ -2149,7 +2149,7 @@
       "name": "Residential Street southbound west-side parked vehicle",
       "type": "roadside-car",
       "position": [
-        80.5,
+        79,
         43.4
       ],
       "size": [
