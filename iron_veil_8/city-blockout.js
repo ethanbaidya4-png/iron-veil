@@ -339,7 +339,10 @@ function addSecurityFence(prop) {
   const railW=horizontal?length:thickness+.04,railD=horizontal?thickness+.04:length;
   addBox(propGroup,railW,.12,railD,x,.62,z,materials.props.metal,prop.id+'_LOW_RAIL');
   addBox(propGroup,railW,.12,railD,x,h-.18,z,materials.props.metal,prop.id+'_TOP_RAIL');
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(railW,h*.44,.035),materials.props.glass);
+  const meshGeometry=horizontal
+    ? new THREE.BoxGeometry(length,h*.44,.035)
+    : new THREE.BoxGeometry(.035,h*.44,length);
+  const mesh=new THREE.Mesh(meshGeometry,materials.props.glass);
   mesh.position.set(x,h*.52,z);mesh.name=prop.id+'_MESH';propGroup.add(mesh);
 }
 function addTransformer(prop) {
@@ -560,6 +563,11 @@ async function start() {
         colliderProps: data.props.filter(item => item.collider).length,
         propMeshCount: propGroup.children.length,
         propNames: data.props.map(item => item.name),
+        propDistricts: [...new Set(data.props.map(item => item.district))].sort(),
+        propTypes: data.props.reduce((counts,item) => {
+          counts[item.type]=(counts[item.type]||0)+1;
+          return counts;
+        }, {}),
         buildingNames: data.buildings.map(item => item.name),
         plazaShellPresent: !!root.getObjectByName('PLA-01'),
         plazaPavingPresent: !!root.getObjectByName('CIVIC_PLAZA_PAVING'),
@@ -571,7 +579,13 @@ async function start() {
         }
       };
     },
-    setView
+    setView,
+    setFocus(cameraPosition,targetPosition) {
+      camera.up.set(0,1,0);
+      camera.position.set(cameraPosition[0],cameraPosition[1],cameraPosition[2]);
+      controls.target.set(targetPosition[0],targetPosition[1],targetPosition[2]);
+      controls.update();
+    }
   };
 }
 start().catch(error => {
