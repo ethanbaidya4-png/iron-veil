@@ -541,7 +541,7 @@
     const player={x:0,z:21,yaw:0,pitch:0,health:100,ammo:30,reserve:150,kills:0,shots:0,hits:0,time:360,reloading:false,reloadTimer:0,fireCooldown:0,damageCooldown:0,active:false,paused:false,ended:false,isDead:false,ads:false,recoil:0,bob:0,sprint:false,crouch:false,slideTimer:0,frags:2,fragCooldown:0,stamina:100};
     const enemies=[]; const effects=[];
     const darkBot=mat(0x222a2b,.8,.08), armor=mat(0x343f3d,.7,.15), helmet=mat(0x1c2929,.58,.2), visor=new THREE.MeshStandardMaterial({color:0xb34f37,emissive:0x4a1009,roughness:.32});
-    function makeEnemy(x,z){
+    function makeEnemy(x,z,role=null,squadId=null){
       const group=new THREE.Group(); group.position.set(x,0,z); scene.add(group);
       const torso=new THREE.Mesh(new THREE.BoxGeometry(.62,.8,.34),armor);torso.position.y=1.14;torso.castShadow=true;group.add(torso);
       const vest=new THREE.Mesh(new THREE.BoxGeometry(.65,.42,.37),darkBot);vest.position.set(0,1.18,-.015);group.add(vest);
@@ -560,11 +560,33 @@
       muzzleFlash.position.set(.22,1.02,-.68);muzzleFlash.visible=false;group.add(muzzleFlash);
       const muzzleLight=new THREE.PointLight(0xffa24d,0,3,2);muzzleLight.position.copy(muzzleFlash.position);group.add(muzzleLight);
       group.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,deadTimer:0,deathDuration:.85,hitTimer:0,ammo:24,reloadTimer:0,armL,armR,legL,legR,torso,head,gun,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:Math.random()<.34?'flanker':'rifle',coverTarget:null,state:'search'};
+      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,deadTimer:0,deathDuration:.85,hitTimer:0,ammo:24,reloadTimer:0,armL,armR,legL,legR,torso,head,gun,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:role|| (Math.random()<.34?'flanker':'rifle'),squadId:squadId||null,coverTarget:null,state:'search',navPath:[],navIndex:0,navGoal:null,navTimer:0,navVisited:0,navRepathCount:0,navFailures:0,navBlockedFrames:0,navTravelled:0};
       enemies.push(enemy); return enemy;
     }
     function spawnWave(){
-      if(campaign.active||currentMap==='kaldar')return;
+      if(campaign.active)return;
+      if(currentMap==='kaldar'){
+        const points=[
+          {x:-143,z:-72,role:'rifle',squad:'MARKET-FIRETEAM'},
+          {x:-96,z:-72,role:'flanker',squad:'MARKET-FIRETEAM'},
+          {x:-31,z:0,role:'rifle',squad:'CIVIC-FIRETEAM'},
+          {x:31,z:0,role:'flanker',squad:'CIVIC-FIRETEAM'},
+          {x:146,z:20,role:'rifle',squad:'CLINIC-FIRETEAM'},
+          {x:100,z:70,role:'flanker',squad:'CLINIC-FIRETEAM'}
+        ];
+        let alive=enemies.filter(enemy=>enemy.alive).length;
+        for(const point of points){
+          if(alive>=6)break;
+          if(Math.hypot(point.x-player.x,point.z-player.z)<9)continue;
+          if(enemies.some(enemy=>enemy.alive&&enemy.squadId===point.squad&&
+            Math.hypot(enemy.group.position.x-point.x,enemy.group.position.z-point.z)<3.5))continue;
+          if(!canMove(point.x,point.z))continue;
+          const enemy=makeEnemy(point.x,point.z,point.role,point.squad);
+          enemy.strafeDir=point.role==='flanker'?-1:1;
+          alive++;
+        }
+        return;
+      }
       const points=[[-18,-8],[18,-17],[19,17],[-19,17],[1,-25],[24,6],[-24,-17],[0,4],[8,25],[-8,-24],[12,22],[-22,5],[4,-18],[22,-7],[-7,26]];
       let count=0;
       while(enemies.filter(e=>e.alive).length<7 && count<points.length){const p=points[(player.kills+count*3)%points.length]; if(Math.hypot(p[0]-player.x,p[1]-player.z)>9) makeEnemy(p[0]+(Math.random()-.5)*2,p[1]+(Math.random()-.5)*2); count++;}
@@ -944,6 +966,137 @@
       }
       return best;
     }
+    function findKaldarNavPath(start,goal){
+      const cell=2;
+      const toNode=point=>({x:Math.round(point.x/cell),z:Math.round(point.z/cell)});
+      const resolveNode=point=>{
+        const origin=toNode(point);
+        for(let radius=0;radius<=5;radius++){
+          let best=null,bestDistance=Infinity;
+          for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+            if(radius&&Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
+            const x=(origin.x+dx)*cell,z=(origin.z+dz)*cell;
+            if(!canMove(x,z))continue;
+            const distance=(x-point.x)**2+(z-point.z)**2;
+            if(distance<bestDistance){bestDistance=distance;best={x:origin.x+dx,z:origin.z+dz};}
+          }
+          if(best)return best;
+        }
+        return null;
+      };
+      const startNode=resolveNode(start),goalNode=resolveNode(goal);
+      if(!startNode||!goalNode)return null;
+      const key=(x,z)=>x+','+z;
+      const startKey=key(startNode.x,startNode.z),goalKey=key(goalNode.x,goalNode.z);
+      if(startKey===goalKey)return {points:[{x:startNode.x*cell,z:startNode.z*cell}],visited:0,goal:[goalNode.x*cell,goalNode.z*cell]};
+      const minX=Math.min(startNode.x,goalNode.x)-16,maxX=Math.max(startNode.x,goalNode.x)+16;
+      const minZ=Math.min(startNode.z,goalNode.z)-16,maxZ=Math.max(startNode.z,goalNode.z)+16;
+      const heap=[];
+      const push=item=>{
+        let index=heap.length;heap.push(item);
+        while(index>0){const parent=Math.floor((index-1)/2);if(heap[parent].f<=item.f)break;heap[index]=heap[parent];index=parent;}
+        heap[index]=item;
+      };
+      const pop=()=>{
+        const first=heap[0],last=heap.pop();
+        if(heap.length){
+          let index=0;
+          while(true){
+            let child=index*2+1;if(child>=heap.length)break;
+            if(child+1<heap.length&&heap[child+1].f<heap[child].f)child++;
+            if(heap[child].f>=last.f)break;
+            heap[index]=heap[child];index=child;
+          }
+          heap[index]=last;
+        }
+        return first;
+      };
+      const heuristic=(x,z)=>Math.hypot(goalNode.x-x,goalNode.z-z);
+      const costs=new Map([[startKey,0]]),cameFrom=new Map(),closed=new Set();
+      push({x:startNode.x,z:startNode.z,g:0,f:heuristic(startNode.x,startNode.z)});
+      const directions=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,-1,Math.SQRT2],[1,1,Math.SQRT2]];
+      let visited=0,found=false;
+      while(heap.length&&visited<12000){
+        const current=pop(),currentKey=key(current.x,current.z);
+        if(closed.has(currentKey)||current.g!==costs.get(currentKey))continue;
+        closed.add(currentKey);visited++;
+        if(currentKey===goalKey){found=true;break;}
+        for(const [dx,dz,stepCost] of directions){
+          const nx=current.x+dx,nz=current.z+dz,nkey=key(nx,nz);
+          if(nx<minX||nx>maxX||nz<minZ||nz>maxZ||closed.has(nkey))continue;
+          const wx=nx*cell,wz=nz*cell;
+          if(!canMove(wx,wz))continue;
+          if(dx&&dz&&(!canMove((current.x+dx)*cell,current.z*cell)||!canMove(current.x*cell,(current.z+dz)*cell)))continue;
+          const nextCost=current.g+stepCost;
+          if(nextCost>=(costs.get(nkey)??Infinity))continue;
+          costs.set(nkey,nextCost);cameFrom.set(nkey,currentKey);
+          push({x:nx,z:nz,g:nextCost,f:nextCost+heuristic(nx,nz)});
+        }
+      }
+      if(!found)return {points:[],visited,goal:[goalNode.x*cell,goalNode.z*cell]};
+      const nodes=[];
+      for(let at=goalKey;at;at=cameFrom.get(at)){
+        const [x,z]=at.split(',').map(Number);
+        nodes.push({x:x*cell,z:z*cell});
+      }
+      nodes.reverse();
+      const points=[nodes[0]];
+      let previous=null;
+      for(let index=1;index<nodes.length;index++){
+        const direction={x:Math.sign(nodes[index].x-nodes[index-1].x),z:Math.sign(nodes[index].z-nodes[index-1].z)};
+        if(previous&&(direction.x!==previous.x||direction.z!==previous.z))points.push(nodes[index-1]);
+        previous=direction;
+      }
+      if(nodes.length>1)points.push(nodes[nodes.length-1]);
+      return {points,visited,goal:[goalNode.x*cell,goalNode.z*cell]};
+    }
+    function updateKaldarEnemyNavigation(enemy,dt,dx,dz,dist,sees){
+      const p=enemy.group.position,nx=dx/dist,nz=dz/dist;
+      const sideX=-nz*enemy.strafeDir,sideZ=nx*enemy.strafeDir;
+      let goal;
+      if(enemy.coverTarget){
+        goal={x:enemy.coverTarget.x,z:enemy.coverTarget.z};
+        if(Math.hypot(goal.x-p.x,goal.z-p.z)<.85){
+          enemy.coverTarget=null;enemy.navPath=[];enemy.navIndex=0;enemy.state='engage';return false;
+        }
+        enemy.state='cover';
+      }else if(enemy.role==='flanker'){
+        goal={x:player.x+sideX*7,z:player.z+sideZ*7};
+        enemy.state=dist>9?(sees?'flank':'search'):(sees?'engage':'search');
+      }else{
+        goal={x:player.x-nx*8,z:player.z-nz*8};
+        enemy.state=dist>13?(sees?'advance':'search'):(dist<6.2?'reposition':(sees?'engage':'search'));
+      }
+      enemy.navTimer=Math.max(0,enemy.navTimer-dt);
+      const goalMoved=!enemy.navGoal||Math.hypot(goal.x-enemy.navGoal.x,goal.z-enemy.navGoal.z)>2;
+      if(enemy.navTimer<=0||goalMoved||!enemy.navPath?.length){
+        const route=findKaldarNavPath({x:p.x,z:p.z},goal);
+        enemy.navGoal={x:goal.x,z:goal.z};
+        enemy.navPath=route?.points||[];
+        enemy.navIndex=enemy.navPath.length>1?1:0;
+        enemy.navVisited=route?.visited||0;
+        enemy.navRepathCount++;
+        enemy.navTimer=.72;
+        if(!enemy.navPath.length)enemy.navFailures++;
+      }
+      while(enemy.navIndex<enemy.navPath.length&&
+        Math.hypot(enemy.navPath[enemy.navIndex].x-p.x,enemy.navPath[enemy.navIndex].z-p.z)<.8)enemy.navIndex++;
+      if(enemy.navIndex>=enemy.navPath.length)return false;
+      const waypoint=enemy.navPath[enemy.navIndex];
+      const vx=waypoint.x-p.x,vz=waypoint.z-p.z,length=Math.hypot(vx,vz)||1;
+      const pace=enemy.speed*(enemy.state==='cover'?1.25:enemy.state==='flank'?1.15:1);
+      const step=Math.min(length,pace*dt),moveX=vx/length*step,moveZ=vz/length*step;
+      const beforeX=p.x,beforeZ=p.z;
+      if(canMove(p.x+moveX,p.z))p.x+=moveX;
+      if(canMove(p.x,p.z+moveZ))p.z+=moveZ;
+      const travelled=Math.hypot(p.x-beforeX,p.z-beforeZ);
+      enemy.navTravelled+=travelled;
+      if(travelled<.0001){
+        enemy.navBlockedFrames++;
+        if(enemy.navBlockedFrames>=8){enemy.navTimer=0;enemy.navBlockedFrames=0;}
+      }else enemy.navBlockedFrames=0;
+      return travelled>.0001;
+    }
     function updateEnemies(dt){
       if(isOnlineMatch())return;
       for(const e of enemies){
@@ -965,30 +1118,34 @@
           if(e.reloadTimer===0)e.ammo=24;
         }
         if(e.hp<46&&!e.coverTarget)e.coverTarget=chooseEnemyCover(e);
-        let vx=0,vz=0,moving=false;
-        if(e.coverTarget){
-          const cx=e.coverTarget.x-p.x,cz=e.coverTarget.z-p.z,cd=Math.hypot(cx,cz);
-          if(cd<1.0){e.coverTarget=null;e.state='engage';}
-          else{vx=cx/cd;vz=cz/cd;e.state='cover';moving=true;}
-        }
-        if(!e.coverTarget){
-          const nx=dx/dist,nz=dz/dist,sideX=-nz*e.strafeDir,sideZ=nx*e.strafeDir;
-          if(!sees&&dist>7){vx=nx*.72+sideX*.28;vz=nz*.72+sideZ*.28;e.state='search';}
-          else if(dist>(e.role==='flanker'?9:13)){vx=nx*(e.role==='flanker'?.72:.9)+sideX*(e.role==='flanker'?.72:.22);vz=nz*(e.role==='flanker'?.72:.9)+sideZ*(e.role==='flanker'?.72:.22);e.state=e.role==='flanker'?'flank':'advance';}
-          else if(dist<6.2){vx=-nx*.85+sideX*.35;vz=-nz*.85+sideZ*.35;e.state='reposition';}
-          else{vx=sideX*(e.role==='flanker'?.9:.52);vz=sideZ*(e.role==='flanker'?.9:.52);e.state=sees?'engage':'search';}
-          const len=Math.hypot(vx,vz)||1;vx/=len;vz/=len;
-          const pace=e.speed*(e.state==='cover'?1.25:e.state==='flank'?1.15:1);
-          if(moving){/* cover movement already has a normalized target */}
-          else moving=Math.hypot(vx,vz)>.08;
-          const step=pace*dt;
-          if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
-          if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+        let moving=false;
+        if(currentMap==='kaldar'){
+          moving=updateKaldarEnemyNavigation(e,dt,dx,dz,dist,sees);
         }else{
-          const step=e.speed*1.25*dt;
-          if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
-          if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
-          moving=true;
+          let vx=0,vz=0;
+          if(e.coverTarget){
+            const cx=e.coverTarget.x-p.x,cz=e.coverTarget.z-p.z,cd=Math.hypot(cx,cz);
+            if(cd<1.0){e.coverTarget=null;e.state='engage';}
+            else{vx=cx/cd;vz=cz/cd;e.state='cover';moving=true;}
+          }
+          if(!e.coverTarget){
+            const nx=dx/dist,nz=dz/dist,sideX=-nz*e.strafeDir,sideZ=nx*e.strafeDir;
+            if(!sees&&dist>7){vx=nx*.72+sideX*.28;vz=nz*.72+sideZ*.28;e.state='search';}
+            else if(dist>(e.role==='flanker'?9:13)){vx=nx*(e.role==='flanker'?.72:.9)+sideX*(e.role==='flanker'?.72:.22);vz=nz*(e.role==='flanker'?.72:.9)+sideZ*(e.role==='flanker'?.72:.22);e.state=e.role==='flanker'?'flank':'advance';}
+            else if(dist<6.2){vx=-nx*.85+sideX*.35;vz=-nz*.85+sideZ*.35;e.state='reposition';}
+            else{vx=sideX*(e.role==='flanker'?.9:.52);vz=sideZ*(e.role==='flanker'?.9:.52);e.state=sees?'engage':'search';}
+            const len=Math.hypot(vx,vz)||1;vx/=len;vz/=len;
+            const pace=e.speed*(e.state==='cover'?1.25:e.state==='flank'?1.15:1);
+            moving=moving||Math.hypot(vx,vz)>.08;
+            const step=pace*dt;
+            if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
+            if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+          }else{
+            const step=e.speed*1.25*dt;
+            if(canMove(p.x+vx*step,p.z))p.x+=vx*step;
+            if(canMove(p.x,p.z+vz*step))p.z+=vz*step;
+            moving=true;
+          }
         }
         const targetYaw=Math.atan2(-dx,-dz),yawDelta=Math.atan2(Math.sin(targetYaw-e.group.rotation.y),Math.cos(targetYaw-e.group.rotation.y));
         e.group.rotation.y+=yawDelta*Math.min(1,dt*7);
@@ -1559,6 +1716,76 @@
         return {
           ok,failure,stancePass,routesPass,stances,collisionStop,routes,
           marketBlockedShot,clearObjectiveShots:shots,combatPass
+        };
+      },
+      runKaldarEnemySquadNavigationAudit:()=>{
+        if(!browserSmokeTest)return {ok:false,reason:'Enemy squad navigation audit is only available in browser smoke mode.'};
+        if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not active.'};
+        const savedPlayer={...player},savedEnemies=enemies.slice(),savedKeys={...keys};
+        const savedPosition=camera.position.clone(),savedRotation=camera.rotation.clone(),savedFov=camera.fov;
+        const savedMove={x:moveX,y:moveY,desktopLocked,fireHeld,lookPointer};
+        const savedWeaponHidden=hideWeaponForReview,savedFireActive=fireButton.classList.contains('active');
+        const clearKeys=()=>{for(const key of Object.keys(keys))delete keys[key];};
+        const squads=[
+          {id:'MARKET-FIRETEAM',objective:'Market',player:[-92,-91],members:[
+            {spawn:[-143,-72],role:'rifle'},{spawn:[-96,-72],role:'flanker'}]},
+          {id:'CIVIC-FIRETEAM',objective:'Civic Plaza',player:[0,0],members:[
+            {spawn:[-31,0],role:'rifle'},{spawn:[31,0],role:'flanker'}]},
+          {id:'CLINIC-FIRETEAM',objective:'Clinic',player:[118,25],members:[
+            {spawn:[146,20],role:'rifle'},{spawn:[100,70],role:'flanker'}]}
+        ];
+        const results=[];
+        const dt=1/30,framesPerSquad=1300;
+        let failure=null;
+        try{
+          for(const enemy of savedEnemies)scene.remove(enemy.group);
+          enemies.length=0;
+          for(const squad of squads){
+            clearKeys();moveX=0;moveY=0;fireHeld=false;lookPointer=null;
+            Object.assign(player,{x:squad.player[0],z:squad.player[1],yaw:0,pitch:0,active:true,paused:false,ended:false,isDead:false,
+              health:100,damageCooldown:9999,stamina:100,sprint:false,crouch:false,slideTimer:0,time:360,ads:false,recoil:0});
+            camera.position.set(player.x,1.68,player.z);camera.rotation.set(0,0,0,'YXZ');
+            const agents=squad.members.map(member=>{
+              const enemy=makeEnemy(member.spawn[0],member.spawn[1],member.role,squad.id);
+              enemy.strafeDir=member.role==='flanker'?-1:1;
+              enemy.fire=999;enemy.ammo=24;
+              return {enemy,start:member.spawn.slice(),role:member.role};
+            });
+            let frames=0;
+            for(;frames<framesPerSquad;frames++)updateEnemies(dt);
+            const members=agents.map(({enemy,start,role})=>{
+              const distanceFromSpawn=Math.hypot(enemy.group.position.x-start[0],enemy.group.position.z-start[1]);
+              const distanceToPlayer=Math.hypot(enemy.group.position.x-player.x,enemy.group.position.z-player.z);
+              return {
+                role,squadId:enemy.squadId,start,
+                finish:[Number(enemy.group.position.x.toFixed(2)),Number(enemy.group.position.z.toFixed(2))],
+                distanceFromSpawn:Number(distanceFromSpawn.toFixed(2)),
+                distanceToPlayer:Number(distanceToPlayer.toFixed(2)),
+                pathRebuilds:enemy.navRepathCount,pathFailures:enemy.navFailures,
+                pathNodes:enemy.navPath.length,visitedLastSearch:enemy.navVisited,
+                blockedFrames:enemy.navBlockedFrames,state:enemy.state
+              };
+            });
+            results.push({id:squad.id,objective:squad.objective,player:squad.player,frames,members,
+              allProgressed:members.every(member=>member.distanceFromSpawn>=7&&member.pathRebuilds>0&&member.pathFailures===0),
+              atObjectiveApproach:members.every(member=>member.distanceToPlayer<=20)});
+          }
+        }catch(error){failure=error?.message||String(error);}
+        finally{
+          for(const enemy of enemies){scene.remove(enemy.group);}
+          enemies.length=0;
+          for(const enemy of savedEnemies){scene.add(enemy.group);enemies.push(enemy);}
+          Object.assign(player,savedPlayer);
+          clearKeys();Object.assign(keys,savedKeys);
+          moveX=savedMove.x;moveY=savedMove.y;desktopLocked=savedMove.desktopLocked;fireHeld=savedMove.fireHeld;lookPointer=savedMove.lookPointer;
+          camera.position.copy(savedPosition);camera.rotation.copy(savedRotation);camera.fov=savedFov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+          hideWeaponForReview=savedWeaponHidden;fireButton.classList.toggle('active',savedFireActive);updateHud();
+        }
+        const squadsPass=results.length===3&&results.every(result=>result.allProgressed&&result.atObjectiveApproach);
+        return {
+          ok:!failure&&squadsPass,failure,method:'Six live enemy agents using Kaldar collision-grid A* navigation; two-role fireteams deployed at three objectives.',
+          cellSize:2,enemyCount:results.reduce((count,result)=>count+result.members.length,0),
+          squads:results,squadsPass
         };
       },
       smokeTouchControls:()=>{

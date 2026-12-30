@@ -157,6 +157,23 @@ try {
   assert.equal(movementCombatAudit.clearObjectiveShots.length,3,'Each objective needs a live hitscan check.');
   for(const shot of movementCombatAudit.clearObjectiveShots)assert.equal(shot.damaged,true,shot.name+' failed to hit the test target.');
   console.log('Kaldar movement/combat audit:',JSON.stringify(movementCombatAudit));
+  const enemySquadAudit=await page.evaluate(()=>window.__IRON_VEIL_DEBUG__.runKaldarEnemySquadNavigationAudit());
+  assert.equal(enemySquadAudit.ok,true,'Kaldar enemy squad navigation failed: '+JSON.stringify(enemySquadAudit));
+  assert.equal(enemySquadAudit.enemyCount,6,'Kaldar must exercise two enemy agents per objective fireteam.');
+  assert.equal(enemySquadAudit.squads.length,3,'Market, Civic Plaza and Clinic fireteams must all be tested.');
+  for(const squad of enemySquadAudit.squads){
+    assert.equal(squad.allProgressed,true,squad.objective+' fireteam did not make measurable navigation progress.');
+    assert.equal(squad.atObjectiveApproach,true,squad.objective+' fireteam did not reach the objective engagement area.');
+    assert.equal(squad.members.length,2,squad.objective+' must exercise both rifle and flanker roles.');
+    for(const member of squad.members){
+      assert.ok(member.distanceFromSpawn>=7,member.role+' at '+squad.objective+' failed to move around the city.');
+      assert.ok(member.distanceToPlayer<=20,member.role+' at '+squad.objective+' failed to reach engagement range.');
+      assert.ok(member.pathRebuilds>0,member.role+' at '+squad.objective+' did not use routefinding.');
+      assert.equal(member.pathFailures,0,member.role+' at '+squad.objective+' reported a navigation path failure.');
+    }
+  }
+  console.log('Kaldar enemy squad navigation audit:',JSON.stringify(enemySquadAudit));
+
   await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
   const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());
   assert.equal(audit.ok, true, 'Kaldar player collision/traversal audit failed: ' + JSON.stringify(audit));
