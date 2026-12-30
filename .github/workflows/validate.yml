@@ -51,7 +51,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iron-veil-city-01-player-traversal
-          path: iron_veil_8/artifacts/city-01-player-*.png
+          path: |
+            iron_veil_8/artifacts/city-01-player-*.png
+            iron_veil_8/artifacts/city-01-sightline-*.png
           if-no-files-found: ignore
       - name: Run mission browser smoke test
         run: npm run test:browser
