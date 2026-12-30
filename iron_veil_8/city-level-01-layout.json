@@ -2023,6 +2023,142 @@
       "height": 0.95,
       "coverClass": "hard",
       "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-NW",
+      "district": "D05",
+      "name": "Civic north-west parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        -13.4,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-NE",
+      "district": "D05",
+      "name": "Civic north-east parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        13.4,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-SW",
+      "district": "D05",
+      "name": "Civic south-west parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        -13.4,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-SE",
+      "district": "D05",
+      "name": "Civic south-east parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        13.4,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WEST-ROADSIDE-CAR-EAST-N",
+      "district": "D04",
+      "name": "Market Street northbound east-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        -80.8,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WEST-ROADSIDE-CAR-WEST-S",
+      "district": "D04",
+      "name": "Market Street southbound west-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        -103.2,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "EAST-ROADSIDE-CAR-EAST-N",
+      "district": "D06",
+      "name": "Residential Street northbound east-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        104,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "EAST-ROADSIDE-CAR-WEST-S",
+      "district": "D06",
+      "name": "Residential Street southbound west-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        80.5,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
     }
   ]
 }
