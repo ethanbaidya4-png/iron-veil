@@ -90,7 +90,7 @@ try {
 
   const sightlineAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarSightlineAudit());
   assert.equal(sightlineAudit.ok, true, 'Kaldar eye-height sightline raycast failed: ' + JSON.stringify(sightlineAudit));
-  assert.equal(sightlineAudit.samples, 18, 'Sightline audit must sample six stations on each primary route.');
+  assert.equal(sightlineAudit.samples.length, 18, 'Sightline audit must sample six stations on each primary route.');
   assert.equal(sightlineAudit.rays, 90, 'Sightline audit must cast five forward-cone rays at every station.');
   const sightlineViews = [
     {file:'city-01-sightline-central-north.png',x:0,z:0,direction:'north'},
@@ -138,7 +138,7 @@ try {
   assert.deepEqual(pageErrors, [], 'The Kaldar player test raised browser runtime errors.');
   console.log('Kaldar player-eye-height sightline audit:', JSON.stringify({
     method:sightlineAudit.method,
-    samples:sightlineAudit.samples,
+    sampleCount:sightlineAudit.samples.length,
     rays:sightlineAudit.rays,
     openCentreSightlinesOver60m:sightlineAudit.openCentreSightlinesOver60m,
     longestMeasuredCentreSightline:sightlineAudit.longestMeasuredCentreSightline,
