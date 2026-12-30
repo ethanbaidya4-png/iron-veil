@@ -333,7 +333,7 @@ function addSecurityFence(prop) {
   for(let i=0;i<=count;i++){
     const t=-length/2+i*(length/count);
     const px=x+(horizontal?t:0),pz=z+(horizontal?0:t);
-    addBox(propGroup,horizontal?.16:thickness+.04,h,horizontal?thickness+.04:.16,
+    addBox(propGroup,horizontal ? .16 : thickness + .04,h,horizontal ? thickness + .04 : .16,
       px,h/2,pz,materials.props.darkMetal,prop.id+'_POST_'+i);
   }
   const railW=horizontal?length:thickness+.04,railD=horizontal?thickness+.04:length;
