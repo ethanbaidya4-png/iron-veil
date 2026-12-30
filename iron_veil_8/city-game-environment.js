@@ -205,7 +205,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
     const body=addBox(w,h*.54,d,x,h*.27+.32,z,
       kind==='ambulance'?materials.ambulance:materials.vehicle,prop.id+'_BODY',true);
     addBox(w*.54,h*.38,d*.84,x+w*.08,h*.54+.32+h*.19,z,
-      kind==='ambulance'?materials.ambulance:materials.vehicle,prop.id+'_CABIN');
+      kind==='ambulance'?materials.ambulance:materials.vehicle,prop.id+'_CABIN',true);
     for(let i=0;i<3;i++){
       const px=x-w*.36+i*(w*.72/2);
       addBox(.72,.64,.06,px,h*.54+.32+h*.27,z+d*.43,materials.glass,prop.id+'_WINDOW');
