@@ -1346,6 +1346,221 @@
           layout:kaldarEnvironment.snapshot
         };
       },
+      runKaldarMovementCombatAudit:()=>{
+        if(!browserSmokeTest)return {ok:false,reason:'Movement/combat audit is only available in browser smoke mode.'};
+        if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not active.'};
+        const savedPlayer={...player};
+        const savedKeys={...keys};
+        const savedMove={x:moveX,y:moveY,desktopLocked,fireHeld,lookPointer};
+        const savedCameraPosition=camera.position.clone(),savedCameraRotation=camera.rotation.clone();
+        const savedCameraFov=camera.fov,savedWeaponHidden=hideWeaponForReview;
+        const savedFireActive=fireButton.classList.contains('active');
+        const savedAimActive=aimButton.classList.contains('active');
+        const savedToastTimer=toastTimer,savedHitTimer=hitTimer;
+        const savedEffectCount=effects.length;
+        const testEnemies=[];
+        const dt=1/60;
+        const clearKeys=()=>{for(const key of Object.keys(keys))delete keys[key];};
+        const resetPlayer=(x,z)=>{
+          clearKeys();moveX=0;moveY=0;fireHeld=false;lookPointer=null;desktopLocked=true;
+          Object.assign(player,{x,z,yaw:0,pitch:0,active:true,paused:false,ended:false,isDead:false,
+            sprint:false,crouch:false,slideTimer:0,stamina:100,health:100,time:360,
+            fireCooldown:0,damageCooldown:0,reloading:false,reloadTimer:0,ads:false,recoil:0,bob:0,
+            firePose:0,ammo:30,reserve:150});
+          hideWeaponForReview=false;
+          camera.position.set(x,1.68,z);
+          camera.rotation.set(0,0,0,'YXZ');
+          camera.updateMatrixWorld(true);
+        };
+        const keyDown=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));
+        const keyUp=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code,bubbles:true}));
+        const runStance=(name,activate)=>{
+          resetPlayer(0,130);
+          if(activate)activate();
+          keys.KeyW=true;
+          const startZ=player.z;
+          for(let frame=0;frame<30;frame++)update(dt);
+          keys.KeyW=false;
+          const distance=Number((startZ-player.z).toFixed(3));
+          const eyeHeight=Number(camera.position.y.toFixed(3));
+          const slideRemaining=Number(player.slideTimer.toFixed(3));
+          if(name==='crouch')keyUp('ControlLeft');
+          if(name==='sprint')keyUp('ShiftLeft');
+          if(name==='slide')keyUp('KeyV');
+          return {name,frames:30,durationSeconds:.5,distance,averageSpeed:Number((distance/.5).toFixed(3)),
+            eyeHeight,slideRemaining,stamina:Number(player.stamina.toFixed(1))};
+        };
+        const findRoute=(name,start,goal,objective)=>{
+          const cell=.5;
+          const sx=Math.round(start[0]/cell),sz=Math.round(start[1]/cell);
+          const gx=Math.round(goal[0]/cell),gz=Math.round(goal[1]/cell);
+          const minX=Math.floor((Math.min(start[0],goal[0])-10)/cell);
+          const maxX=Math.ceil((Math.max(start[0],goal[0])+10)/cell);
+          const minZ=Math.floor((Math.min(start[1],goal[1])-10)/cell);
+          const maxZ=Math.ceil((Math.max(start[1],goal[1])+10)/cell);
+          const keyOf=(x,z)=>x+','+z;
+          const startKey=keyOf(sx,sz),goalKey=keyOf(gx,gz);
+          if(!canMove(start[0],start[1]))return {ok:false,name,reason:'Start point is blocked.',start,goal};
+          if(!canMove(goal[0],goal[1]))return {ok:false,name,reason:'Goal point is blocked.',start,goal};
+          const queue=[{x:sx,z:sz}],cameFrom=new Map([[startKey,null]]);
+          const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+          let visited=0;
+          for(let head=0;head<queue.length&&visited<12000;head++){
+            const current=queue[head],currentKey=keyOf(current.x,current.z);
+            visited++;
+            if(currentKey===goalKey)break;
+            for(const [dx,dz] of directions){
+              const nx=current.x+dx,nz=current.z+dz,nkey=keyOf(nx,nz);
+              if(nx<minX||nx>maxX||nz<minZ||nz>maxZ||cameFrom.has(nkey))continue;
+              if(!canMove(nx*cell,nz*cell))continue;
+              cameFrom.set(nkey,currentKey);queue.push({x:nx,z:nz});
+            }
+          }
+          if(!cameFrom.has(goalKey))return {ok:false,name,reason:'No collision-free grid path reaches the objective approach.',start,goal,visited};
+          const path=[];
+          for(let at=goalKey;at!==null;at=cameFrom.get(at)){
+            const [x,z]=at.split(',').map(Number);
+            path.push({x:x*cell,z:z*cell});
+          }
+          path.reverse();
+          const waypoints=[];
+          let previousDirection=null;
+          for(let index=1;index<path.length;index++){
+            const direction={x:Math.sign(path[index].x-path[index-1].x),z:Math.sign(path[index].z-path[index-1].z)};
+            if(previousDirection&&(direction.x!==previousDirection.x||direction.z!==previousDirection.z))
+              waypoints.push(path[index-1]);
+            previousDirection=direction;
+          }
+          if(path.length>1)waypoints.push(path[path.length-1]);
+          resetPlayer(start[0],start[1]);
+          let frames=0,stalled=0,failure=null;
+          try{
+            for(const waypoint of waypoints){
+              while(Math.hypot(waypoint.x-player.x,waypoint.z-player.z)>.14&&frames<9000){
+                const dx=waypoint.x-player.x,dz=waypoint.z-player.z;
+                const before=Math.hypot(dx,dz);
+                player.yaw=Math.atan2(-dx,-dz);
+                player.pitch=0;
+                keys.KeyW=true;
+                update(dt);
+                frames++;
+                const after=Math.hypot(waypoint.x-player.x,waypoint.z-player.z);
+                stalled=after>=before-.0005?stalled+1:0;
+                if(stalled>18){failure='Controller stopped before reaching a route waypoint.';break;}
+              }
+              keys.KeyW=false;
+              if(failure||frames>=9000)break;
+            }
+          }finally{keys.KeyW=false;}
+          const finish=[Number(player.x.toFixed(2)),Number(player.z.toFixed(2))];
+          const directDistance=Math.hypot(goal[0]-start[0],goal[1]-start[1]);
+          const pathLength=(path.length-1)*cell;
+          const objectiveDistance=Math.hypot(player.x-objective[0],player.z-objective[1]);
+          return {
+            ok:!failure&&frames<9000&&Math.hypot(player.x-goal[0],player.z-goal[1])<=.65,
+            name,start,goal,objective,finish,frames,visited,pathNodes:path.length,waypoints:waypoints.length,
+            pathLength:Number(pathLength.toFixed(2)),directDistance:Number(directDistance.toFixed(2)),
+            objectiveDistance:Number(objectiveDistance.toFixed(2)),failure
+          };
+        };
+        const removeTestEnemy=enemy=>{
+          const index=enemies.indexOf(enemy);
+          if(index>=0)enemies.splice(index,1);
+          if(enemy?.group){
+            scene.remove(enemy.group);
+            enemy.group.traverse(object=>{if(object.geometry)object.geometry.dispose();});
+          }
+        };
+        const fireAt=(name,from,targetPosition,enemy)=>{
+          if(!canMove(from[0],from[1]))return {ok:false,name,reason:'Firing position is blocked.',from};
+          resetPlayer(from[0],from[1]);
+          const dx=targetPosition[0]-from[0],dz=targetPosition[1]-from[1];
+          const distance=Math.hypot(dx,dz);
+          player.yaw=Math.atan2(-dx,-dz);
+          player.pitch=Math.atan2(1.73-1.68,distance);
+          camera.position.set(player.x,1.68,player.z);
+          camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+          camera.updateMatrixWorld(true);
+          const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+          const raycaster=new THREE.Raycaster(camera.position,direction,0,Math.max(1,distance+.5));
+          const blocker=raycaster.intersectObjects(activeSolidMeshes(),false)
+            .find(hit=>hit.distance>.1&&hit.distance<distance-.35);
+          const hpBefore=enemy.hp;
+          player.fireCooldown=0;
+          shoot();
+          return {
+            ok:true,name,from,target:targetPosition,distance:Number(distance.toFixed(2)),
+            firstBlocker:blocker?.object?.name||null,
+            blockerDistance:blocker?Number(blocker.distance.toFixed(2)):null,
+            hpBefore,hpAfter:enemy.hp,damaged:enemy.hp<hpBefore,
+            ammoRemaining:player.ammo
+          };
+        };
+        const stances=[];
+        const routes=[];
+        const shots=[];
+        let collisionStop=null,marketBlockedShot=null;
+        let failure=null;
+        try{
+          stances.push(runStance('normal'));
+          stances.push(runStance('crouch',()=>keyDown('ControlLeft')));
+          stances.push(runStance('sprint',()=>keyDown('ShiftLeft')));
+          stances.push(runStance('slide',()=>keyDown('KeyV')));
+          resetPlayer(109,-43.4);
+          keyDown('ShiftLeft');keys.KeyA=true;
+          for(let frame=0;frame<30;frame++)update(dt);
+          keys.KeyA=false;keyUp('ShiftLeft');
+          collisionStop={vehicle:'EAST-ROADSIDE-CAR-EAST-N',startX:109,finishX:Number(player.x.toFixed(3)),
+            minimumSafeX:107.58,blocked:player.x>107.55&&player.x<108.95};
+          routes.push(findRoute('market-secondary-around-kiosk',[-130,-70],[-124,-91],[-118,-91]));
+          routes.push(findRoute('civic-north-approach',[0,-38],[0,-8],[0,0]));
+          routes.push(findRoute('clinic-east-approach',[92,25],[112,25],[118,25]));
+          const blockedEnemy=makeEnemy(-118,-91);testEnemies.push(blockedEnemy);blockedEnemy.hp=1000;
+          marketBlockedShot=fireAt('market-secondary-direct-shot-blocked-by-kiosk',[-130,-70],[-118,-91],blockedEnemy);
+          removeTestEnemy(blockedEnemy);
+          const clearShots=[
+            {name:'Market alternate angle',from:[-124,-91],target:[-118,-91]},
+            {name:'Civic Plaza north approach',from:[0,-8],target:[0,0]},
+            {name:'Clinic east approach',from:[112,25],target:[118,25]}
+          ];
+          for(const shot of clearShots){
+            const enemy=makeEnemy(shot.target[0],shot.target[1]);testEnemies.push(enemy);enemy.hp=1000;
+            shots.push(fireAt(shot.name,shot.from,shot.target,enemy));
+            removeTestEnemy(enemy);
+          }
+        }catch(error){
+          failure=error?.message||String(error);
+        }finally{
+          for(const enemy of testEnemies)removeTestEnemy(enemy);
+          while(effects.length>savedEffectCount){
+            const effect=effects.pop();scene.remove(effect.obj);effect.geo.dispose();effect.mat.dispose();
+          }
+          Object.assign(player,savedPlayer);
+          clearKeys();Object.assign(keys,savedKeys);
+          moveX=savedMove.x;moveY=savedMove.y;desktopLocked=savedMove.desktopLocked;
+          fireHeld=savedMove.fireHeld;lookPointer=savedMove.lookPointer;
+          fireButton.classList.toggle('active',savedFireActive);
+          aimButton.classList.toggle('active',savedAimActive);
+          camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);
+          camera.fov=savedCameraFov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+          hideWeaponForReview=savedWeaponHidden;
+          toastTimer=savedToastTimer;hitTimer=savedHitTimer;
+          updateHud();
+        }
+        const expectedDistances={normal:2.575,crouch:1.525,sprint:4.4,slide:6.1};
+        const expectedHeights={normal:1.68,crouch:1.22,sprint:1.68,slide:1.02};
+        const stancePass=stances.length===4&&stances.every(result=>
+          Math.abs(result.distance-expectedDistances[result.name])<=.04&&
+          Math.abs(result.eyeHeight-expectedHeights[result.name])<=.055);
+        const routesPass=routes.length===3&&routes.every(route=>route.ok&&route.objectiveDistance<=8.1);
+        const combatPass=!!marketBlockedShot&&marketBlockedShot.firstBlocker?.startsWith('MKT-03')&&
+          !marketBlockedShot.damaged&&shots.length===3&&shots.every(shot=>shot.ok&&shot.damaged);
+        const ok=!failure&&stancePass&&collisionStop?.blocked&&routesPass&&combatPass;
+        return {
+          ok,failure,stancePass,stances,collisionStop,routes,
+          marketBlockedShot,clearObjectiveShots:shots,combatPass
+        };
+      },
       smokeTouchControls:()=>{
         if(!browserSmokeTest||!player.active||player.paused)return {ok:false,reason:'Touch control test requires active gameplay.'};
         const saved={x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,ammo:player.ammo,reserve:player.reserve,

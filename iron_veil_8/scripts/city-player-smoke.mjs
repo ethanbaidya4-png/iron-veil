@@ -137,6 +137,25 @@ try {
     await delay(180);
     await page.screenshot({path:join(artifactDir,view.file),fullPage:false});
   }
+  const movementCombatAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarMovementCombatAudit());
+  assert.equal(movementCombatAudit.ok,true,'Kaldar movement/combat audit failed: '+JSON.stringify(movementCombatAudit));
+  assert.equal(movementCombatAudit.stances.length,4,'Normal, crouch, sprint and slide movement must all be exercised.');
+  const expectedMovement={normal:{distance:2.575,height:1.68},crouch:{distance:1.525,height:1.22},sprint:{distance:4.4,height:1.68},slide:{distance:6.1,height:1.02}};
+  for(const stance of movementCombatAudit.stances){
+    assert.ok(Math.abs(stance.distance-expectedMovement[stance.name].distance)<=.04,stance.name+' movement distance is outside controller target.');
+    assert.ok(Math.abs(stance.eyeHeight-expectedMovement[stance.name].height)<=.055,stance.name+' camera height is outside stance target.');
+  }
+  assert.equal(movementCombatAudit.collisionStop.blocked,true,'Sprint passed through roadside car collision.');
+  assert.equal(movementCombatAudit.routes.length,3,'Actual controller paths must be tested into all three objectives.');
+  for(const route of movementCombatAudit.routes)assert.equal(route.ok,true,route.name+' did not reach its objective approach.');
+  assert.ok(movementCombatAudit.routes[0].pathLength>movementCombatAudit.routes[0].directDistance+1,
+    'Market alternate path did not route around the kiosk obstruction.');
+  assert.ok(movementCombatAudit.marketBlockedShot.firstBlocker?.startsWith('MKT-03'),
+    'The Market kiosk did not register as the first direct-shot blocker.');
+  assert.equal(movementCombatAudit.marketBlockedShot.damaged,false,'A shot passed through the Market kiosk.');
+  assert.equal(movementCombatAudit.clearObjectiveShots.length,3,'Each objective needs a live hitscan check.');
+  for(const shot of movementCombatAudit.clearObjectiveShots)assert.equal(shot.damaged,true,shot.name+' failed to hit the test target.');
+  console.log('Kaldar movement/combat audit:',JSON.stringify(movementCombatAudit));
   await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
   const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());
   assert.equal(audit.ok, true, 'Kaldar player collision/traversal audit failed: ' + JSON.stringify(audit));
