@@ -193,12 +193,23 @@ A new browser smoke test deploys the actual game controller into Kaldar, checks 
 
 **Status:** implemented on the Kaldar branch; pending refreshed visual review.
 
-- The manifest now contains 82 measured Level 0 props: 53 hard/soft cover objects and 81 collision candidates. The cable gantry remains visual-only.
+- The manifest now contains 90 measured Level 0 props: 61 hard/soft cover objects and 89 collision candidates. The cable gantry remains visual-only.
 - Three timber produce crates add foreground detail to the Old Market stalls.
-- Fourteen low concrete roadside planters add deliberate flank cover across the Civic Plaza, municipal/power approaches, Market Street, Warehouse Street, Apartment Street, Bus Depot and Clinic approaches. They sit outside vehicle lanes, sidewalks and objective clearances.
+- Fourteen low concrete roadside planters add deliberate flank cover across the Civic Plaza, municipal/power approaches, Market Street, Warehouse Street, Apartment Street, Bus Depot and Clinic approaches. Eight parked civilian vehicles create taller hard-cover positions at the Civic Plaza approaches and along the Market/Residential route verges. All are outside road and sidewalk footprints and objective clearances.
 - Shared surface-detail code generates road centre dashes, edge guidance, six zebra crossings at the three primary routes × two cross streets, segmented low curbs with intersection gaps, nine asphalt repair patches, bus-bay edge guides, the ambulance apron outline, power-yard gate hatching and parking-bay guides.
 - Painted markings and curbs are visual-only; the six roadside planters and three market crates are included in the real Kaldar collider and hitscan-solid sets.
 - Eight facade signs identify the market, general store, municipal HQ, bus terminal, clinic, warehouse, power control building and parking deck.
 - The city geometry validator checks all seventeen added placements against district bounds, buildings, roads, sidewalks, objectives and existing props. Browser smoke asserts surface-detail counts; the real-controller smoke rechecks route traversal and collision gates.
 - The three primary roads remain long straight corridors. Roadside cover creates flank decisions but is not a substitute for a player-eye-height sightline/fairness audit. Combat balance is not approved by this pass alone.
 - This remains Level 0 only. No building interiors or rooftop routes were added.
+
+
+## 13. Player-eye-height sightline audit and roadside cover tuning
+
+**Measurement:** browser test samples 18 standing-player poses across Central Avenue, West Market Street and East Residential Street. At each pose it casts five horizontal rays at −18°, −9°, 0°, +9° and +18° from Y=1.68 m against the live Kaldar solid meshes, with a 100 m measurement range. Six first-person route captures are generated (north/south from each route).
+
+**Baseline finding:** all 18 centre rays were open for the full 100 m test range. Existing building shells interrupted selected flank rays on the west/east routes, but the central approach had almost no eye-height interruption. The open central axis through Civic Plaza is retained as a landmark space; the tuning target is to add usable flank cover without reducing road or sidewalk widths.
+
+**Roadside tuning:** eight parked civilian vehicles now sit outside road and sidewalk footprints: four at the north/south Civic Plaza approaches and two each along the Market Street and Residential Street verges. The road widths and centreline coordinates are unchanged. The geometry validator and actual controller traversal test are rerun after these placements. The ray audit separately reports open centreline views and flank rays blocked within 60 m; the central landmark sightline is not described as eliminated.
+
+The player gallery upload includes the six eye-height route views plus insertion/traversal captures. Long centreline views remain intentional at this stage; further balance may require a future street-corner/architecture pass, not obstacles in the carriageways.
