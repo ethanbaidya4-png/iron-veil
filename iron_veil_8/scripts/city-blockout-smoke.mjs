@@ -68,13 +68,16 @@ try {
   await delay(250);
   await page.screenshot({ path: join(artifactDir, 'city-01-level0-topdown-plan.png'), fullPage: true });
 
+  await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.setReviewLayers({
+    labels: false, routes: false, objectives: false
+  }));
   const districtViews = [
-    { file: 'city-01-level0-market-cover.png', camera: [-151,24,-150], target: [-121,0,-94] },
-    { file: 'city-01-level0-depot-cover.png', camera: [-158,28,-58], target: [-123,0,-34] },
-    { file: 'city-01-level0-clinic-cover.png', camera: [166,27,65], target: [126,0,43] },
-    { file: 'city-01-level0-warehouse-cover.png', camera: [-47,29,151], target: [-80,0,117] },
-    { file: 'city-01-level0-power-yard-cover.png', camera: [-61,34,149], target: [0,0,111] },
-    { file: 'city-01-level0-parking-cover.png', camera: [160,25,120], target: [123,0,88] }
+    { file: 'city-01-level0-market-cover.png', camera: [-112,18,-60], target: [-123,0,-90] },
+    { file: 'city-01-level0-depot-cover.png', camera: [-158,25,-63], target: [-122,0,-40] },
+    { file: 'city-01-level0-clinic-cover.png', camera: [164,19,74], target: [133,0,42] },
+    { file: 'city-01-level0-warehouse-cover.png', camera: [-54,24,151], target: [-80,0,116] },
+    { file: 'city-01-level0-power-yard-cover.png', camera: [0,39,160], target: [0,0,112] },
+    { file: 'city-01-level0-parking-cover.png', camera: [124,18,61], target: [124,0,89] }
   ];
   for (const view of districtViews) {
     await page.evaluate(({camera,target}) => {
