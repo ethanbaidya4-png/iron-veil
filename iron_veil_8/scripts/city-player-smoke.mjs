@@ -143,6 +143,7 @@ try {
     sampleCount:sightlineAudit.samples.length,
     rays:sightlineAudit.rays,
     openCentreSightlinesOver60m:sightlineAudit.openCentreSightlinesOver60m,
+    flankRaysBlockedWithin60m:sightlineAudit.flankRaysBlockedWithin60m,
     longestMeasuredCentreSightline:sightlineAudit.longestMeasuredCentreSightline,
     averageCentreSightline:sightlineAudit.averageCentreSightline,
     samplesDetail:sightlineAudit.samples
