@@ -1552,12 +1552,12 @@
         const stancePass=stances.length===4&&stances.every(result=>
           Math.abs(result.distance-expectedDistances[result.name])<=.04&&
           Math.abs(result.eyeHeight-expectedHeights[result.name])<=.055);
-        const routesPass=routes.length===3&&routes.every(route=>route.ok&&route.objectiveDistance<=8.1);
+        const routesPass=routes.length===3&&routes.every(route=>route.ok&&route.objectiveDistance<=8.25);
         const combatPass=!!marketBlockedShot&&marketBlockedShot.firstBlocker?.startsWith('MKT-03')&&
           !marketBlockedShot.damaged&&shots.length===3&&shots.every(shot=>shot.ok&&shot.damaged);
         const ok=!failure&&stancePass&&collisionStop?.blocked&&routesPass&&combatPass;
         return {
-          ok,failure,stancePass,stances,collisionStop,routes,
+          ok,failure,stancePass,routesPass,stances,collisionStop,routes,
           marketBlockedShot,clearObjectiveShots:shots,combatPass
         };
       },

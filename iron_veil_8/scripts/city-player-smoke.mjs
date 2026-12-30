@@ -148,6 +148,7 @@ try {
   assert.equal(movementCombatAudit.collisionStop.blocked,true,'Sprint passed through roadside car collision.');
   assert.equal(movementCombatAudit.routes.length,3,'Actual controller paths must be tested into all three objectives.');
   for(const route of movementCombatAudit.routes)assert.equal(route.ok,true,route.name+' did not reach its objective approach.');
+  for(const route of movementCombatAudit.routes)assert.ok(route.objectiveDistance<=8.25,route.name+' finished outside objective approach tolerance.');
   assert.ok(movementCombatAudit.routes[0].pathLength>movementCombatAudit.routes[0].directDistance+1,
     'Market alternate path did not route around the kiosk obstruction.');
   assert.ok(movementCombatAudit.marketBlockedShot.firstBlocker?.startsWith('MKT-03'),
