@@ -187,3 +187,18 @@ A new browser smoke test deploys the actual game controller into Kaldar, checks 
 - **Level 2:** parking deck upper level, limited apartment/municipal rooftops and one pedestrian link.
 - **Combat:** objective activation, patrol navigation, squad routes, cover validation and enemy encounter testing.
 - **Art:** architectural assets, PBR, decals, signage, wet surfaces, weather and lighting after greybox approval.
+
+
+## 12. Detail Pass 2 — road and district readability
+
+**Status:** implemented on the Kaldar branch; pending refreshed visual review.
+
+- The manifest now contains 74 measured Level 0 props: 45 hard/soft cover objects and 73 collision candidates. The cable gantry remains visual-only.
+- Three timber produce crates add foreground detail to the Old Market stalls.
+- Six low concrete roadside planters add deliberate flank cover around the Civic Plaza approaches, Bus Depot route and Clinic route. They sit outside vehicle lanes, sidewalks and objective clearances.
+- Shared surface-detail code generates road centre dashes, edge guidance, six zebra crossings at the three primary routes × two cross streets, segmented low curbs with intersection gaps, nine asphalt repair patches, bus-bay edge guides, the ambulance apron outline, power-yard gate hatching and parking-bay guides.
+- Painted markings and curbs are visual-only; the six roadside planters and three market crates are included in the real Kaldar collider and hitscan-solid sets.
+- Eight facade signs identify the market, general store, municipal HQ, bus terminal, clinic, warehouse, power control building and parking deck.
+- The city geometry validator checks all nine added placements against district bounds, buildings, roads, sidewalks, objectives and existing props. Browser smoke asserts surface-detail counts; the real-controller smoke rechecks route traversal and collision gates.
+- The three primary roads remain long straight corridors. Roadside cover creates flank decisions but is not a substitute for a player-eye-height sightline/fairness audit. Combat balance is not approved by this pass alone.
+- This remains Level 0 only. No building interiors or rooftop routes were added.
