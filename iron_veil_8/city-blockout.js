@@ -467,7 +467,7 @@ function addGroundProp(prop) {
   if(type==='bench')return addBench(prop);
   if(type==='planter'||type==='roadside-planter')return addPlanter(prop);
   if(type==='bike-rack')return addBikeRack(prop);
-  if(type==='bus'||type==='ambulance'||type==='car')return addVehicle(prop,type);
+  if(type==='bus'||type==='ambulance'||type==='car'||type==='roadside-car')return addVehicle(prop,type==='roadside-car'?'car':type);
   if(type==='bus-shelter')return addBusShelter(prop);
   if(type==='container')return addContainer(prop);
   if(type==='pallet-stack')return addPalletStack(prop);
