@@ -68,7 +68,7 @@ try {
   await page.click('#deploy');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState?.();
-    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 65;
+    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 74;
   }, undefined, { timeout: 30000 });
 
   const before = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
