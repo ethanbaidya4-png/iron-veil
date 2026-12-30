@@ -1887,6 +1887,142 @@
       "height": 0.95,
       "coverClass": "hard",
       "collider": true
+    },
+    {
+      "id": "PLA-FLANK-NW",
+      "district": "D02",
+      "name": "Municipal approach planter northwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        -88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-NE",
+      "district": "D02",
+      "name": "Municipal approach planter northeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        -88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-SW",
+      "district": "D08",
+      "name": "Power approach planter southwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-SE",
+      "district": "D08",
+      "name": "Power approach planter southeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "MKT-FLANK-EAST",
+      "district": "D01",
+      "name": "Market Street east-side planter",
+      "type": "roadside-planter",
+      "position": [
+        -82,
+        -88
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WH-FLANK-WEST",
+      "district": "D07",
+      "name": "Warehouse Street west-side planter",
+      "type": "roadside-planter",
+      "position": [
+        -102,
+        88
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "APT-FLANK-EAST",
+      "district": "D03",
+      "name": "Residential Street east-side planter",
+      "type": "roadside-planter",
+      "position": [
+        102,
+        -88
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-FLANK-WEST",
+      "district": "D06",
+      "name": "Clinic Street west-side planter",
+      "type": "roadside-planter",
+      "position": [
+        82,
+        50
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
     }
   ]
 }
