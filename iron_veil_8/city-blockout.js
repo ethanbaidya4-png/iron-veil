@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { addCitySurfaceDetails } from './city-surface-details.js';
 
 const canvas = document.getElementById('city-canvas');
 const loading = document.getElementById('loading');
@@ -71,6 +72,11 @@ const materials = {
     new THREE.MeshStandardMaterial({ color: 0x6f7d7f, roughness: 0.92 })
   ],
   roof: new THREE.MeshStandardMaterial({ color: 0x505b5e, roughness: 0.88 }),
+  signBacking: new THREE.MeshStandardMaterial({ color: 0x26343a, metalness: 0.32, roughness: 0.72 }),
+  lineYellow: new THREE.MeshStandardMaterial({ color: 0xe1bd56, roughness: 0.86 }),
+  lineWhite: new THREE.MeshStandardMaterial({ color: 0xd5d9d1, roughness: 0.88 }),
+  curb: new THREE.MeshStandardMaterial({ color: 0x9b9d92, roughness: 0.96 }),
+  roadRepair: new THREE.MeshStandardMaterial({ color: 0x242d31, roughness: 1 }),
   window: new THREE.MeshStandardMaterial({ color: 0x233b47, roughness: 0.34, metalness: 0.18 }),
   door: new THREE.MeshStandardMaterial({ color: 0x303a3a, roughness: 0.88 }),
   cover: new THREE.MeshStandardMaterial({ color: 0x59645f, roughness: 1 }),
@@ -95,6 +101,7 @@ const materials = {
   objective: new THREE.MeshStandardMaterial({ color: 0xf0c66d, emissive: 0x704a16, emissiveIntensity: 0.35, roughness: 0.38 }),
   campaign: new THREE.MeshStandardMaterial({ color: 0x67d4cf, emissive: 0x155a59, emissiveIntensity: 0.5, roughness: 0.32 })
 };
+const signTextures = new Set();
 const routeColors = { west: 0x62b7ec, central: 0xe9bd69, 'central-bypass': 0xe9bd69, east: 0x83cfa4, cross: 0xabb8bb, alley: 0x7e9298 };
 const routeMaterials = Object.fromEntries(Object.entries(routeColors).map(([key, color]) => [
   key,
@@ -187,6 +194,17 @@ function addDistricts(data) {
     addLabel(district.id + ' · ' + district.name, [xMin + 12, 1.2, zMin + 12], { width: 29, height: 5.5, color: '#dce8e8' });
   });
 }
+function addFacadeSign(building,label){
+  const [x,z]=building.centre,[w,d]=building.footprint,h=building.height,width=Math.min(10,Math.max(5.2,w*.66)),height=.82,y=Math.max(2.7,h-1.05);
+  addBox(buildingGroup,width+.22,1.02,.18,x,y,z+d/2+.04,materials.signBacking,building.id+'_SIGN_PANEL');
+  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=128;const ctx=canvas.getContext('2d');
+  const colors={D01:'#73523b',D02:'#354d5a',D04:'#526c68',D06:'#e6e6dc',D07:'#465b4e',D08:'#53666c',D09:'#59615f'};
+  ctx.fillStyle=colors[building.district]||'#35464b';ctx.fillRect(0,0,640,128);ctx.strokeStyle='#d7d1bd';ctx.lineWidth=7;ctx.strokeRect(7,7,626,114);
+  ctx.fillStyle=building.district==='D06'?'#26363a':'#f0ead8';ctx.font='900 43px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label.toUpperCase(),320,66,590);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;signTextures.add(texture);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(width-.18,height),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));face.position.set(x,y,z+d/2+.15);face.name=building.id+'_SIGN_FACE';buildingGroup.add(face);
+}
+
 function addBuilding(building, index) {
   const [x, z] = building.centre;
   const [width, depth] = building.footprint;
@@ -218,6 +236,8 @@ function addBuilding(building, index) {
         materials.window, building.id + '_WINDOW');
     }
   }
+  const signLabels={'MKT-01':'KALDAR MARKET','MKT-02':'GENERAL STORE','HQ-01':'MUNICIPAL HQ','DEP-01':'BUS TERMINAL','CLI-01':'KALDAR CLINIC','WH-01':'WAREHOUSE 04','PWR-01':'POWER CONTROL','PK-01':'PUBLIC PARKING'};
+  if(signLabels[building.id])addFacadeSign(building,signLabels[building.id]);
   addLabel(building.name, [x, height + 4, z], { width: Math.max(15, Math.min(29, width * 0.65)), height: 5 });
 }
 
@@ -422,6 +442,13 @@ function addRamp(prop) {
   slab.rotation.x=-.12;
   for(let i=0;i<4;i++)addBox(propGroup,.16,.14,d*.9,x-w*.4+i*(w*.8/3),.7,z,materials.props.safety,prop.id+'_EDGE_'+i);
 }
+function addMarketCrate(prop){
+  const[x,z]=prop.position,[w,d]=prop.size,h=prop.height;
+  addBox(propGroup,w,.16,d,x,.08,z,materials.props.wood,prop.id+'_BASE');
+  addBox(propGroup,w*.9,h*.72,d*.9,x,h*.52,z,materials.props.timber,prop.id+'_BODY');
+  for(const y of [.28,.56])addBox(propGroup,w*.94,.07,.1,x,y,z-d*.43,materials.props.wood,prop.id+'_FRONT_SLAT');
+  addBox(propGroup,w*.94,.07,.1,x,.42,z+d*.43,materials.props.wood,prop.id+'_BACK_SLAT');
+}
 function addWheelStop(prop) {
   const [x,z]=prop.position,[w,d]=prop.size;
   addBox(propGroup,w,.22,d,x,.11,z,materials.props.concrete,prop.id);
@@ -430,6 +457,7 @@ function addWheelStop(prop) {
 function addGroundProp(prop) {
   const type=prop.type;
   if(type==='market-stall')return addMarketStall(prop);
+  if(type==='market-crate')return addMarketCrate(prop);
   if(type==='street-barrier'){
     const [x,z]=prop.position,[w,d]=prop.size;
     return addBox(propGroup,w,prop.height,d,x,prop.height/2,z,materials.props.concrete,prop.id);
@@ -437,7 +465,7 @@ function addGroundProp(prop) {
   if(type==='bollard')return addBollard(prop);
   if(type==='streetlight')return addStreetlight(prop);
   if(type==='bench')return addBench(prop);
-  if(type==='planter')return addPlanter(prop);
+  if(type==='planter'||type==='roadside-planter')return addPlanter(prop);
   if(type==='bike-rack')return addBikeRack(prop);
   if(type==='bus'||type==='ambulance'||type==='car')return addVehicle(prop,type);
   if(type==='bus-shelter')return addBusShelter(prop);
@@ -555,6 +583,7 @@ async function start() {
   makeGrid();
   addDistricts(data);
   data.streets.forEach(addRoadAndSidewalks);
+  const surfaceDetails=addCitySurfaceDetails(THREE,roadGroup,data,{surfaceY:.095,lineYellow:materials.lineYellow,lineWhite:materials.lineWhite,curb:materials.curb,roadRepair:materials.roadRepair,hazard:materials.props.safety});
   data.buildings.forEach(addBuilding);
   addGroundProps(data);
   addPlaza();
@@ -597,6 +626,7 @@ async function start() {
         props: data.props.length,
         coverProps: data.props.filter(item => item.coverClass !== 'none').length,
         colliderProps: data.props.filter(item => item.collider).length,
+        surfaceDetails,
         propMeshCount: propGroup.children.length,
         propNames: data.props.map(item => item.name),
         propDistricts: [...new Set(data.props.map(item => item.district))].sort(),
