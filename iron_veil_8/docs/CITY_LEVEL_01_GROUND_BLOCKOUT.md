@@ -177,7 +177,9 @@ The current stable campaign baseline (`feature/8.1.6-combat-proportion-fix`) has
 - The existing collision test adds 0.48 m of clearance around rectangular blockers. Keep that player clearance in mind when building doorway and alley collision boxes.
 - Current controller targets are 5.15 m/s normal movement, 8.8 m/s sprint, 3.05 m/s crouch and 12.2 m/s slide. Camera height targets are 1.68 m standing, 1.22 m crouched and 1.02 m sliding.
 
-**Integration requirement:** before calling this a playable city, add map-specific bounds of X/Z = -150..+150, route collision through a dedicated Kaldar collider list, and verify standing, crouched, sprinting and sliding movement through all three routes, yards, doorways and spawn/extraction boundaries. Squad navigation and enemy navigation need the same city bounds. The current Level 0 preview does not perform these player-collision tests.
+**Implemented on the city branch:** Kaldar now has a separate game-environment builder and collider collection. Its player-centre boundary is ±149.52 m, preserving the existing 0.48 m controller clearance inside the ±150 m world footprint. Legacy arena objects are hidden only while Kaldar is selected; Mission 01 and the other six maps retain their original ±27.8 m bounds and collider sources. Kaldar is solo-only while the multiplayer server/map protocol remains unchanged.
+
+A new browser smoke test deploys the actual game controller into Kaldar, checks its boundary and representative blocked/open locations, then drives the real `update()` loop along Central Avenue, West Market Street and East Residential Street. Crouch/sprint/slide edge cases and manual in-game review remain separate follow-up checks; squad/enemy AI navigation is not implemented by this pass.
 
 ## 10. Later passes (not part of this file's current build)
 
