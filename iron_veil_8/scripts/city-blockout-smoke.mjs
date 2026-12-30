@@ -68,9 +68,10 @@ try {
   await delay(250);
   await page.screenshot({ path: join(artifactDir, 'city-01-level0-topdown-plan.png'), fullPage: true });
 
-  await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.setReviewLayers({
-    labels: false, routes: false, objectives: false
-  }));
+  await page.evaluate(() => {
+    document.body.classList.add('review-closeup');
+    window.__CITY_BLOCKOUT_DEBUG__.setReviewLayers({labels:false,routes:false,objectives:false});
+  });
   const districtViews = [
     { file: 'city-01-level0-market-cover.png', camera: [-112,18,-60], target: [-123,0,-90] },
     { file: 'city-01-level0-depot-cover.png', camera: [-158,25,-63], target: [-122,0,-40] },
