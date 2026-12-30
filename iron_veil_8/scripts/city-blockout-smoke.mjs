@@ -53,11 +53,12 @@ try {
   assert.equal(state.streets, 14, 'Level 0 must contain all fourteen planned street segments, including both civic-plaza loop connectors.');
   assert.equal(state.buildings, 18, 'Level 0 must contain all eighteen planned building footprints.');
   assert.equal(state.objectives, 7, 'The campaign/combat objective markers must all be visible.');
-  assert.equal(state.props, 82, 'All 82 measured Level 0 props must be rendered.');
-  assert.equal(state.coverProps, 53, 'All 53 hard/soft cover pieces must be in the scene.');
-  assert.equal(state.colliderProps, 81, 'The viewer must expose 81 collision candidates.');
+  assert.equal(state.props, 90, 'All 90 measured Level 0 props must be rendered.');
+  assert.equal(state.coverProps, 61, 'All 61 hard/soft cover pieces must be in the scene.');
+  assert.equal(state.colliderProps, 89, 'The viewer must expose 89 collision candidates.');
   assert.equal(state.propDistricts.length, 9, 'Every district must receive ground props.');
-  assert.ok(state.propMeshCount >= 90, 'The measured ground-prop meshes did not build.');
+  assert.ok(state.propMeshCount >= 100, 'The measured ground-prop meshes did not build.');
+  assert.equal(state.propTypes['roadside-car'],8,'Eight kerbside vehicles must render as roadside cover.');
   assert.equal(state.surfaceDetails.crosswalks, 6, 'All six main route junctions must have zebra crossings.');
   assert.ok(state.surfaceDetails.laneDashes >= 20, 'Road centre markings were not generated.');
   assert.ok(state.surfaceDetails.curbSegments >= 20, 'Roadside curb segments were not generated.');
