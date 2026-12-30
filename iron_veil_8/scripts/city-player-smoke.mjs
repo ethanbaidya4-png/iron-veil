@@ -107,6 +107,34 @@ try {
     await delay(180);
     await page.screenshot({path:join(artifactDir,view.file),fullPage:false});
   }
+  const combatAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarCombatReadabilityAudit());
+  assert.equal(combatAudit.ok, true, 'Kaldar cover/objective readability audit failed: ' + JSON.stringify(combatAudit));
+  assert.equal(combatAudit.coverVehicleCount, 8, 'All eight roadside vehicles must be evaluated as cover.');
+  assert.equal(combatAudit.directionChecks, 32, 'Each vehicle must be checked from four lateral directions.');
+  assert.equal(combatAudit.heightRayChecks, 64, 'Standing and crouched eye rays must be checked from each vehicle approach.');
+  assert.deepEqual(combatAudit.failedCoverProbes, [], 'A vehicle cover probe was inaccessible or failed to block both player eye heights.');
+  assert.deepEqual(combatAudit.headGlitchPositions, [], 'A crouch-blocked / standing-visible vehicle head-glitch position was detected.');
+  assert.equal(combatAudit.objectiveApproaches.length, 3, 'Market, Civic Plaza and Clinic approaches must be reviewed.');
+  for (const objective of combatAudit.objectiveApproaches) {
+    assert.ok(objective.walkableApproaches >= 2, objective.name + ' must have at least two walkable approaches.');
+    assert.ok(objective.clearApproaches >= 1, objective.name + ' must expose at least one clear eye-height approach.');
+  }
+  const objectiveViews = [
+    {file:'city-01-sightline-objective-market-west.png',x:-92,z:-91,direction:'west'},
+    {file:'city-01-sightline-objective-market-secondary.png',x:-130,z:-70,direction:'north-east'},
+    {file:'city-01-sightline-objective-civic-north.png',x:0,z:-38,direction:'south'},
+    {file:'city-01-sightline-objective-civic-south.png',x:0,z:38,direction:'north'},
+    {file:'city-01-sightline-objective-civic-west.png',x:-43,z:0,direction:'east'},
+    {file:'city-01-sightline-objective-civic-east.png',x:43,z:0,direction:'west'},
+    {file:'city-01-sightline-objective-clinic-west.png',x:92,z:25,direction:'east'},
+    {file:'city-01-sightline-objective-clinic-south.png',x:118,z:70,direction:'north'}
+  ];
+  for (const view of objectiveViews) {
+    const pose=await page.evaluate(({x,z,direction})=>window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x,z,direction,showWeapon:false}),view);
+    assert.equal(pose.ok,true,'Could not set objective approach camera: '+JSON.stringify(view));
+    await delay(180);
+    await page.screenshot({path:join(artifactDir,view.file),fullPage:false});
+  }
   await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
   const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());
   assert.equal(audit.ok, true, 'Kaldar player collision/traversal audit failed: ' + JSON.stringify(audit));
@@ -149,6 +177,17 @@ try {
     samplesDetail:sightlineAudit.samples
   }));
   console.log('Sightline screenshots:', sightlineViews.map(view=>view.file).join(', '));
+  console.log('Kaldar combat-readability audit:', JSON.stringify({
+    method:combatAudit.method,
+    coverVehicleCount:combatAudit.coverVehicleCount,
+    directionChecks:combatAudit.directionChecks,
+    heightRayChecks:combatAudit.heightRayChecks,
+    walkableCoverProbes:combatAudit.walkableCoverProbes,
+    failedCoverProbes:combatAudit.failedCoverProbes,
+    headGlitchPositions:combatAudit.headGlitchPositions,
+    objectiveApproaches:combatAudit.objectiveApproaches
+  }));
+  console.log('Objective approach screenshots:', objectiveViews.map(view=>view.file).join(', '));
   console.log('Kaldar real-player traversal test passed:', JSON.stringify({
     map: before.map,
     districts: before.kaldar.districts,
