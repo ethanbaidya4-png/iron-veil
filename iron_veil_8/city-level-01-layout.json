@@ -1112,8 +1112,8 @@
       "name": "Civic Plaza north planter",
       "type": "planter",
       "position": [
-        0,
-        -26
+        -26,
+        -24
       ],
       "size": [
         8,
@@ -1129,8 +1129,8 @@
       "name": "Civic Plaza south planter",
       "type": "planter",
       "position": [
-        0,
-        26
+        26,
+        24
       ],
       "size": [
         8,
