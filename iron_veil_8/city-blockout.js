@@ -525,18 +525,6 @@ function addObjectives(data) {
     addLabel(name, [0, 6, z], { width: 27, height: 6, color: '#8de0e8' });
   }
 }
-function addCrossings(data) {
-  const vertical = data.streets.filter(s => s.axis === 'x' && s.route !== 'alley');
-  const horizontal = data.streets.filter(s => s.axis === 'z' && s.route !== 'alley');
-  const white = new THREE.MeshStandardMaterial({ color: 0xc7d0c8, roughness: 1 });
-  for (const v of vertical) for (const h of horizontal) {
-    if (v.centre < h.xMin || v.centre > h.xMax || h.centre < v.zMin || h.centre > v.zMax) continue;
-    if (v.id.includes('bypass')) continue;
-    for (let i = -2; i <= 2; i++) {
-      addBox(coverGroup, 1.1, 0.035, 0.65, v.centre + i * 2.1, 0.125, h.centre, white, 'CROSSWALK_MARK');
-    }
-  }
-}
 function makeGrid() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 320), materials.ground);
   ground.rotation.x = -Math.PI / 2;
@@ -587,7 +575,6 @@ async function start() {
   data.buildings.forEach(addBuilding);
   addGroundProps(data);
   addPlaza();
-  addCrossings(data);
   addObjectives(data);
 
   document.getElementById('district-count').textContent = data.districts.length;
