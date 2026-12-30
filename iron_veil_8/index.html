@@ -623,10 +623,13 @@
         const goalDistance=Math.hypot(goal.x-p.x,goal.z-p.z);
         ally.followTimer=Math.max(0,ally.followTimer-dt);
         const goalMoved=!ally.followGoal||Math.hypot(goal.x-ally.followGoal.x,goal.z-ally.followGoal.z)>2.6;
+        if(goalMoved)ally.followResolvedGoal=null;
+        const resolvedGoal=ally.followResolvedGoal||goal;
+        const resolvedDistance=Math.hypot(resolvedGoal.x-p.x,resolvedGoal.z-p.z);
         let moving=false,moveX=0,moveZ=0;
-        if(goalDistance<=2.35){
+        if(!goalMoved&&ally.followResolvedGoal&&resolvedDistance<=.85){
           ally.state='holding';ally.followPath=[];ally.followIndex=0;
-          ally.followGoal={x:goal.x,z:goal.z};ally.followResolvedGoal={x:goal.x,z:goal.z};
+          ally.followGoal={x:goal.x,z:goal.z};
           ally.followTimer=.45;
         }else{
           if(ally.followTimer<=0||goalMoved||!ally.followPath.length){
