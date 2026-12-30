@@ -1733,6 +1733,7 @@
         if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not active.'};
         const savedPlayer={...player},savedEnemies=enemies.slice(),savedKeys={...keys};
         const savedPosition=camera.position.clone(),savedRotation=camera.rotation.clone(),savedFov=camera.fov;
+        const savedEffectCount=effects.length;
         const savedMove={x:moveX,y:moveY,desktopLocked,fireHeld,lookPointer};
         const savedWeaponHidden=hideWeaponForReview,savedFireActive=fireButton.classList.contains('active');
         const clearKeys=()=>{for(const key of Object.keys(keys))delete keys[key];};
@@ -1763,6 +1764,8 @@
             });
             let frames=0;
             for(;frames<framesPerSquad;frames++)updateEnemies(dt);
+            for(const {enemy} of agents){enemy.fire=0;enemy.aimTimer=Math.max(enemy.aimTimer,.9);enemy.ammo=24;enemy.reloadTimer=0;}
+            for(let frame=0;frame<4;frame++)updateEnemies(dt);
             const members=agents.map(({enemy,start,role})=>{
               const distanceFromSpawn=Math.hypot(enemy.group.position.x-start[0],enemy.group.position.z-start[1]);
               const distanceToPlayer=Math.hypot(enemy.group.position.x-player.x,enemy.group.position.z-player.z);
@@ -1773,10 +1776,12 @@
                 distanceToPlayer:Number(distanceToPlayer.toFixed(2)),
                 pathRebuilds:enemy.navRepathCount,pathFailures:enemy.navFailures,
                 pathNodes:enemy.navPath.length,visitedLastSearch:enemy.navVisited,
-                blockedFrames:enemy.navBlockedFrames,alert:Number((enemy.alert||0).toFixed(2)),aimTimer:Number(enemy.aimTimer.toFixed(2)),state:enemy.state
+                blockedFrames:enemy.navBlockedFrames,alert:Number((enemy.alert||0).toFixed(2)),aimTimer:Number(enemy.aimTimer.toFixed(2)),shotsFired:24-enemy.ammo,state:enemy.state
               };
             });
             results.push({id:squad.id,objective:squad.objective,player:squad.player,frames,members,
+              shotsFired:members.reduce((sum,member)=>sum+member.shotsFired,0),
+              fireteamEngaged:members.some(member=>member.shotsFired>0),
               allProgressed:members.every(member=>member.distanceFromSpawn>=7&&member.pathRebuilds>0&&member.pathFailures===0),
               tacticalSpacing:members.every(member=>member.role==='flanker'
                 ?member.distanceToPlayer>=5&&member.distanceToPlayer<=10
@@ -1787,6 +1792,7 @@
         finally{
           for(const enemy of enemies){scene.remove(enemy.group);}
           enemies.length=0;
+          while(effects.length>savedEffectCount){const effect=effects.pop();scene.remove(effect.obj);effect.geo.dispose();effect.mat.dispose();}
           for(const enemy of savedEnemies){scene.add(enemy.group);enemies.push(enemy);}
           Object.assign(player,savedPlayer);
           clearKeys();Object.assign(keys,savedKeys);
@@ -1794,7 +1800,7 @@
           camera.position.copy(savedPosition);camera.rotation.copy(savedRotation);camera.fov=savedFov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
           hideWeaponForReview=savedWeaponHidden;fireButton.classList.toggle('active',savedFireActive);updateHud();
         }
-        const squadsPass=results.length===3&&results.every(result=>result.allProgressed&&result.atObjectiveApproach&&result.tacticalSpacing);
+        const squadsPass=results.length===3&&results.every(result=>result.allProgressed&&result.atObjectiveApproach&&result.tacticalSpacing&&result.fireteamEngaged);
         return {
           ok:!failure&&squadsPass,failure,method:'Six live enemy agents using Kaldar collision-grid A* navigation; two-role fireteams deployed at three objectives.',
           cellSize:2,enemyCount:results.reduce((count,result)=>count+result.members.length,0),

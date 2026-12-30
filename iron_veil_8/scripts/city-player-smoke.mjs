@@ -164,6 +164,8 @@ try {
   for(const squad of enemySquadAudit.squads){
     assert.equal(squad.allProgressed,true,squad.objective+' fireteam did not make measurable navigation progress.');
     assert.equal(squad.tacticalSpacing,true,squad.objective+' fireteam did not preserve rifle/flanker engagement spacing.');
+    assert.equal(squad.fireteamEngaged,true,squad.objective+' fireteam did not fire after acquiring line of sight.');
+    assert.ok(squad.shotsFired>=1,squad.objective+' fireteam did not produce an AI shot.');
     assert.equal(squad.atObjectiveApproach,true,squad.objective+' fireteam did not reach the objective engagement area.');
     assert.equal(squad.members.length,2,squad.objective+' must exercise both rifle and flanker roles.');
     for(const member of squad.members){
