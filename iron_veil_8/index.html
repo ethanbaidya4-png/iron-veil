@@ -268,7 +268,7 @@
       <div class="rule"></div>
       <div class="brief">Or enter the existing <strong>multiplayer prototype</strong> below. Team Deathmatch and Domination remain available while the story campaign is being built.</div>
       <div class="select-grid">
-        <div class="loadout-row"><label for="map-select">COMBAT ZONE</label><select id="map-select" class="loadout-select"><option value="dust">DUST DISTRICT</option><option value="harbor">TIDEBREAK PORT</option><option value="whiteout">WHITEOUT RANGE</option><option value="foundry">FOUNDRY NEXUS</option><option value="citadel">CITADEL COMPLEX</option><option value="metroplex">METROPLEX</option></select></div>
+        <div class="loadout-row"><label for="map-select">COMBAT ZONE</label><select id="map-select" class="loadout-select"><option value="dust">DUST DISTRICT</option><option value="harbor">TIDEBREAK PORT</option><option value="whiteout">WHITEOUT RANGE</option><option value="foundry">FOUNDRY NEXUS</option><option value="citadel">CITADEL COMPLEX</option><option value="metroplex">METROPLEX</option><option value="kaldar">KALDAR CITY · LEVEL 0 SOLO TEST</option></select></div>
         <div class="loadout-row"><label for="mode-select">GAME MODE</label><select id="mode-select" class="loadout-select"><option value="tdm">TEAM DEATHMATCH</option><option value="domination">DOMINATION</option></select></div>
       </div>
       <div class="map-note" id="map-note">OPEN MID LANES · LONG SIGHTLINES · MULTI-LEVEL COVER</div>
@@ -325,6 +325,19 @@
   <script type="module">
     import * as THREE from 'three';
     import { createMissionEnvironment } from './mission-environment.js';
+    import { createKaldarEnvironment } from './city-game-environment.js';
+
+    let cityLayoutData = null;
+    let cityLayoutLoadError = null;
+    try {
+      const cityResponse = await fetch('./city-level-01-layout.json', { cache: 'no-store' });
+      if (!cityResponse.ok) throw new Error('City layout request failed: ' + cityResponse.status);
+      cityLayoutData = await cityResponse.json();
+      if (cityLayoutData?.mapId !== 'CITY-01-KALDAR') throw new Error('Unexpected Kaldar city manifest.');
+    } catch (error) {
+      cityLayoutLoadError = error;
+      console.warn('Kaldar City Level 0 is unavailable:', error);
+    }
 
     const browserSmokeTest = new URLSearchParams(location.search).get('smoke') === '1';
     const canvas = document.getElementById('game');
@@ -341,7 +354,7 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x83928e);
     scene.fog = new THREE.FogExp2(0x83928e, 0.0105);
-    const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 120);
+    const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.08, 420);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
 
@@ -419,13 +432,34 @@
     // The three combat zones share the core arena footprint but get unique cover,
     // lighting palettes and landmark silhouettes in this vertical-slice build.
     const mapDecorGroup=new THREE.Group();scene.add(mapDecorGroup);const mapSolidBoxes=[];
+    let kaldarEnvironment = null;
     function clearMapDecor(){for(const child of [...mapDecorGroup.children]){mapDecorGroup.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}for(const b of mapSolidBoxes){const i=solids.indexOf(b);if(i>=0)solids.splice(i,1);}mapSolidBoxes.length=0;}
     function mapBlock(x,y,z,sx,sy,sz,color,collide=true){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.82,metalness:.18}));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;mapDecorGroup.add(mesh);if(collide){const b={x,z,hx:sx/2,hz:sz/2};solids.push(b);mapSolidBoxes.push(b);}return mesh;}
     function applyMapTheme(id){
-      currentMap=['dust','harbor','whiteout','foundry','citadel','metroplex'].includes(id)?id:'dust';clearMapDecor();
-      const label={dust:'DUST DISTRICT',harbor:'TIDEBREAK PORT',whiteout:'WHITEOUT RANGE',foundry:'FOUNDRY NEXUS',citadel:'CITADEL COMPLEX',metroplex:'METROPLEX'};
-      const note={dust:'OPEN MID LANES · LONG SIGHTLINES · BROKEN CONCRETE COVER',harbor:'CONTAINER MAZE · CRANE GANTRIES · TIGHT FLANK ROUTES',whiteout:'SNOW BERMS · RADAR BUNKER · LOW-VISIBILITY APPROACHES',foundry:'SMELTER FLOOR · PIPE BRIDGES · HOT-ZONE CHOKEPOINTS',citadel:'FORTIFIED COURTYARDS · TWIN WALLS · CENTRAL KEEP',metroplex:'TRANSIT HUB · CONCOURSE LANES · SERVICE TUNNELS'};
-      if(currentMap==='harbor'){
+      currentMap=['dust','harbor','whiteout','foundry','citadel','metroplex','kaldar'].includes(id)?id:'dust';
+      if (kaldarEnvironment) {
+        kaldarEnvironment.dispose();
+        kaldarEnvironment = null;
+      }
+      clearMapDecor();
+      const isKaldar = currentMap === 'kaldar';
+      for (const item of legacyArenaItems) item.visible = !isKaldar;
+      for (const item of legacyContainerGroups) item.visible = !isKaldar;
+      ground.visible = !isKaldar;
+      grid.visible = !isKaldar;
+      const label={dust:'DUST DISTRICT',harbor:'TIDEBREAK PORT',whiteout:'WHITEOUT RANGE',foundry:'FOUNDRY NEXUS',citadel:'CITADEL COMPLEX',metroplex:'METROPLEX',kaldar:'KALDAR CITY'};
+      const note={dust:'OPEN MID LANES · LONG SIGHTLINES · BROKEN CONCRETE COVER',harbor:'CONTAINER MAZE · CRANE GANTRIES · TIGHT FLANK ROUTES',whiteout:'SNOW BERMS · RADAR BUNKER · LOW-VISIBILITY APPROACHES',foundry:'SMELTER FLOOR · PIPE BRIDGES · HOT-ZONE CHOKEPOINTS',citadel:'FORTIFIED COURTYARDS · TWIN WALLS · CENTRAL KEEP',metroplex:'TRANSIT HUB · CONCOURSE LANES · SERVICE TUNNELS',kaldar:'300 M CITY GROUND TEST · SOLO TRAVERSAL · ENEMY AI PENDING'};
+      if(currentMap==='kaldar'){
+        scene.background.setHex(0x8a9a95);
+        scene.fog.color.setHex(0x8a9a95);
+        scene.fog.density=.0022;
+        if (cityLayoutData) {
+          kaldarEnvironment = createKaldarEnvironment(THREE, scene, cityLayoutData);
+        } else {
+          showToast('KALDAR LAYOUT FAILED TO LOAD');
+          console.warn('Kaldar layout error:', cityLayoutLoadError);
+        }
+      }else if(currentMap==='harbor'){
         scene.background.setHex(0x526d78);scene.fog.color.setHex(0x526d78);scene.fog.density=.012;ground.material.color.setHex(0x46595a);materials.concrete.color.setHex(0x46595a);materials.wall.color.setHex(0x53666b);materials.blue.color.setHex(0x25556a);materials.blue2.color.setHex(0x3d7180);materials.rust.color.setHex(0x9b543b);dust.material.color.setHex(0xb3d9d8);dust.material.opacity=.2;
         // A container port with a crane spine and offset cargo lanes.
         mapBlock(-18,3.8,-15,.7,7.6,1.2,0x334d57,false);mapBlock(18,3.8,-15,.7,7.6,1.2,0x334d57,false);mapBlock(0,7.4,-15,37,.65,1.5,0x2a424b,false);
@@ -467,6 +501,7 @@
       }
       document.querySelector('.mission-name').innerHTML=`${label[currentMap]} <span class="mode-chip">${currentMode.toUpperCase()}</span>`;
       const mapNote=document.getElementById('map-note');if(mapNote)mapNote.textContent=note[currentMap];
+      updateMapObjectiveLocations();
     }
 
 
@@ -528,7 +563,7 @@
       enemies.push(enemy); return enemy;
     }
     function spawnWave(){
-      if(campaign.active)return;
+      if(campaign.active||currentMap==='kaldar')return;
       const points=[[-18,-8],[18,-17],[19,17],[-19,17],[1,-25],[24,6],[-24,-17],[0,4],[8,25],[-8,-24],[12,22],[-22,5],[4,-18],[22,-7],[-7,26]];
       let count=0;
       while(enemies.filter(e=>e.alive).length<7 && count<points.length){const p=points[(player.kills+count*3)%points.length]; if(Math.hypot(p[0]-player.x,p[1]-player.z)>9) makeEnemy(p[0]+(Math.random()-.5)*2,p[1]+(Math.random()-.5)*2); count++;}
@@ -544,8 +579,19 @@
     function tone(freq,duration,type='triangle',gain=.035,slide=0){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),audioCtx.currentTime+duration);g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}
     function soundShot(){const suppressed=document.getElementById('muzzle-select')?.value==='suppressor';tone(currentWeapon==='marksman'?110:currentWeapon==='smg'?145:125,suppressed?.045:.075,'sawtooth',suppressed?.022:.045,-75);tone(62,.09,'triangle',suppressed?.028:.06,-28);}
     function setLoadout(id){const requested=weaponDefs[id]?id:'assault';if(isOnlineMatch()&&matchStatus==='playing'&&player.active&&!player.isDead&&requested!==currentWeapon){document.getElementById('loadout').value=currentWeapon;showToast('LOADOUT LOCKED · CHANGE AFTER ELIMINATION');return;}currentWeapon=requested;const d=weaponDefs[currentWeapon];player.ammo=d.mag;player.reserve=d.reserve;player.reloading=false;weapon.scale.set(...d.scale);document.getElementById('loadout').value=currentWeapon;ui.ammoLabel.textContent=d.label;document.getElementById('switch-weapon').textContent='SWAP';const wn=document.getElementById('weapon-note');if(wn)wn.textContent=requested==='assault'?'Balanced recoil · versatile mid-range rifle · 30-round magazine':requested==='smg'?'Fast fire rate · excellent mobility · reduced effective range':'High-impact precision rifle · slower handling · 12-round magazine';applyAttachments();if(netSocket?.readyState===WebSocket.OPEN)netSend({type:'loadout',weapon:currentWeapon});updateHud();}
-    function drawMinimap(){if(!mapCtx)return;const c=mapCtx,w=c.canvas.width,h=c.canvas.height;c.clearRect(0,0,w,h);c.fillStyle='rgba(4,13,18,.82)';c.fillRect(0,0,w,h);c.strokeStyle='rgba(112,232,229,.18)';c.lineWidth=1;for(let i=0;i<=w;i+=24){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(w,i);c.stroke();}const px=(x)=>w/2+x*2.05,pz=(z)=>h/2+z*2.05;c.strokeStyle='rgba(232,188,104,.42)';c.strokeRect(12,12,w-24,h-24);if(!isOnlineMatch()){for(const e of enemies){if(!e.alive)continue;c.fillStyle='#ff655d';c.beginPath();c.arc(px(e.group.position.x),pz(e.group.position.z),3.4,0,Math.PI*2);c.fill();}}for(const r of netPeers.values()){c.fillStyle=r.team===netTeam?'#76aaff':'#ff655d';c.beginPath();c.arc(px(r.x),pz(r.z),3.4,0,Math.PI*2);c.fill();}if(currentMode==='domination'){for(const o of objectiveData){c.fillStyle=o.team==='BLUE'?'#76baff':o.team==='RED'?'#ff8179':'#d7c17f';c.fillRect(px(o.x)-3,pz(o.z)-3,6,6);}}c.save();c.translate(px(player.x),pz(player.z));c.rotate(-player.yaw);c.fillStyle=netTeam==='RED'?'#ff8179':'#75eee1';c.beginPath();c.moveTo(0,-8);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.fill();c.restore();c.fillStyle='rgba(218,240,238,.8)';c.font='8px system-ui';c.fillText(currentMap.toUpperCase()+' // MAP',8,10);}
+    function drawMinimap(){if(!mapCtx)return;const c=mapCtx,w=c.canvas.width,h=c.canvas.height;c.clearRect(0,0,w,h);c.fillStyle='rgba(4,13,18,.82)';c.fillRect(0,0,w,h);c.strokeStyle='rgba(112,232,229,.18)';c.lineWidth=1;for(let i=0;i<=w;i+=24){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke();c.beginPath();c.moveTo(0,i);c.lineTo(w,i);c.stroke();}const mapScale=currentMap==='kaldar'?.34:2.05;const px=(x)=>w/2+x*mapScale,pz=(z)=>h/2+z*mapScale;c.strokeStyle='rgba(232,188,104,.42)';c.strokeRect(12,12,w-24,h-24);if(!isOnlineMatch()){for(const e of enemies){if(!e.alive)continue;c.fillStyle='#ff655d';c.beginPath();c.arc(px(e.group.position.x),pz(e.group.position.z),3.4,0,Math.PI*2);c.fill();}}for(const r of netPeers.values()){c.fillStyle=r.team===netTeam?'#76aaff':'#ff655d';c.beginPath();c.arc(px(r.x),pz(r.z),3.4,0,Math.PI*2);c.fill();}if(currentMode==='domination'){for(const o of objectiveData){c.fillStyle=o.team==='BLUE'?'#76baff':o.team==='RED'?'#ff8179':'#d7c17f';c.fillRect(px(o.x)-3,pz(o.z)-3,6,6);}}c.save();c.translate(px(player.x),pz(player.z));c.rotate(-player.yaw);c.fillStyle=netTeam==='RED'?'#ff8179':'#75eee1';c.beginPath();c.moveTo(0,-8);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.fill();c.restore();c.fillStyle='rgba(218,240,238,.8)';c.font='8px system-ui';c.fillText(currentMap.toUpperCase()+' // MAP',8,10);}
     const objectiveData=[{id:'A',x:-14,z:0,team:null},{id:'B',x:0,z:0,team:null},{id:'C',x:14,z:0,team:null}];
+    const defaultObjectivePositions=[[-14,0],[0,0],[14,0]];
+    const kaldarObjectivePositions=[[-118,-91],[0,0],[118,25]];
+    function updateMapObjectiveLocations(){
+      const positions=currentMap==='kaldar'?kaldarObjectivePositions:defaultObjectivePositions;
+      objectiveData.forEach((objective,index)=>{
+        const [x,z]=positions[index];
+        objective.x=x;
+        objective.z=z;
+        if(objective.group)objective.group.position.set(x,0,z);
+      });
+    }
     const objectiveMarkers=new THREE.Group();scene.add(objectiveMarkers);
     function buildObjectiveMarkers(){objectiveMarkers.clear();for(const o of objectiveData){const g=new THREE.Group();g.position.set(o.x,0,o.z);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.3,.065,8,36),new THREE.MeshBasicMaterial({color:0xd7c17f,transparent:true,opacity:.72}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.7,8),new THREE.MeshStandardMaterial({color:0x9baeb0,metalness:.55,roughness:.35}));pole.position.y=1.35;g.add(pole);const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.34,1),new THREE.MeshStandardMaterial({color:0xd7c17f,emissive:0x5a4316,emissiveIntensity:.65,metalness:.3}));orb.position.y=2.82;g.add(orb);const label=document.createElement('canvas');label.width=128;label.height=64;const cx=label.getContext('2d');cx.fillStyle='rgba(4,13,19,.8)';cx.fillRect(0,0,128,64);cx.fillStyle='#edf6f4';cx.font='bold 44px system-ui';cx.textAlign='center';cx.fillText(o.id,64,48);const tex=new THREE.CanvasTexture(label);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.position.y=3.55;sprite.scale.set(1.1,.55,1);g.add(sprite);objectiveMarkers.add(g);o.group=g;o.orb=orb;o.ring=ring;}}
     buildObjectiveMarkers();objectiveMarkers.visible=false;
@@ -632,7 +678,7 @@
       }else if(m.type==='grenade-event'){renderGrenadeEvent(m);
       }else if(m.type==='full'){showToast('MATCH FULL · TRY QUICK MATCH');}
     }
-    function connectSquad(quick=false,ranked=false){matchRanked=!!ranked;const state=document.getElementById('connection-state');if(!authToken||!account){document.getElementById('auth-status').textContent='Sign in or create an operator account before joining online matches.';showToast('ONLINE PLAY REQUIRES AN ACCOUNT');return;}if(netSocket&&netSocket.readyState===WebSocket.OPEN){netSocket.close();return;}currentMap=document.getElementById('map-select').value;currentMode=document.getElementById('mode-select').value;const room=(document.getElementById('room-code').value||'VEIL24').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'VEIL24';profile.name=(account?.callsign||document.getElementById('callsign').value||'OPERATOR').trim().slice(0,16)||'OPERATOR';const scheme=location.protocol==='https:'?'wss:':'ws:';const params=quick?`queue=1&ranked=${ranked?1:0}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`:`room=${encodeURIComponent(room)}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`;const url=`${scheme}//${location.host}/squad?${params}&token=${encodeURIComponent(authToken)}`;state.textContent=quick?(ranked?'RANKED QUEUE':'MATCHMAKING'):'CONNECTING';matchBanner(quick?(ranked?'SEARCHING RANKED · SEASON 01':'SEARCHING FOR OPERATORS'):'CONNECTING TO PRIVATE LOBBY',true);showToast(quick?(ranked?'SEARCHING RANKED MATCH':'SEARCHING FOR MATCH'):'CONNECTING TO SQUAD');try{netSocket=new WebSocket(url);}catch(err){state.textContent='OFFLINE';showToast('MATCH SERVER UNAVAILABLE');return;}netSocket.addEventListener('open',()=>{state.textContent='CONNECTED';document.getElementById('connect-squad').textContent='DISCONNECT';document.getElementById('quick-match').textContent='MATCHMAKING LINKED';showToast('MATCH SERVER CONNECTED');});netSocket.addEventListener('message',ev=>{let m;try{m=JSON.parse(ev.data);}catch{return;}handleNetMessage(m);});netSocket.addEventListener('close',()=>{state.textContent='OFFLINE';document.getElementById('connect-squad').textContent='JOIN';document.getElementById('quick-match').textContent='⌁  FIND QUICK MATCH';netId=null;netTeam=null;netPeers.forEach((r,id)=>removeRemote(id));updateSquadHud();matchBanner('MATCH LINK DISCONNECTED',false);});netSocket.addEventListener('error',()=>{state.textContent='SERVER ERROR';showToast('CHECK HOST SERVER / WI-FI');});}
+    function connectSquad(quick=false,ranked=false){if(document.getElementById('map-select').value==='kaldar'){showToast('KALDAR IS CURRENTLY A SOLO TRAVERSAL TEST');return;}matchRanked=!!ranked;const state=document.getElementById('connection-state');if(!authToken||!account){document.getElementById('auth-status').textContent='Sign in or create an operator account before joining online matches.';showToast('ONLINE PLAY REQUIRES AN ACCOUNT');return;}if(netSocket&&netSocket.readyState===WebSocket.OPEN){netSocket.close();return;}currentMap=document.getElementById('map-select').value;currentMode=document.getElementById('mode-select').value;const room=(document.getElementById('room-code').value||'VEIL24').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'VEIL24';profile.name=(account?.callsign||document.getElementById('callsign').value||'OPERATOR').trim().slice(0,16)||'OPERATOR';const scheme=location.protocol==='https:'?'wss:':'ws:';const params=quick?`queue=1&ranked=${ranked?1:0}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`:`room=${encodeURIComponent(room)}&map=${encodeURIComponent(currentMap)}&mode=${encodeURIComponent(currentMode)}`;const url=`${scheme}//${location.host}/squad?${params}&token=${encodeURIComponent(authToken)}`;state.textContent=quick?(ranked?'RANKED QUEUE':'MATCHMAKING'):'CONNECTING';matchBanner(quick?(ranked?'SEARCHING RANKED · SEASON 01':'SEARCHING FOR OPERATORS'):'CONNECTING TO PRIVATE LOBBY',true);showToast(quick?(ranked?'SEARCHING RANKED MATCH':'SEARCHING FOR MATCH'):'CONNECTING TO SQUAD');try{netSocket=new WebSocket(url);}catch(err){state.textContent='OFFLINE';showToast('MATCH SERVER UNAVAILABLE');return;}netSocket.addEventListener('open',()=>{state.textContent='CONNECTED';document.getElementById('connect-squad').textContent='DISCONNECT';document.getElementById('quick-match').textContent='MATCHMAKING LINKED';showToast('MATCH SERVER CONNECTED');});netSocket.addEventListener('message',ev=>{let m;try{m=JSON.parse(ev.data);}catch{return;}handleNetMessage(m);});netSocket.addEventListener('close',()=>{state.textContent='OFFLINE';document.getElementById('connect-squad').textContent='JOIN';document.getElementById('quick-match').textContent='⌁  FIND QUICK MATCH';netId=null;netTeam=null;netPeers.forEach((r,id)=>removeRemote(id));updateSquadHud();matchBanner('MATCH LINK DISCONNECTED',false);});netSocket.addEventListener('error',()=>{state.textContent='SERVER ERROR';showToast('CHECK HOST SERVER / WI-FI');});}
     function teamSpawn(team){return team==='RED'?{x:26,z:22,yaw:Math.PI/2}:{x:-26,z:22,yaw:-Math.PI/2};}
         function throwFrag(){if(!player.active||player.paused||player.isDead||player.frags<=0||player.fragCooldown>0)return;player.frags--;player.fragCooldown=1.1;if(isOnlineMatch())netSend({type:'grenade'});document.getElementById('grenade').textContent=`FRAG · ${player.frags}`;tone(370,.07,'sine',.035,160);const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);const grenade=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),materials.black);grenade.position.copy(origin).addScaledVector(dir,.7);scene.add(grenade);let life=.72;const velocity=dir.multiplyScalar(13).add(new THREE.Vector3(0,4.8,0));const tick=()=>{if(!grenade.parent)return;const dt=.016;velocity.y-=12*dt;grenade.position.addScaledVector(velocity,dt);grenade.rotation.x+=.14;grenade.rotation.z+=.12;life-=dt;if(life<=0||grenade.position.y<.15){const at=grenade.position.clone();scene.remove(grenade);const burst=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),new THREE.MeshBasicMaterial({color:0xffc06b,transparent:true,opacity:.9}));burst.position.copy(at);scene.add(burst);const light=new THREE.PointLight(0xff963d,5,11);light.position.copy(at);scene.add(light);for(const e of enemies){if(!e.alive)continue;const d=e.group.position.distanceTo(at);if(d<7){e.hp-=Math.round(105*(1-d/8));if(e.hp<=0)defeatEnemy(e,'GRENADE');}}setTimeout(()=>{scene.remove(burst);scene.remove(light);burst.geometry.dispose();burst.material.dispose();},430);tone(52,.35,'sawtooth',.11,-20);updateHud();if(campaign.active)campaignCombatCheck();else if(player.kills>=15)endGame(true,'All hostile units neutralized. District secured.');return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
     function cycleWeapon(){if(isOnlineMatch()&&matchStatus==='playing'&&player.active&&!player.isDead){showToast('LOADOUT LOCKED · CHANGE AFTER ELIMINATION');return;}const ids=Object.keys(weaponDefs),i=ids.indexOf(currentWeapon);setLoadout(ids[(i+1)%ids.length]);showToast(`${currentWeapon.toUpperCase()} LOADOUT`);}
@@ -697,6 +743,14 @@
     function startCampaignMission(){
       if(netSocket&&netSocket.readyState===WebSocket.OPEN)netSocket.close();
       deactivateCampaignEnvironment();
+      if(kaldarEnvironment){
+        kaldarEnvironment.dispose();
+        kaldarEnvironment=null;
+        for(const item of legacyArenaItems)item.visible=true;
+        for(const item of legacyContainerGroups)item.visible=true;
+        ground.visible=true;
+        grid.visible=true;
+      }
       campaign.active=true;
       campaign.lastMission=true;
       campaign.stage=0;
@@ -730,9 +784,20 @@
       ui.healthText.textContent=Math.max(0,Math.ceil(player.health));ui.healthFill.style.width=Math.max(0,player.health)+'%';
       ui.ammo.innerHTML=`${player.ammo} <em>/ ${player.reserve}</em>`;document.getElementById('grenade').textContent=`FRAG · ${player.frags}`;if(!isOnlineMatch())document.getElementById('objective-progress').textContent=campaign.active?campaign.objective:`${Math.max(0,15-player.kills)} HOSTILES LEFT`;document.getElementById('blue-score').textContent=matchScores.BLUE||0;document.getElementById('red-score').textContent=matchScores.RED||0;
     }
+    function activeCollisionBoxes(){
+      if(currentMap==='signal')return missionEnvironment.colliders;
+      if(currentMap==='kaldar')return kaldarEnvironment?.colliders||[];
+      return solids;
+    }
+    function activeSolidMeshes(){
+      if(currentMap==='kaldar')return kaldarEnvironment?.solidMeshes||[];
+      return solidMeshes;
+    }
     function canMove(x,z){
-      if(Math.abs(x)>27.8||Math.abs(z)>27.8)return false;
-      const blockers=currentMap==='signal'?missionEnvironment.colliders:solids;
+      if(currentMap==='kaldar'&&!kaldarEnvironment)return false;
+      const boundary=currentMap==='kaldar'?149.52:27.8;
+      if(Math.abs(x)>boundary||Math.abs(z)>boundary)return false;
+      const blockers=activeCollisionBoxes();
       for(const b of blockers){if(Math.abs(x-b.x)<b.hx+.48 && Math.abs(z-b.z)<b.hz+.48)return false;}
       return true;
     }
@@ -754,7 +819,7 @@
       const spreadBase=player.ads?(document.getElementById('optic-select').value==='4x'?.0015:.0035):.012;
       const gripSpread=document.getElementById('grip-select').value==='vertical'?.82:1;
       dir.x+=(Math.random()-.5)*spreadBase*gripSpread;dir.y+=(Math.random()-.5)*spreadBase*gripSpread;dir.normalize();
-      let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=currentMap==='signal'?[]:ray.intersectObjects(solidMeshes,false);const blockT=currentMap==='signal'?missionEnvironment.firstBlockDistance(origin,dir,55):(blockerHits.length?blockerHits[0].distance:55);
+      let target=null,bestT=55,headshot=false;const ray=new THREE.Raycaster(origin,dir,0,55);const blockerHits=currentMap==='signal'?[]:ray.intersectObjects(activeSolidMeshes(),false);const blockT=currentMap==='signal'?missionEnvironment.firstBlockDistance(origin,dir,55):(blockerHits.length?blockerHits[0].distance:55);
       for(const e of enemies){if(!e.alive)continue;const body=e.group.position.clone().add(new THREE.Vector3(0,1.18,0));const head=e.group.position.clone().add(new THREE.Vector3(0,1.73,0));for(const [point,isHead,radius] of [[head,true,.27],[body,false,.53]]){const to=point.clone().sub(origin);const t=to.dot(dir);if(t<=0||t>bestT||t>blockT)continue;const closest=origin.clone().addScaledVector(dir,t);const miss=closest.distanceTo(point);if(miss<radius){bestT=t;target=e;headshot=isHead;}}}
       if(target){target.hp-=w.damage*(headshot?1.7:1);target.hitTimer=.22;player.hits++;showHit();if(headshot)showToast('HEADSHOT');if(target.hp<=0)defeatEnemy(target,'PLAYER');}
       const kick = new THREE.Vector3((Math.random()-.5)*.012,(Math.random()-.5)*.012,-.025).applyQuaternion(camera.quaternion);addTracer(origin.clone().add(dir.clone().multiplyScalar(.65)),origin.clone().add(dir.clone().multiplyScalar(30)).add(kick),0xffc36b);netSend({type:'shot',x:player.x,z:player.z,yaw:player.yaw});
@@ -769,7 +834,7 @@
     function endGame(win,copy){if(player.ended)return;player.ended=true;player.active=false;fireHeld=false;document.getElementById('campaign-interact').classList.add('hide');document.getElementById('end-kicker').textContent=campaign.active?'MISSION 01 DEBRIEF':(win?'MISSION SUCCESS':'MISSION FAILED');document.getElementById('end-title').innerHTML=campaign.active?(win?'FIRST <span>CONTACT</span>':'MISSION <span>FAILED</span>'):(win?'SECTOR <span>CLEARED</span>':'UNIT <span>DOWN</span>');document.getElementById('end-sub').textContent=campaign.active?'OPERATION ASCENSION · THE PRICE OF REVENGE':(win?'OPERATION COMPLETE':'OPERATION TERMINATED');document.getElementById('end-copy').textContent=copy;document.getElementById('final-kills').textContent=String(player.kills).padStart(2,'0');document.querySelector('#final-kills').nextElementSibling.textContent=isOnlineMatch()?'TEAM ELIMINATIONS':'HOSTILES ELIMINATED';document.getElementById('final-accuracy').textContent=(player.shots?Math.round(player.hits/player.shots*100):0)+'%';document.getElementById('again').textContent=campaign.active?'REPLAY FIRST CONTACT':'REDEPLOY';document.getElementById('end-screen').classList.remove('hide');if(document.exitPointerLock)document.exitPointerLock();}
     function resetGame(){
       for(const e of enemies)scene.remove(e.group);enemies.length=0;for(const fx of effects){scene.remove(fx.obj);fx.geo.dispose();fx.mat.dispose();}effects.length=0;
-      const spawn=isOnlineMatch()?netSpawn:{x:0,z:21,yaw:0};
+      const spawn=isOnlineMatch()?netSpawn:(currentMap==='kaldar'?{x:0,z:144,yaw:0}:{x:0,z:21,yaw:0});
       Object.assign(player,{x:spawn.x,z:spawn.z,yaw:spawn.yaw,pitch:0,health:100,ammo:weaponDefs[currentWeapon].mag,reserve:weaponDefs[currentWeapon].reserve,kills:0,shots:0,hits:0,time:360,reloading:false,reloadTimer:0,fireCooldown:0,damageCooldown:0,active:true,paused:false,ended:false,isDead:false,ads:false,recoil:0,bob:0,sprint:false,crouch:false,slideTimer:0,frags:2,fragCooldown:0,stamina:100});
       camera.position.set(player.x,1.7,player.z);camera.rotation.set(0,player.yaw,0);weapon.visible=true;setLoadout(currentWeapon);if(!isOnlineMatch()&&!campaign.active)spawnWave();else if(isOnlineMatch()){netSend({type:'ready'});netSend({type:'state',x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch});}ensureAudio();updateHud();document.getElementById('end-screen').classList.add('hide');document.getElementById('pause-screen').classList.add('hide');document.getElementById('start-screen').classList.add('hide');
       if(matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();
@@ -861,12 +926,12 @@
     document.getElementById('resume').addEventListener('click',togglePause);
 
     function enemyHasSight(x,z){
-      const dx=player.x-x,dz=player.z-z,blocks=currentMap==='signal'?missionEnvironment.colliders:solids;
+      const dx=player.x-x,dz=player.z-z,blocks=activeCollisionBoxes();
       for(const b of blocks){for(let i=1;i<12;i++){const t=i/12,sx=x+dx*t,sz=z+dz*t;if(Math.abs(sx-b.x)<b.hx+.1&&Math.abs(sz-b.z)<b.hz+.1)return false;}}
       return true;
     }
     function chooseEnemyCover(enemy){
-      const p=enemy.group.position,blocks=currentMap==='signal'?missionEnvironment.colliders:solids;
+      const p=enemy.group.position,blocks=activeCollisionBoxes();
       let best=null,bestScore=Infinity;
       for(const b of blocks){
         const awayX=b.x-player.x,awayZ=b.z-player.z;
@@ -1009,7 +1074,81 @@
     updateHud();
     window.__IRON_VEIL_DEBUG__={
       startCampaign:startCampaignMission,
+      ready:true,
       continueDialogue:campaignContinue,
+      runKaldarTraversalAudit:()=>{
+        if(!browserSmokeTest)return {ok:false,reason:'Kaldar traversal audit is only available in browser smoke mode.'};
+        if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not the active map.'};
+        const savedPlayer={...player};
+        const savedKeys={...keys};
+        const savedMove={x:moveX,y:moveY,desktopLocked,fireHeld,lookPointer};
+        const savedCameraPosition=camera.position.clone(),savedCameraRotation=camera.rotation.clone();
+        const savedFireActive=fireButton.classList.contains('active');
+        const collisionChecks={
+          spawn:canMove(0,144),
+          civicPlaza:canMove(0,0),
+          powerGate:canMove(0,112),
+          nearNorthBoundary:canMove(0,149.5),
+          outsideNorthBoundary:!canMove(0,149.6),
+          municipalShellBlocked:!canMove(29,-112),
+          depotBusBlocked:!canMove(-138,-39)
+        };
+        const routeResults=[];
+        let failure=null;
+        try{
+          for(const route of [
+            {id:'central-avenue',x:0},
+            {id:'west-market-street',x:-92},
+            {id:'east-residential-street',x:92}
+          ]){
+            for(const key of Object.keys(keys))delete keys[key];
+            keys.KeyW=true;
+            moveX=0;moveY=0;fireHeld=false;lookPointer=null;desktopLocked=true;
+            Object.assign(player,{x:route.x,z:144,yaw:0,pitch:0,active:true,paused:false,ended:false,isDead:false,
+              sprint:false,crouch:false,slideTimer:0,stamina:100,health:100,time:360,
+              fireCooldown:0,damageCooldown:0,reloading:false,reloadTimer:0,ads:false,recoil:0});
+            camera.position.set(player.x,1.68,player.z);
+            camera.rotation.set(0,player.yaw,0,'YXZ');
+            let frames=0;
+            while(frames<3500&&player.z>-144&&!player.ended){
+              update(1/60);
+              frames++;
+            }
+            keys.KeyW=false;
+            routeResults.push({
+              route:route.id,
+              start:[route.x,144],
+              finish:[Number(player.x.toFixed(2)),Number(player.z.toFixed(2))],
+              frames,
+              drift:Math.abs(player.x-route.x),
+              ok:player.z<=-143.5&&Math.abs(player.x-route.x)<=.05
+            });
+          }
+        }catch(error){
+          failure=error?.message||String(error);
+        }finally{
+          Object.assign(player,savedPlayer);
+          for(const key of Object.keys(keys))delete keys[key];
+          Object.assign(keys,savedKeys);
+          moveX=savedMove.x;moveY=savedMove.y;desktopLocked=savedMove.desktopLocked;
+          fireHeld=savedMove.fireHeld;lookPointer=savedMove.lookPointer;
+          fireButton.classList.toggle('active',savedFireActive);
+          camera.position.copy(savedCameraPosition);camera.rotation.copy(savedCameraRotation);
+          camera.updateMatrixWorld(true);
+          updateHud();
+        }
+        const checksPass=Object.values(collisionChecks).every(Boolean);
+        const routesPass=routeResults.length===3&&routeResults.every(route=>route.ok);
+        return {
+          ok:!failure&&checksPass&&routesPass,
+          failure,
+          collisionChecks,
+          routes:routeResults,
+          colliderCount:kaldarEnvironment.colliders.length,
+          solidMeshCount:kaldarEnvironment.solidMeshes.length,
+          layout:kaldarEnvironment.snapshot
+        };
+      },
       smokeTouchControls:()=>{
         if(!browserSmokeTest||!player.active||player.paused)return {ok:false,reason:'Touch control test requires active gameplay.'};
         const saved={x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,ammo:player.ammo,reserve:player.reserve,
@@ -1409,6 +1548,8 @@
         return result;
       },
       getState:()=>({
+        map:currentMap,
+        kaldar:kaldarEnvironment?.snapshot||null,
         active:player.active,paused:player.paused,ended:player.ended,campaignActive:campaign.active,campaignStage:campaign.stage,
         objective:campaign.objective,debriefVisible:!document.getElementById('end-screen').classList.contains('hide'),
         rookDogTagsVisible:missionEnvironment.rookDogTagsVisible,rookDogTagsCollected:missionEnvironment.rookDogTagsCollected,
