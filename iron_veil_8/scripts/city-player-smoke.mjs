@@ -163,6 +163,7 @@ try {
   assert.equal(enemySquadAudit.squads.length,3,'Market, Civic Plaza and Clinic fireteams must all be tested.');
   for(const squad of enemySquadAudit.squads){
     assert.equal(squad.allProgressed,true,squad.objective+' fireteam did not make measurable navigation progress.');
+    assert.equal(squad.tacticalSpacing,true,squad.objective+' fireteam did not preserve rifle/flanker engagement spacing.');
     assert.equal(squad.atObjectiveApproach,true,squad.objective+' fireteam did not reach the objective engagement area.');
     assert.equal(squad.members.length,2,squad.objective+' must exercise both rifle and flanker roles.');
     for(const member of squad.members){
