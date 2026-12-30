@@ -132,6 +132,8 @@ try {
   for (const view of objectiveViews) {
     const pose=await page.evaluate(({x,z,direction})=>window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x,z,direction,showWeapon:false}),view);
     assert.equal(pose.ok,true,'Could not set objective approach camera: '+JSON.stringify(view));
+    const expectedYaw={north:0,'north-east':7*Math.PI/4,east:3*Math.PI/2,'south-east':5*Math.PI/4,south:Math.PI,'south-west':3*Math.PI/4,west:Math.PI/2,'north-west':Math.PI/4};
+    assert.ok(Math.abs(pose.yaw-expectedYaw[view.direction])<1e-8,'Objective review camera heading is mirrored: '+JSON.stringify({view,yaw:pose.yaw}));
     await delay(180);
     await page.screenshot({path:join(artifactDir,view.file),fullPage:false});
   }

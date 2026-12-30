@@ -1261,7 +1261,7 @@
       },
       setKaldarReviewPose:({x,z,direction='north',showWeapon=false})=>{
         if(!browserSmokeTest||currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar review camera is unavailable.'};
-        const headings={north:0,'north-east':Math.PI/4,east:Math.PI/2,'south-east':3*Math.PI/4,south:Math.PI,'south-west':5*Math.PI/4,west:3*Math.PI/2,'north-west':7*Math.PI/4};
+        const headings={north:0,'north-east':7*Math.PI/4,east:3*Math.PI/2,'south-east':5*Math.PI/4,south:Math.PI,'south-west':3*Math.PI/4,west:Math.PI/2,'north-west':Math.PI/4};
         if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(headings[direction]))return {ok:false,reason:'Invalid Kaldar review pose.'};
         const yaw=headings[direction];
         Object.assign(player,{x,z,yaw,pitch:0,crouch:false,sprint:false,slideTimer:0});
