@@ -16,6 +16,6 @@ const environmentSource = readFileSync('mission-environment.js', 'utf8');
 checkSource(environmentSource, '.iron-veil-environment-check.mjs', 'Mission environment module');
 const cityEnvironmentSource = readFileSync('city-game-environment.js', 'utf8');
 checkSource(cityEnvironmentSource, '.iron-veil-city-environment-check.mjs', 'Kaldar City game environment module');
-for (const script of ['city-blockout.js', 'scripts/check-city-layout.mjs', 'scripts/vendor-character-assets.mjs', 'scripts/browser-smoke.mjs', 'scripts/city-blockout-smoke.mjs', 'scripts/city-player-smoke.mjs']) {
+for (const script of ['city-blockout.js', 'city-surface-details.js', 'scripts/check-city-layout.mjs', 'scripts/vendor-character-assets.mjs', 'scripts/browser-smoke.mjs', 'scripts/city-blockout-smoke.mjs', 'scripts/city-player-smoke.mjs']) {
   checkSource(readFileSync(script, 'utf8'), '.iron-veil-script-check.mjs', script);
 }
