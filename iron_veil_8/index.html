@@ -1076,6 +1076,74 @@
       startCampaign:startCampaignMission,
       ready:true,
       continueDialogue:campaignContinue,
+      runKaldarSightlineAudit:()=>{
+        if(!browserSmokeTest)return {ok:false,reason:'Sightline audit is only available in browser smoke mode.'};
+        if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not active.'};
+        const raycaster=new THREE.Raycaster();
+        raycaster.near=.2;raycaster.far=100;
+        const routeDefs=[
+          {id:'central-avenue',x:0},
+          {id:'west-market-street',x:-92},
+          {id:'east-residential-street',x:92}
+        ];
+        const stations=[
+          {z:108,direction:'north'},{z:54,direction:'north'},
+          {z:0,direction:'north'},{z:0,direction:'south'},
+          {z:-54,direction:'south'},{z:-108,direction:'south'}
+        ];
+        const angles=[-18,-9,0,9,18];
+        const samples=[];
+        scene.updateMatrixWorld(true);
+        for(const route of routeDefs)for(const station of stations){
+          const yaw=station.direction==='north'?0:Math.PI;
+          const origin=new THREE.Vector3(route.x,1.68,station.z);
+          const rays=angles.map(degrees=>{
+            const angle=yaw+degrees*Math.PI/180;
+            const direction=new THREE.Vector3(Math.sin(angle),0,-Math.cos(angle)).normalize();
+            raycaster.set(origin,direction);
+            const hit=raycaster.intersectObjects(kaldarEnvironment.solidMeshes,false)
+              .find(item=>item.distance>.35);
+            return {
+              angleDegrees:degrees,
+              distance:Number((hit?.distance??raycaster.far).toFixed(2)),
+              blocked:!!hit,
+              blocker:hit?.object?.name||null
+            };
+          });
+          samples.push({
+            route:route.id,
+            x:route.x,
+            z:station.z,
+            direction:station.direction,
+            centreDistance:rays[2].distance,
+            fanDistances:rays.map(ray=>ray.distance),
+            firstBlockers:rays.filter(ray=>ray.blocked).map(ray=>({angle:ray.angleDegrees,name:ray.blocker,distance:ray.distance}))
+          });
+        }
+        const openCentre=samples.filter(sample=>sample.centreDistance>=60).length;
+        return {
+          ok:true,
+          method:'horizontal eye-height raycasts from y=1.68m against live Kaldar solid meshes',
+          maxDistance:raycaster.far,
+          samples:samples.length,
+          rays:samples.length*angles.length,
+          openCentreSightlinesOver60m:openCentre,
+          longestMeasuredCentreSightline:Number(Math.max(...samples.map(sample=>sample.centreDistance)).toFixed(2)),
+          averageCentreSightline:Number((samples.reduce((sum,sample)=>sum+sample.centreDistance,0)/samples.length).toFixed(2)),
+          samples
+        };
+      },
+      setKaldarReviewPose:({x,z,direction='north'})=>{
+        if(!browserSmokeTest||currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar review camera is unavailable.'};
+        if(!Number.isFinite(x)||!Number.isFinite(z)||!['north','south'].includes(direction))return {ok:false,reason:'Invalid Kaldar review pose.'};
+        const yaw=direction==='north'?0:Math.PI;
+        Object.assign(player,{x,z,yaw,pitch:0,crouch:false,sprint:false,slideTimer:0});
+        camera.position.set(x,1.68,z);
+        camera.rotation.set(0,yaw,0,'YXZ');
+        camera.updateMatrixWorld(true);
+        updateHud();
+        return {ok:true,eyeHeight:1.68,x,z,direction,yaw};
+      },
       runKaldarTraversalAudit:()=>{
         if(!browserSmokeTest)return {ok:false,reason:'Kaldar traversal audit is only available in browser smoke mode.'};
         if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not the active map.'};
