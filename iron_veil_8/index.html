@@ -1121,6 +1121,7 @@
           });
         }
         const openCentre=samples.filter(sample=>sample.centreDistance>=60).length;
+        const flankRaysBlockedWithin60m=samples.reduce((total,sample)=>total+sample.fanDistances.filter((distance,index)=>index!==2&&distance<60).length,0);
         return {
           ok:true,
           method:'horizontal eye-height raycasts from y=1.68m against live Kaldar solid meshes',
@@ -1128,6 +1129,7 @@
           samples:samples.length,
           rays:samples.length*angles.length,
           openCentreSightlinesOver60m:openCentre,
+          flankRaysBlockedWithin60m,
           longestMeasuredCentreSightline:Number(Math.max(...samples.map(sample=>sample.centreDistance)).toFixed(2)),
           averageCentreSightline:Number((samples.reduce((sum,sample)=>sum+sample.centreDistance,0)/samples.length).toFixed(2)),
           samples
