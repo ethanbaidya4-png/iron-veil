@@ -273,7 +273,8 @@ export function createKaldarEnvironment(THREE, scene, layout) {
       case 'bus':
       case 'ambulance':
       case 'car':
-        addVehicle(prop,prop.type);
+      case 'roadside-car':
+        addVehicle(prop,prop.type==='roadside-car'?'car':prop.type);
         break;
       case 'bus-shelter':
         for(const dx of [-w*.46,w*.46])for(const dz of [-d*.42,d*.42])
