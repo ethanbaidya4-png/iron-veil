@@ -68,7 +68,7 @@ try {
   await page.click('#deploy');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState?.();
-    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 82;
+    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 90;
   }, undefined, { timeout: 30000 });
 
   const before = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
@@ -77,8 +77,8 @@ try {
   assert.equal(before.kaldar?.districts, 9, 'Kaldar must load all nine districts.');
   assert.equal(before.kaldar?.streets, 14, 'Kaldar must load the 14-segment road network.');
   assert.equal(before.kaldar?.buildings, 18, 'Kaldar must load all 18 building shells.');
-  assert.equal(before.kaldar?.props, 82, 'Kaldar must load all 82 placed Level 0 props.');
-  assert.equal(before.kaldar?.collidableProps, 81, '81 props must supply collision rectangles.');
+  assert.equal(before.kaldar?.props, 90, 'Kaldar must load all 90 placed Level 0 props.');
+  assert.equal(before.kaldar?.collidableProps, 89, '89 props must supply collision rectangles.');
   assert.equal(before.kaldar?.surfaceDetails?.crosswalks, 6, 'Live Kaldar needs six marked main-route crossings.');
   assert.equal(before.kaldar?.surfaceDetails?.clinicBayOutlines, 4, 'Live clinic bay markings are missing.');
   assert.equal(before.kaldar?.surfaceDetails?.powerGateHazards, 12, 'Live power-yard gate markings are missing.');
@@ -91,6 +91,7 @@ try {
   const sightlineAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarSightlineAudit());
   assert.equal(sightlineAudit.ok, true, 'Kaldar eye-height sightline raycast failed: ' + JSON.stringify(sightlineAudit));
   assert.equal(sightlineAudit.samples.length, 18, 'Sightline audit must sample six stations on each primary route.');
+  assert.ok(sightlineAudit.flankRaysBlockedWithin60m >= 14, 'Roadside hard cover must interrupt flank sightlines within 60 m.');
   assert.equal(sightlineAudit.rays, 90, 'Sightline audit must cast five forward-cone rays at every station.');
   const sightlineViews = [
     {file:'city-01-sightline-central-north.png',x:0,z:0,direction:'north'},
