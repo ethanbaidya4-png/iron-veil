@@ -506,6 +506,7 @@
 
 
     // Weapon model parented to the camera.
+    let hideWeaponForReview=false;
     const weapon = new THREE.Group(); camera.add(weapon);
     const gunBody = new THREE.Mesh(new THREE.BoxGeometry(.19,.22,.72),materials.black); gunBody.position.set(.28,-.24,-.58); weapon.add(gunBody);
     const receiver = new THREE.Mesh(new THREE.BoxGeometry(.205,.115,.32),materials.blue2); receiver.position.set(.28,-.18,-.49); weapon.add(receiver);
@@ -836,7 +837,7 @@
       for(const e of enemies)scene.remove(e.group);enemies.length=0;for(const fx of effects){scene.remove(fx.obj);fx.geo.dispose();fx.mat.dispose();}effects.length=0;
       const spawn=isOnlineMatch()?netSpawn:(currentMap==='kaldar'?{x:0,z:144,yaw:0}:{x:0,z:21,yaw:0});
       Object.assign(player,{x:spawn.x,z:spawn.z,yaw:spawn.yaw,pitch:0,health:100,ammo:weaponDefs[currentWeapon].mag,reserve:weaponDefs[currentWeapon].reserve,kills:0,shots:0,hits:0,time:360,reloading:false,reloadTimer:0,fireCooldown:0,damageCooldown:0,active:true,paused:false,ended:false,isDead:false,ads:false,recoil:0,bob:0,sprint:false,crouch:false,slideTimer:0,frags:2,fragCooldown:0,stamina:100});
-      camera.position.set(player.x,1.7,player.z);camera.rotation.set(0,player.yaw,0);weapon.visible=true;setLoadout(currentWeapon);if(!isOnlineMatch()&&!campaign.active)spawnWave();else if(isOnlineMatch()){netSend({type:'ready'});netSend({type:'state',x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch});}ensureAudio();updateHud();document.getElementById('end-screen').classList.add('hide');document.getElementById('pause-screen').classList.add('hide');document.getElementById('start-screen').classList.add('hide');
+      camera.position.set(player.x,1.7,player.z);camera.rotation.set(0,player.yaw,0);hideWeaponForReview=false;weapon.visible=true;setLoadout(currentWeapon);if(!isOnlineMatch()&&!campaign.active)spawnWave();else if(isOnlineMatch()){netSend({type:'ready'});netSend({type:'state',x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch});}ensureAudio();updateHud();document.getElementById('end-screen').classList.add('hide');document.getElementById('pause-screen').classList.add('hide');document.getElementById('start-screen').classList.add('hide');
       if(matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();
     }
 
@@ -1046,7 +1047,7 @@
       const stanceY=sliding?1.02:crouched?1.22:1.68;camera.position.set(player.x,stanceY+(moving?Math.sin(player.bob)*.035:Math.sin(player.bob)*.008),player.z);
       camera.rotation.set(player.pitch-player.recoil,player.yaw,0,'YXZ');player.recoil=Math.max(0,player.recoil-dt*.48);
       const inspectPhase=weaponAction==='inspect'?1-weaponActionTimer/1.55:0;const inspectBlend=weaponAction==='inspect'?Math.sin(Math.max(0,Math.min(1,inspectPhase))*Math.PI):0;const reloadProgress=player.reloading?Math.max(0,Math.min(1,1-player.reloadTimer/weaponDefs[currentWeapon].reload)):0;
-      const adsBlend=player.ads?1:0;const fireKick=player.firePose||0;weapon.visible=true;
+      const adsBlend=player.ads?1:0;const fireKick=player.firePose||0;weapon.visible=!hideWeaponForReview;
       weapon.position.x=(moving?Math.sin(player.bob*.5)*.012:Math.sin(performance.now()*.0012)*.0025)+inspectBlend*.13-adsBlend*.17;
       weapon.position.y=-.012+(moving?Math.sin(player.bob)*.012:Math.sin(performance.now()*.0017)*.003)+inspectBlend*.045+adsBlend*.075+fireKick*.045;
       weapon.position.z=-adsBlend*.1+fireKick*.035;
@@ -1143,6 +1144,7 @@
         camera.position.set(x,1.68,z);
         camera.rotation.set(0,yaw,0,'YXZ');
         camera.updateMatrixWorld(true);
+        hideWeaponForReview=!showWeapon;
         weapon.visible=!!showWeapon;
         updateHud();
         return {ok:true,eyeHeight:1.68,x,z,direction,yaw,weaponVisible:weapon.visible};
