@@ -275,28 +275,54 @@ function addVehicle(prop, kind) {
   const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
   const bus=kind==='bus',ambulance=kind==='ambulance';
   const bodyMat=bus?materials.props.bus:ambulance?materials.props.ambulance:materials.props.vehicle;
-  const bodyHeight=bus?h*.7:h*.54;
-  addBox(propGroup,w,bodyHeight,d,x,bodyHeight*.5+.32,z,bodyMat,prop.id+'_BODY');
-  const cabinW=bus?w*.52:w*.54,cabinH=bus?h*.3:h*.38;
-  addBox(propGroup,cabinW,cabinH,d*.84,x+w*.08,bodyHeight+.32+cabinH*.5,z,bodyMat,prop.id+'_CABIN');
   const windowMat=materials.props.glass;
-  const windowCount=bus?5:3;
-  for(let i=0;i<windowCount;i++){
-    const px=x-w*.36+i*(w*.72/Math.max(1,windowCount-1));
-    addBox(propGroup,bus?1.05:.72,cabinH*.5,.06,px,bodyHeight+.32+cabinH*.53,z+d*.43,windowMat,prop.id+'_WINDOW_'+i);
+
+  if(bus){
+    addBox(propGroup,w,.18,d,x,.34,z,materials.props.darkMetal,prop.id+'_CHASSIS');
+    addBox(propGroup,w,h*.79,d,x,h*.425,z,bodyMat,prop.id+'_COACH_BODY');
+    addBox(propGroup,w*.96,.12,d*.92,x,h*.84,z,materials.props.metal,prop.id+'_ROOF_RAIL');
+    for(const side of [-1,1]){
+      for(let i=0;i<5;i++){
+        const px=x-w*.36+i*(w*.72/4);
+        addBox(propGroup,1.02,.82,.07,px,2.05,z+side*(d*.5+.035),windowMat,prop.id+'_SIDE_WINDOW_'+side+'_'+i);
+      }
+      addBox(propGroup,.08,1.12,d*.72,x-w*.11,1.98,z+side*(d*.5+.05),materials.props.glass,prop.id+'_DOOR_GLASS_'+side);
+      addBox(propGroup,.18,.09,d*.75,x-w*.11,1.38,z+side*(d*.5+.055),materials.props.safety,prop.id+'_DOOR_STEP_'+side);
+    }
+    addBox(propGroup,.07,1.12,d*.7,x+w*.5+.035,1.98,z,windowMat,prop.id+'_FRONT_WINDSCREEN');
+    addBox(propGroup,.07,.82,d*.58,x-w*.5-.035,2.05,z,windowMat,prop.id+'_REAR_WINDOW');
+    for(const dz of [-d*.38,d*.38]){
+      addBox(propGroup,.1,.2,.5,x+w*.5+.06,.92,z+dz,materials.props.safety,prop.id+'_HEADLIGHT');
+      addBox(propGroup,.1,.18,.42,x-w*.5-.06,.9,z+dz,materials.props.red,prop.id+'_TAIL_LIGHT');
+    }
+    for(const dx of [-w*.31,w*.31])for(const dz of [-d*.44,d*.44]){
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,14),materials.props.tire);
+      wheel.rotation.x=Math.PI/2;wheel.position.set(x+dx,.49,z+dz);wheel.name=prop.id+'_WHEEL';propGroup.add(wheel);
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.295,12),materials.props.metal);
+      hub.rotation.x=Math.PI/2;hub.position.copy(wheel.position);propGroup.add(hub);
+    }
+    addBox(propGroup,1.05,.22,.42,x-w*.12,h-.08,z,materials.props.darkMetal,prop.id+'_ROOF_AC');
+    addBox(propGroup,1.0,.25,.12,x+w*.18,h*.8,z-d*.5-.06,materials.props.safety,prop.id+'_ROUTE_SIGN');
+    return;
   }
-  const wheelRadius=bus?.52:.38;
-  for(const dx of [-w*.31,w*.31])for(const dz of [-d*.48,d*.48]){
+
+  const bodyHeight=h*.54;
+  addBox(propGroup,w,bodyHeight,d,x,bodyHeight*.5+.32,z,bodyMat,prop.id+'_BODY');
+  const cabinW=w*.54,cabinH=h*.38;
+  addBox(propGroup,cabinW,cabinH,d*.84,x+w*.08,bodyHeight+.32+cabinH*.5,z,bodyMat,prop.id+'_CABIN');
+  for(let i=0;i<3;i++){
+    const px=x-w*.36+i*(w*.72/2);
+    addBox(propGroup,.72,cabinH*.5,.06,px,bodyHeight+.32+cabinH*.53,z+d*.43,windowMat,prop.id+'_WINDOW_'+i);
+  }
+  const wheelRadius=.38;
+  for(const dx of [-w*.31,w*.31])for(const dz of [-d*.42,d*.42]){
     const wheel=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.28,12),materials.props.tire);
-    wheel.rotation.x=Math.PI/2;wheel.position.set(x+dx,wheelRadius+.14,z+dz);
-    wheel.name=prop.id+'_WHEEL';propGroup.add(wheel);
+    wheel.rotation.x=Math.PI/2;wheel.position.set(x+dx,wheelRadius+.14,z+dz);wheel.name=prop.id+'_WHEEL';propGroup.add(wheel);
   }
   if(ambulance){
     addBox(propGroup,w*.74,.2,.05,x,bodyHeight*.68,z-d*.505,materials.props.red,prop.id+'_RED_STRIPE');
     addBox(propGroup,.8,.12,.34,x,h-.2,z,materials.props.red,prop.id+'_LIGHTBAR');
-  }
-  if(bus){
-    for(let i=0;i<3;i++)addBox(propGroup,.12,.16,d*.7,x-w*.42+i*.22,h*.55,z,materials.props.safety,prop.id+'_BAY_MARK_'+i);
+    addBox(propGroup,.15,.3,.07,x-w*.24,bodyHeight*.73,z-d*.52,materials.props.red,prop.id+'_MEDICAL_MARK');
   }
 }
 function addContainer(prop) {
@@ -317,14 +343,24 @@ function addPalletStack(prop) {
 }
 function addForklift(prop) {
   const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
-  addBox(propGroup,w*.84,.72,d*.72,x,.48,z,materials.props.safety,prop.id+'_BODY');
-  addBox(propGroup,w*.44,.92,d*.62,x-w*.04,1.18,z,materials.props.metal,prop.id+'_CABIN');
-  for(const dx of [-w*.3,w*.3])for(const dz of [-d*.32,d*.32]){
-    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.25,10),materials.props.tire);
-    wheel.rotation.x=Math.PI/2;wheel.position.set(x+dx,.34,z+dz);propGroup.add(wheel);
+  addBox(propGroup,w*.82,.58,d*.5,x,.42,z-d*.12,materials.props.safety,prop.id+'_BODY');
+  addBox(propGroup,w*.56,.82,d*.35,x,.91,z-d*.18,materials.props.metal,prop.id+'_ENGINE');
+  addBox(propGroup,w*.34,.58,d*.34,x,.88,z-d*.12,materials.props.darkMetal,prop.id+'_SEAT');
+  for(const dx of [-w*.36,w*.36]){
+    addBox(propGroup,.1,h*.72,.1,x+dx,h*.48,z-d*.12,materials.props.darkMetal,prop.id+'_GUARD_POST');
   }
-  addBox(propGroup,.16,h-0.25,.16,x+w*.34,h/2,z+d*.18,materials.props.darkMetal,prop.id+'_MAST');
-  addBox(propGroup,w*.72,.14,.18,x+w*.34,.28,z-d*.55,materials.props.darkMetal,prop.id+'_FORKS');
+  addBox(propGroup,w*.82,.12,d*.48,x,h*.83,z-d*.12,materials.props.darkMetal,prop.id+'_OVERHEAD_GUARD');
+  for(const dx of [-w*.34,w*.34]){
+    addBox(propGroup,.11,h*.82,.13,x+dx,h*.42,z+d*.37,materials.props.darkMetal,prop.id+'_MAST');
+    addBox(propGroup,.14,.12,.18,x+dx,h*.84,z+d*.37,materials.props.safety,prop.id+'_MAST_CAP');
+    addBox(propGroup,.1,.1,d*.52,x+dx,.16,z+d*.48,materials.props.darkMetal,prop.id+'_FORK');
+  }
+  addBox(propGroup,w*.82,.12,.13,x,.2,z+d*.45,materials.props.metal,prop.id+'_CARRIAGE');
+  for(const dx of [-w*.34,w*.34])for(const dz of [-d*.28,d*.24]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.18,12),materials.props.tire);
+    wheel.rotation.z=Math.PI/2;wheel.position.set(x+dx,.26,z+dz);
+    wheel.name=prop.id+'_WHEEL';propGroup.add(wheel);
+  }
 }
 function addSecurityFence(prop) {
   const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
