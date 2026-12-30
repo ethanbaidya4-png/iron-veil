@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const layout = JSON.parse(readFileSync(new URL('../city-level-01-layout.json', import.meta.url), 'utf8'));
-const expected = { districts: 9, streets: 14, buildings: 18, objectives: 7, props: 82 };
+const expected = { districts: 9, streets: 14, buildings: 18, objectives: 7, props: 90 };
 assert.equal(layout.mapId, 'CITY-01-KALDAR', 'Unexpected city map ID.');
 assert.equal(layout.units, 'metres', 'City layout must use metres.');
 assert.equal(layout.origin?.meaning, 'Civic Plaza centre', 'City origin must remain at Civic Plaza.');
@@ -169,11 +169,12 @@ for (const { prop, rect } of propFootprints) {
 assert.equal(layout.props.filter(prop=>prop.type==='market-crate').length,3,'Old Market must contain three measured produce crates.');
 assert.equal(layout.props.filter(prop=>prop.type==='roadside-planter').length,14,'Level 0 must contain fourteen measured roadside cover planters.');
 assert.equal(layout.props.filter(prop=>prop.type==='roadside-planter'&&prop.collider&&prop.coverClass==='hard').length,14,'Roadside planters must be hard cover with collision.');
+assert.equal(layout.props.filter(prop=>prop.type==='roadside-car'&&prop.collider&&prop.coverClass==='hard').length,8,'Eight roadside vehicles must be hard cover with collision.');
 assert.equal(layout.props.filter(prop=>prop.type==='market-crate'&&prop.collider&&prop.coverClass==='soft').length,3,'Market crates must be soft cover with collision.');
 assert.equal(propsByDistrict.size, 9, 'Every district must receive Level 0 ground props.');
-assert.equal(layout.props.filter(prop => prop.coverClass !== 'none').length, 53,
+assert.equal(layout.props.filter(prop => prop.coverClass !== 'none').length, 61,
   'The Level 0 detail pass must contain 53 hard/soft cover pieces.');
-assert.equal(layout.props.filter(prop => prop.collider).length, 81,
+assert.equal(layout.props.filter(prop => prop.collider).length, 89,
   'The Level 0 detail pass must expose 81 collision candidates (gantry is visual-only).');
 
 const adjacency = new Map(layout.streets.map(street => [street.id, new Set()]));
@@ -219,6 +220,7 @@ console.log('Kaldar City layout validation passed:', JSON.stringify({
   coverProps: layout.props.filter(prop => prop.coverClass !== 'none').length,
   marketCrates: layout.props.filter(prop=>prop.type==='market-crate').length,
   roadsideCoverPlanters: layout.props.filter(prop=>prop.type==='roadside-planter').length,
+  roadsideCoverVehicles: layout.props.filter(prop=>prop.type==='roadside-car').length,
   colliderProps: layout.props.filter(prop => prop.collider).length,
   districtsWithProps: propsByDistrict.size,
   connectedStreetNetwork: seen.size,
