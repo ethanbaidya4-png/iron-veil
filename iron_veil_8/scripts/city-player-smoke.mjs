@@ -88,6 +88,16 @@ try {
     fullPage: false
   });
 
+  const keyboardStart = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  await page.keyboard.down('w');
+  await delay(650);
+  await page.keyboard.up('w');
+  const keyboardEnd = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  const keyboardDistance = Math.hypot(keyboardEnd.x-keyboardStart.x,keyboardEnd.z-keyboardStart.z);
+  assert.ok(keyboardDistance>=2.0, 'Playable Kaldar encounter did not respond to real desktop W-key movement: '+JSON.stringify({keyboardStart,keyboardEnd,keyboardDistance}));
+  console.log('Kaldar playable encounter keyboard movement:',JSON.stringify({start:[keyboardStart.x,keyboardStart.z],finish:[keyboardEnd.x,keyboardEnd.z],distance:Number(keyboardDistance.toFixed(2))}));
+  await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
+
   const sightlineAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarSightlineAudit());
   assert.equal(sightlineAudit.ok, true, 'Kaldar eye-height sightline raycast failed: ' + JSON.stringify(sightlineAudit));
   assert.equal(sightlineAudit.samples.length, 18, 'Sightline audit must sample six stations on each primary route.');
@@ -176,6 +186,23 @@ try {
     }
   }
   console.log('Kaldar enemy squad navigation audit:',JSON.stringify(enemySquadAudit));
+  const friendlySquadAudit=await page.evaluate(()=>window.__IRON_VEIL_DEBUG__.runKaldarFriendlySquadNavigationAudit());
+  assert.equal(friendlySquadAudit.ok,true,'Kaldar friendly squad navigation failed: '+JSON.stringify(friendlySquadAudit));
+  assert.equal(friendlySquadAudit.companionCount,2,'Kaldar must deploy Rook and Elena as two friendly companions.');
+  assert.equal(friendlySquadAudit.squads.length,3,'Friendly formation must be tested at Market, Civic Plaza and Clinic.');
+  for(const squad of friendlySquadAudit.squads){
+    assert.equal(squad.ok,true,squad.objective+' companion formation failed: '+JSON.stringify(squad));
+    assert.equal(squad.members.length,2,squad.objective+' must exercise both friendly companions.');
+    assert.ok(squad.formationSpacing>=3.5&&squad.formationSpacing<=8.5,squad.objective+' companions lost left/right formation spacing.');
+    for(const member of squad.members){
+      assert.ok(member.distanceFromSpawn>=18,member.callsign+' did not navigate across Kaldar to '+squad.objective+'.');
+      assert.ok(member.distanceToFormation<=3.8,member.callsign+' failed to reach formation at '+squad.objective+'.');
+      assert.ok(member.distanceToPlayer<=9,member.callsign+' fell too far behind at '+squad.objective+'.');
+      assert.ok(member.pathRebuilds>0,member.callsign+' did not use collision-grid routefinding.');
+      assert.equal(member.pathFailures,0,member.callsign+' reported a navigation path failure.');
+    }
+  }
+  console.log('Kaldar friendly squad navigation audit:',JSON.stringify(friendlySquadAudit));
 
   await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
   const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());

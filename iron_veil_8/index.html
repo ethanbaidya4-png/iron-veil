@@ -268,7 +268,7 @@
       <div class="rule"></div>
       <div class="brief">Or enter the existing <strong>multiplayer prototype</strong> below. Team Deathmatch and Domination remain available while the story campaign is being built.</div>
       <div class="select-grid">
-        <div class="loadout-row"><label for="map-select">COMBAT ZONE</label><select id="map-select" class="loadout-select"><option value="dust">DUST DISTRICT</option><option value="harbor">TIDEBREAK PORT</option><option value="whiteout">WHITEOUT RANGE</option><option value="foundry">FOUNDRY NEXUS</option><option value="citadel">CITADEL COMPLEX</option><option value="metroplex">METROPLEX</option><option value="kaldar">KALDAR CITY · LEVEL 0 SOLO TEST</option></select></div>
+        <div class="loadout-row"><label for="map-select">COMBAT ZONE</label><select id="map-select" class="loadout-select"><option value="dust">DUST DISTRICT</option><option value="harbor">TIDEBREAK PORT</option><option value="whiteout">WHITEOUT RANGE</option><option value="foundry">FOUNDRY NEXUS</option><option value="citadel">CITADEL COMPLEX</option><option value="metroplex">METROPLEX</option><option value="kaldar">KALDAR CITY · LEVEL 0 ENCOUNTER TEST</option></select></div>
         <div class="loadout-row"><label for="mode-select">GAME MODE</label><select id="mode-select" class="loadout-select"><option value="tdm">TEAM DEATHMATCH</option><option value="domination">DOMINATION</option></select></div>
       </div>
       <div class="map-note" id="map-note">OPEN MID LANES · LONG SIGHTLINES · MULTI-LEVEL COVER</div>
@@ -436,6 +436,7 @@
     function clearMapDecor(){for(const child of [...mapDecorGroup.children]){mapDecorGroup.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}for(const b of mapSolidBoxes){const i=solids.indexOf(b);if(i>=0)solids.splice(i,1);}mapSolidBoxes.length=0;}
     function mapBlock(x,y,z,sx,sy,sz,color,collide=true){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.82,metalness:.18}));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;mapDecorGroup.add(mesh);if(collide){const b={x,z,hx:sx/2,hz:sz/2};solids.push(b);mapSolidBoxes.push(b);}return mesh;}
     function applyMapTheme(id){
+      clearFriendlySquad();
       currentMap=['dust','harbor','whiteout','foundry','citadel','metroplex','kaldar'].includes(id)?id:'dust';
       if (kaldarEnvironment) {
         kaldarEnvironment.dispose();
@@ -448,7 +449,7 @@
       ground.visible = !isKaldar;
       grid.visible = !isKaldar;
       const label={dust:'DUST DISTRICT',harbor:'TIDEBREAK PORT',whiteout:'WHITEOUT RANGE',foundry:'FOUNDRY NEXUS',citadel:'CITADEL COMPLEX',metroplex:'METROPLEX',kaldar:'KALDAR CITY'};
-      const note={dust:'OPEN MID LANES · LONG SIGHTLINES · BROKEN CONCRETE COVER',harbor:'CONTAINER MAZE · CRANE GANTRIES · TIGHT FLANK ROUTES',whiteout:'SNOW BERMS · RADAR BUNKER · LOW-VISIBILITY APPROACHES',foundry:'SMELTER FLOOR · PIPE BRIDGES · HOT-ZONE CHOKEPOINTS',citadel:'FORTIFIED COURTYARDS · TWIN WALLS · CENTRAL KEEP',metroplex:'TRANSIT HUB · CONCOURSE LANES · SERVICE TUNNELS',kaldar:'300 M CITY GROUND TEST · SOLO TRAVERSAL · ENEMY AI PENDING'};
+      const note={dust:'OPEN MID LANES · LONG SIGHTLINES · BROKEN CONCRETE COVER',harbor:'CONTAINER MAZE · CRANE GANTRIES · TIGHT FLANK ROUTES',whiteout:'SNOW BERMS · RADAR BUNKER · LOW-VISIBILITY APPROACHES',foundry:'SMELTER FLOOR · PIPE BRIDGES · HOT-ZONE CHOKEPOINTS',citadel:'FORTIFIED COURTYARDS · TWIN WALLS · CENTRAL KEEP',metroplex:'TRANSIT HUB · CONCOURSE LANES · SERVICE TUNNELS',kaldar:'LEVEL 0 CITY ENCOUNTER · SIX HOSTILES · ROOK + ELENA SUPPORT'};
       if(currentMap==='kaldar'){
         scene.background.setHex(0x8a9a95);
         scene.fog.color.setHex(0x8a9a95);
@@ -539,9 +540,11 @@
     };
     let currentWeapon='assault', weaponAction='idle', weaponActionTimer=0;
     const player={x:0,z:21,yaw:0,pitch:0,health:100,ammo:30,reserve:150,kills:0,shots:0,hits:0,time:360,reloading:false,reloadTimer:0,fireCooldown:0,damageCooldown:0,active:false,paused:false,ended:false,isDead:false,ads:false,recoil:0,bob:0,sprint:false,crouch:false,slideTimer:0,frags:2,fragCooldown:0,stamina:100};
-    const enemies=[]; const effects=[];
+    const enemies=[]; const friendlySquad=[]; const effects=[];
     const darkBot=mat(0x222a2b,.8,.08), armor=mat(0x343f3d,.7,.15), helmet=mat(0x1c2929,.58,.2), visor=new THREE.MeshStandardMaterial({color:0xb34f37,emissive:0x4a1009,roughness:.32});
-    function makeEnemy(x,z,role=null,squadId=null){
+    const friendlyArmor=mat(0x426878,.66,.2),friendlyDark=mat(0x1d3441,.76,.16),friendlyHelmet=mat(0x213946,.55,.24);
+    const friendlyVisor=new THREE.MeshStandardMaterial({color:0x79e8ef,emissive:0x16515a,emissiveIntensity:.8,roughness:.3});
+    function makeEnemy(x,z,role=null,squadId=null,team='hostile',callsign=null){
       const group=new THREE.Group(); group.position.set(x,0,z); scene.add(group);
       const torso=new THREE.Mesh(new THREE.BoxGeometry(.62,.8,.34),armor);torso.position.y=1.14;torso.castShadow=true;group.add(torso);
       const vest=new THREE.Mesh(new THREE.BoxGeometry(.65,.42,.37),darkBot);vest.position.set(0,1.18,-.015);group.add(vest);
@@ -559,9 +562,115 @@
       const muzzleFlash=new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:0xffc46c,transparent:true,opacity:.9}));
       muzzleFlash.position.set(.22,1.02,-.68);muzzleFlash.visible=false;group.add(muzzleFlash);
       const muzzleLight=new THREE.PointLight(0xffa24d,0,3,2);muzzleLight.position.copy(muzzleFlash.position);group.add(muzzleLight);
+      if(team==='friendly'){
+        torso.material=friendlyArmor;shoulderL.material=friendlyArmor;shoulderR.material=friendlyArmor;
+        vest.material=friendlyDark;head.material=friendlyHelmet;face.material=friendlyVisor;
+        kneeL.material=friendlyDark;kneeR.material=friendlyDark;
+        for(const rig of [armL,armR,legL,legR])for(const part of rig.children)part.material=friendlyDark;
+        const teamMarker=new THREE.Mesh(new THREE.OctahedronGeometry(.15,0),new THREE.MeshBasicMaterial({color:0x65e8f2}));
+        teamMarker.name='FRIENDLY_TEAM_MARKER';teamMarker.position.set(0,2.12,0);group.add(teamMarker);
+        const shoulderLight=new THREE.PointLight(0x55e5f2,.5,4);shoulderLight.position.set(0,1.58,.22);group.add(shoulderLight);
+      }
       group.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,deadTimer:0,deathDuration:.85,hitTimer:0,ammo:24,reloadTimer:0,armL,armR,legL,legR,torso,head,gun,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:role|| (Math.random()<.34?'flanker':'rifle'),squadId:squadId||null,coverTarget:null,state:'search',navPath:[],navIndex:0,navGoal:null,navTimer:0,navVisited:0,navRepathCount:0,navFailures:0,navBlockedFrames:0,navTravelled:0,flankVector:null,flankReference:null};
-      enemies.push(enemy); return enemy;
+      const enemy={group,hp:100,maxHp:100,fire:.7+Math.random(),phase:Math.random()*6.28,speed:1.25+Math.random()*.55,alive:true,deadTimer:0,deathDuration:.85,hitTimer:0,ammo:24,reloadTimer:0,armL,armR,legL,legR,torso,head,gun,muzzleFlash,muzzleLight,flashTimer:0,aimTimer:0,strafeDir:Math.random()<.5?-1:1,role:role|| (Math.random()<.34?'flanker':'rifle'),squadId:squadId||null,team,friendly:team==='friendly',callsign:callsign||null,coverTarget:null,state:'search',navPath:[],navIndex:0,navGoal:null,navTimer:0,navVisited:0,navRepathCount:0,navFailures:0,navBlockedFrames:0,navTravelled:0,flankVector:null,flankReference:null,followPath:[],followIndex:0,followGoal:null,followResolvedGoal:null,followTimer:0,followRepathCount:0,followFailures:0,followBlockedFrames:0,followTravelled:0,formationSide:role==='flanker'?1:-1};
+      if(team==='friendly')friendlySquad.push(enemy);else enemies.push(enemy);
+      return enemy;
+    }
+    function clearFriendlySquad(){
+      for(const ally of friendlySquad)if(ally.group.parent)ally.group.parent.remove(ally.group);
+      friendlySquad.length=0;
+    }
+    function friendlyFormationGoal(ally){
+      const forwardX=-Math.sin(player.yaw),forwardZ=-Math.cos(player.yaw);
+      const rightX=Math.cos(player.yaw),rightZ=-Math.sin(player.yaw);
+      const side=ally.formationSide||1;
+      return {x:player.x-forwardX*4.4+rightX*side*2.65,z:player.z-forwardZ*4.4+rightZ*side*2.65};
+    }
+    function spawnFriendlySquad(){
+      clearFriendlySquad();
+      if(currentMap!=='kaldar'||isOnlineMatch()||!kaldarEnvironment)return [];
+      const roster=[{callsign:'ROOK',role:'rifle',side:-1},{callsign:'ELENA',role:'flanker',side:1}];
+      for(const member of roster){
+        const forwardX=-Math.sin(player.yaw),forwardZ=-Math.cos(player.yaw);
+        const rightX=Math.cos(player.yaw),rightZ=-Math.sin(player.yaw);
+        let x=player.x-forwardX*4.4+rightX*member.side*2.65;
+        let z=player.z-forwardZ*4.4+rightZ*member.side*2.65;
+        if(!canMove(x,z)){
+          let best=null,bestDistance=Infinity;
+          for(let radius=1;radius<=6;radius++){
+            for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+              if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
+              const candidateX=x+dx*1.5,candidateZ=z+dz*1.5;
+              if(!canMove(candidateX,candidateZ))continue;
+              const distance=(candidateX-x)**2+(candidateZ-z)**2;
+              if(distance<bestDistance){bestDistance=distance;best={x:candidateX,z:candidateZ};}
+            }
+            if(best)break;
+          }
+          if(best){x=best.x;z=best.z;}
+        }
+        const ally=makeEnemy(x,z,member.role,'PLAYER-FIRETEAM','friendly',member.callsign);
+        ally.formationSide=member.side;ally.speed=3.8;ally.state='follow';
+        ally.group.rotation.y=player.yaw;
+      }
+      return friendlySquad;
+    }
+    function updateFriendlySquad(dt){
+      if(currentMap!=='kaldar'||isOnlineMatch()||!friendlySquad.length)return;
+      for(const ally of friendlySquad){
+        if(!ally.alive)continue;
+        const p=ally.group.position,goal=friendlyFormationGoal(ally);
+        const goalDistance=Math.hypot(goal.x-p.x,goal.z-p.z);
+        ally.followTimer=Math.max(0,ally.followTimer-dt);
+        const goalMoved=!ally.followGoal||Math.hypot(goal.x-ally.followGoal.x,goal.z-ally.followGoal.z)>2.6;
+        let moving=false,moveX=0,moveZ=0;
+        if(goalDistance<=2.35){
+          ally.state='holding';ally.followPath=[];ally.followIndex=0;
+          ally.followGoal={x:goal.x,z:goal.z};ally.followResolvedGoal={x:goal.x,z:goal.z};
+          ally.followTimer=.45;
+        }else{
+          if(ally.followTimer<=0||goalMoved||!ally.followPath.length){
+            const route=findKaldarNavPath({x:p.x,z:p.z},goal);
+            ally.followGoal={x:goal.x,z:goal.z};
+            ally.followPath=route?.points||[];
+            ally.followIndex=ally.followPath.length>1?1:0;
+            ally.followResolvedGoal=route?.goal?{x:route.goal[0],z:route.goal[1]}:{x:goal.x,z:goal.z};
+            ally.followRepathCount++;
+            ally.followTimer=.92;
+            if(!ally.followPath.length)ally.followFailures++;
+          }
+          while(ally.followIndex<ally.followPath.length&&
+            Math.hypot(ally.followPath[ally.followIndex].x-p.x,ally.followPath[ally.followIndex].z-p.z)<.8)ally.followIndex++;
+          if(ally.followIndex<ally.followPath.length){
+            const waypoint=ally.followPath[ally.followIndex];
+            const vx=waypoint.x-p.x,vz=waypoint.z-p.z,length=Math.hypot(vx,vz)||1;
+            const pace=goalDistance>18?4.8:ally.speed;
+            const step=Math.min(length,pace*dt);
+            moveX=vx/length*step;moveZ=vz/length*step;
+            const beforeX=p.x,beforeZ=p.z;
+            if(canMove(p.x+moveX,p.z))p.x+=moveX;
+            if(canMove(p.x,p.z+moveZ))p.z+=moveZ;
+            const travelled=Math.hypot(p.x-beforeX,p.z-beforeZ);
+            ally.followTravelled+=travelled;moving=travelled>.0001;
+            if(!moving){
+              ally.followBlockedFrames++;
+              if(ally.followBlockedFrames>=10){ally.followTimer=0;ally.followBlockedFrames=0;}
+            }else ally.followBlockedFrames=0;
+          }else{
+            ally.followTimer=0;ally.state='repath';
+          }
+          if(moving)ally.state=goalDistance>18?'catchup':'follow';
+        }
+        const targetYaw=moving?Math.atan2(-moveX,-moveZ):player.yaw;
+        const yawDelta=Math.atan2(Math.sin(targetYaw-ally.group.rotation.y),Math.cos(targetYaw-ally.group.rotation.y));
+        ally.group.rotation.y+=yawDelta*Math.min(1,dt*8);
+        ally.phase+=dt*(moving?9.2:2.3);
+        const gait=moving?Math.sin(ally.phase)*.46:Math.sin(ally.phase)*.025;
+        ally.legL.rotation.x=gait;ally.legR.rotation.x=-gait;
+        ally.armL.rotation.x=-.48+gait*.12;ally.armR.rotation.x=-.56-gait*.1;
+        ally.torso.rotation.z=Math.sin(ally.phase*.5)*.018;
+        ally.group.position.y=Math.abs(Math.sin(ally.phase*1.25))*(moving?.035:.008);
+      }
     }
     function spawnWave(){
       if(campaign.active)return;
@@ -856,10 +965,10 @@
     function inspectWeapon(){if(!player.active||player.paused||player.isDead||player.reloading||weaponAction==='inspect')return;player.ads=false;weaponAction='inspect';weaponActionTimer=1.55;fireHeld=false;showToast('WEAPON INSPECTION');tone(430,.055,'triangle',.025,80);}
     function endGame(win,copy){if(player.ended)return;player.ended=true;player.active=false;fireHeld=false;document.getElementById('campaign-interact').classList.add('hide');document.getElementById('end-kicker').textContent=campaign.active?'MISSION 01 DEBRIEF':(win?'MISSION SUCCESS':'MISSION FAILED');document.getElementById('end-title').innerHTML=campaign.active?(win?'FIRST <span>CONTACT</span>':'MISSION <span>FAILED</span>'):(win?'SECTOR <span>CLEARED</span>':'UNIT <span>DOWN</span>');document.getElementById('end-sub').textContent=campaign.active?'OPERATION ASCENSION · THE PRICE OF REVENGE':(win?'OPERATION COMPLETE':'OPERATION TERMINATED');document.getElementById('end-copy').textContent=copy;document.getElementById('final-kills').textContent=String(player.kills).padStart(2,'0');document.querySelector('#final-kills').nextElementSibling.textContent=isOnlineMatch()?'TEAM ELIMINATIONS':'HOSTILES ELIMINATED';document.getElementById('final-accuracy').textContent=(player.shots?Math.round(player.hits/player.shots*100):0)+'%';document.getElementById('again').textContent=campaign.active?'REPLAY FIRST CONTACT':'REDEPLOY';document.getElementById('end-screen').classList.remove('hide');if(document.exitPointerLock)document.exitPointerLock();}
     function resetGame(){
-      for(const e of enemies)scene.remove(e.group);enemies.length=0;for(const fx of effects){scene.remove(fx.obj);fx.geo.dispose();fx.mat.dispose();}effects.length=0;
+      for(const e of enemies)scene.remove(e.group);enemies.length=0;clearFriendlySquad();for(const fx of effects){scene.remove(fx.obj);fx.geo.dispose();fx.mat.dispose();}effects.length=0;
       const spawn=isOnlineMatch()?netSpawn:(currentMap==='kaldar'?{x:0,z:144,yaw:0}:{x:0,z:21,yaw:0});
       Object.assign(player,{x:spawn.x,z:spawn.z,yaw:spawn.yaw,pitch:0,health:100,ammo:weaponDefs[currentWeapon].mag,reserve:weaponDefs[currentWeapon].reserve,kills:0,shots:0,hits:0,time:360,reloading:false,reloadTimer:0,fireCooldown:0,damageCooldown:0,active:true,paused:false,ended:false,isDead:false,ads:false,recoil:0,bob:0,sprint:false,crouch:false,slideTimer:0,frags:2,fragCooldown:0,stamina:100});
-      camera.position.set(player.x,1.7,player.z);camera.rotation.set(0,player.yaw,0);hideWeaponForReview=false;weapon.visible=true;setLoadout(currentWeapon);if(!isOnlineMatch()&&!campaign.active)spawnWave();else if(isOnlineMatch()){netSend({type:'ready'});netSend({type:'state',x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch});}ensureAudio();updateHud();document.getElementById('end-screen').classList.add('hide');document.getElementById('pause-screen').classList.add('hide');document.getElementById('start-screen').classList.add('hide');
+      camera.position.set(player.x,1.7,player.z);camera.rotation.set(0,player.yaw,0);hideWeaponForReview=false;weapon.visible=true;setLoadout(currentWeapon);if(!isOnlineMatch()&&!campaign.active){spawnWave();if(currentMap==='kaldar')spawnFriendlySquad();}else if(isOnlineMatch()){netSend({type:'ready'});netSend({type:'state',x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch});}ensureAudio();updateHud();document.getElementById('end-screen').classList.add('hide');document.getElementById('pause-screen').classList.add('hide');document.getElementById('start-screen').classList.add('hide');
       if(matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();
     }
 
@@ -1222,7 +1331,7 @@
       weapon.rotation.z=(moving?Math.sin(player.bob*.5)*.018:0)+(sprint?.06:0)+(sliding?-.18:0)+inspectBlend*.28;
       weapon.rotation.y=player.recoil*.18+inspectBlend*.62+adsBlend*.025;
       if(player.reloading){const detach=reloadProgress>.2&&reloadProgress<.62;magazine.visible=!detach;magazine.position.set(.28,-.39-Math.sin(reloadProgress*Math.PI)*.19,-.52);magazine.rotation.x=Math.sin(reloadProgress*Math.PI)*-.38;spareMagazine.visible=reloadProgress>.38&&reloadProgress<.9;const insert=Math.max(0,Math.min(1,(reloadProgress-.38)/.48));spareMagazine.position.set(.07+insert*.21,-.68+insert*.29,-.9+insert*.38);leftGlove.position.set(.12+insert*.19,-.34+insert*.12,-.94+insert*.34);leftSleeve.position.set(.025+insert*.11,-.405+insert*.04,-.66+insert*.14);}else{magazine.visible=true;magazine.position.set(.28,-.39,-.52);magazine.rotation.set(0,0,0);spareMagazine.visible=false;leftGlove.position.set(.12,-.31,-.94);leftSleeve.position.set(.025,-.405,-.66);}
-      updateEnemies(dt);campaignUpdate();dust.rotation.y+=dt*.006;
+      updateEnemies(dt);updateFriendlySquad(dt);campaignUpdate();dust.rotation.y+=dt*.006;
       for(const r of netPeers.values()){const oldX=r.group.position.x,oldZ=r.group.position.z;r.group.position.x+=(r.x-r.group.position.x)*Math.min(1,dt*12);r.group.position.z+=(r.z-r.group.position.z)*Math.min(1,dt*12);r.group.rotation.y=r.yaw;r.group.visible=r.alive!==false;const moved=Math.hypot(r.group.position.x-oldX,r.group.position.z-oldZ)>.002;r.walk+=(moved?dt*10:dt*2);const gait=moved?Math.sin(r.walk)*.58:0;r.legL.rotation.x=gait;r.legR.rotation.x=-gait;r.armL.rotation.x=-.25-gait*.55;r.armR.rotation.x=-.3+gait*.55;r.group.position.y=Math.abs(Math.sin(r.walk*2))*(moved?.045:.006);r.group.rotation.z=moved?Math.sin(r.walk)*.025:0;}
       netSendClock-=dt;if(netSendClock<=0){netSendClock=.075;netSend({type:'state',x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch});}
       if(performance.now()-lastHud>130){drawMinimap();}
@@ -1805,6 +1914,72 @@
           ok:!failure&&squadsPass,failure,method:'Six live enemy agents using Kaldar collision-grid A* navigation; two-role fireteams deployed at three objectives.',
           cellSize:2,enemyCount:results.reduce((count,result)=>count+result.members.length,0),
           squads:results,squadsPass
+        };
+      },
+      runKaldarFriendlySquadNavigationAudit:()=>{
+        if(!browserSmokeTest)return {ok:false,reason:'Friendly squad navigation audit is only available in browser smoke mode.'};
+        if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not active.'};
+        const savedPlayer={...player},savedSquad=friendlySquad.slice();
+        const savedPosition=camera.position.clone(),savedRotation=camera.rotation.clone(),savedFov=camera.fov;
+        const scenarios=[
+          {objective:'Market',player:[-124,-91],yaw:Math.PI*1.5},
+          {objective:'Civic Plaza',player:[0,-8],yaw:Math.PI},
+          {objective:'Clinic',player:[112,25],yaw:Math.PI*1.5}
+        ];
+        const results=[];
+        let failure=null;
+        try{
+          for(const ally of savedSquad)if(ally.group.parent)scene.remove(ally.group);
+          friendlySquad.length=0;
+          for(const scenario of scenarios){
+            Object.assign(player,{x:scenario.player[0],z:scenario.player[1],yaw:scenario.yaw,active:true,paused:false,ended:false,isDead:false});
+            camera.position.set(player.x,1.68,player.z);camera.rotation.set(0,player.yaw,0,'YXZ');
+            const starts=[{x:-4,z:138,callsign:'ROOK',role:'rifle',side:-1},{x:4,z:138,callsign:'ELENA',role:'flanker',side:1}];
+            const agents=starts.map(start=>{
+              const ally=makeEnemy(start.x,start.z,start.role,'PLAYER-FIRETEAM','friendly',start.callsign);
+              ally.formationSide=start.side;ally.speed=3.8;
+              return {ally,start:{x:start.x,z:start.z}};
+            });
+            let frames=0;
+            for(;frames<3000;frames++)updateFriendlySquad(1/30);
+            const members=agents.map(({ally,start})=>{
+              const resolved=ally.followResolvedGoal||friendlyFormationGoal(ally);
+              const distanceFromSpawn=Math.hypot(ally.group.position.x-start.x,ally.group.position.z-start.z);
+              const distanceToPlayer=Math.hypot(ally.group.position.x-player.x,ally.group.position.z-player.z);
+              const distanceToFormation=Math.hypot(ally.group.position.x-resolved.x,ally.group.position.z-resolved.z);
+              return {
+                callsign:ally.callsign,role:ally.role,start:[start.x,start.z],
+                finish:[Number(ally.group.position.x.toFixed(2)),Number(ally.group.position.z.toFixed(2))],
+                distanceFromSpawn:Number(distanceFromSpawn.toFixed(2)),
+                distanceToPlayer:Number(distanceToPlayer.toFixed(2)),
+                distanceToFormation:Number(distanceToFormation.toFixed(2)),
+                pathRebuilds:ally.followRepathCount,pathFailures:ally.followFailures,
+                blockedFrames:ally.followBlockedFrames,travelled:Number(ally.followTravelled.toFixed(2)),
+                state:ally.state
+              };
+            });
+            const spacing=members.length===2?Math.hypot(
+              members[0].finish[0]-members[1].finish[0],members[0].finish[1]-members[1].finish[1]
+            ):0;
+            const allProgressed=members.every(member=>member.distanceFromSpawn>=18&&member.pathRebuilds>0&&member.pathFailures===0);
+            const inFormation=members.every(member=>member.distanceToFormation<=3.8&&member.distanceToPlayer<=9);
+            const squadSpacing=spacing>=3.5&&spacing<=8.5;
+            results.push({objective:scenario.objective,frames,members,formationSpacing:Number(spacing.toFixed(2)),allProgressed,inFormation,squadSpacing,ok:allProgressed&&inFormation&&squadSpacing});
+            clearFriendlySquad();
+          }
+        }catch(error){failure=error?.message||String(error);}
+        finally{
+          clearFriendlySquad();
+          for(const ally of savedSquad){scene.add(ally.group);friendlySquad.push(ally);}
+          Object.assign(player,savedPlayer);
+          camera.position.copy(savedPosition);camera.rotation.copy(savedRotation);
+          camera.fov=savedFov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+        }
+        const squadsPass=results.length===3&&results.every(result=>result.ok);
+        return {
+          ok:!failure&&squadsPass,failure,
+          method:'Two allied companions use the same 2 m Kaldar collision-grid A* routes to maintain a left/right follow formation at all three objective approaches.',
+          cellSize:2,companionCount:2,squads:results,squadsPass
         };
       },
       smokeTouchControls:()=>{
