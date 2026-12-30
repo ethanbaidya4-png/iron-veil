@@ -198,7 +198,7 @@ try {
     assert.ok(squad.formationSpacing>=3.5&&squad.formationSpacing<=8.5,squad.objective+' companions lost left/right formation spacing.');
     for(const member of squad.members){
       assert.ok(member.distanceFromSpawn>=18,member.callsign+' did not navigate across Kaldar to '+squad.objective+'.');
-      assert.ok(member.distanceToFormation<=3.8,member.callsign+' failed to reach formation at '+squad.objective+'.');
+      assert.ok(member.distanceToFormation<=0.3,member.callsign+' failed to reach the resolved formation node at '+squad.objective+'.');
       assert.ok(member.distanceToPlayer<=9,member.callsign+' fell too far behind at '+squad.objective+'.');
       assert.ok(member.pathRebuilds>0,member.callsign+' did not use collision-grid routefinding.');
       assert.equal(member.pathFailures,0,member.callsign+' reported a navigation path failure.');

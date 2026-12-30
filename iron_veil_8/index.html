@@ -627,7 +627,7 @@
         const resolvedGoal=ally.followResolvedGoal||goal;
         const resolvedDistance=Math.hypot(resolvedGoal.x-p.x,resolvedGoal.z-p.z);
         let moving=false,moveX=0,moveZ=0;
-        if(!goalMoved&&ally.followResolvedGoal&&resolvedDistance<=.85){
+        if(!goalMoved&&ally.followResolvedGoal&&resolvedDistance<=.15){
           ally.state='holding';ally.followPath=[];ally.followIndex=0;
           ally.followGoal={x:goal.x,z:goal.z};
           ally.followTimer=.45;
@@ -642,8 +642,11 @@
             ally.followTimer=.92;
             if(!ally.followPath.length)ally.followFailures++;
           }
-          while(ally.followIndex<ally.followPath.length&&
-            Math.hypot(ally.followPath[ally.followIndex].x-p.x,ally.followPath[ally.followIndex].z-p.z)<.8)ally.followIndex++;
+          while(ally.followIndex<ally.followPath.length){
+            const waypointDistance=Math.hypot(ally.followPath[ally.followIndex].x-p.x,ally.followPath[ally.followIndex].z-p.z);
+            const finalWaypoint=ally.followIndex===ally.followPath.length-1;
+            if(waypointDistance<(finalWaypoint?.12:.8))ally.followIndex++;else break;
+          }
           if(ally.followIndex<ally.followPath.length){
             const waypoint=ally.followPath[ally.followIndex];
             const vx=waypoint.x-p.x,vz=waypoint.z-p.z,length=Math.hypot(vx,vz)||1;
@@ -1989,7 +1992,7 @@
               members[0].finish[0]-members[1].finish[0],members[0].finish[1]-members[1].finish[1]
             ):0;
             const allProgressed=members.every(member=>member.distanceFromSpawn>=18&&member.pathRebuilds>0&&member.pathFailures===0);
-            const inFormation=members.every(member=>member.distanceToFormation<=3.8&&member.distanceToPlayer<=9);
+            const inFormation=members.every(member=>member.distanceToFormation<=.3&&member.distanceToPlayer<=9);
             const squadSpacing=spacing>=3.5&&spacing<=8.5;
             results.push({objective:scenario.objective,frames,members,formationSpacing:Number(spacing.toFixed(2)),allProgressed,inFormation,squadSpacing,ok:allProgressed&&inFormation&&squadSpacing});
             clearFriendlySquad();
