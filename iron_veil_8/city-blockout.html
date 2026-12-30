@@ -33,6 +33,13 @@
     .help{position:fixed;z-index:3;right:14px;top:145px;padding:8px 10px;max-width:210px;background:rgba(9,17,25,.74);border:1px solid var(--line);color:#90a4ad;font-size:8px;line-height:1.5;pointer-events:none}
     .loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:rgba(5,10,15,.88);font-size:11px;font-weight:900;letter-spacing:.2em;color:#bceaf5}
     .loading.hide{display:none}
+    body.review-closeup .toolbar,
+    body.review-closeup .stats,
+    body.review-closeup .north,
+    body.review-closeup .help,
+    body.review-closeup .legend,
+    body.review-closeup .status{display:none}
+    body.review-closeup .topbar{right:auto}
     @media(max-width:720px){
       .topbar{left:8px;right:8px;top:8px;flex-wrap:wrap}
       .brand{min-width:0;flex:1}
