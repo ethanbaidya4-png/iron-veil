@@ -88,6 +88,24 @@ try {
     fullPage: false
   });
 
+  const sightlineAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarSightlineAudit());
+  assert.equal(sightlineAudit.ok, true, 'Kaldar eye-height sightline raycast failed: ' + JSON.stringify(sightlineAudit));
+  assert.equal(sightlineAudit.samples, 18, 'Sightline audit must sample six stations on each primary route.');
+  assert.equal(sightlineAudit.rays, 90, 'Sightline audit must cast five forward-cone rays at every station.');
+  const sightlineViews = [
+    {file:'city-01-sightline-central-north.png',x:0,z:0,direction:'north'},
+    {file:'city-01-sightline-central-south.png',x:0,z:0,direction:'south'},
+    {file:'city-01-sightline-west-north.png',x:-92,z:0,direction:'north'},
+    {file:'city-01-sightline-west-south.png',x:-92,z:0,direction:'south'},
+    {file:'city-01-sightline-east-north.png',x:92,z:0,direction:'north'},
+    {file:'city-01-sightline-east-south.png',x:92,z:0,direction:'south'}
+  ];
+  for (const view of sightlineViews) {
+    const pose=await page.evaluate(({x,z,direction})=>window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x,z,direction}),view);
+    assert.equal(pose.ok,true,'Could not set player-eye-level sightline camera: '+JSON.stringify(view));
+    await delay(180);
+    await page.screenshot({path:join(artifactDir,view.file),fullPage:false});
+  }
   const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());
   assert.equal(audit.ok, true, 'Kaldar player collision/traversal audit failed: ' + JSON.stringify(audit));
   assert.deepEqual(audit.collisionChecks, {
@@ -118,6 +136,16 @@ try {
   });
 
   assert.deepEqual(pageErrors, [], 'The Kaldar player test raised browser runtime errors.');
+  console.log('Kaldar player-eye-height sightline audit:', JSON.stringify({
+    method:sightlineAudit.method,
+    samples:sightlineAudit.samples,
+    rays:sightlineAudit.rays,
+    openCentreSightlinesOver60m:sightlineAudit.openCentreSightlinesOver60m,
+    longestMeasuredCentreSightline:sightlineAudit.longestMeasuredCentreSightline,
+    averageCentreSightline:sightlineAudit.averageCentreSightline,
+    samplesDetail:sightlineAudit.samples
+  }));
+  console.log('Sightline screenshots:', sightlineViews.map(view=>view.file).join(', '));
   console.log('Kaldar real-player traversal test passed:', JSON.stringify({
     map: before.map,
     districts: before.kaldar.districts,
