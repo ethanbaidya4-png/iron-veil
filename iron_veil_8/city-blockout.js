@@ -585,6 +585,11 @@ async function start() {
       camera.position.set(cameraPosition[0],cameraPosition[1],cameraPosition[2]);
       controls.target.set(targetPosition[0],targetPosition[1],targetPosition[2]);
       controls.update();
+    },
+    setReviewLayers({labels=true,routes=true,objectives=true}={}) {
+      labelGroup.visible=labels;
+      routeGroup.visible=routes;
+      objectiveGroup.visible=objectives;
     }
   };
 }
