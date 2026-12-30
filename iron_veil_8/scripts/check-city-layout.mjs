@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const layout = JSON.parse(readFileSync(new URL('../city-level-01-layout.json', import.meta.url), 'utf8'));
-const expected = { districts: 9, streets: 14, buildings: 18, objectives: 7, props: 74 };
+const expected = { districts: 9, streets: 14, buildings: 18, objectives: 7, props: 82 };
 assert.equal(layout.mapId, 'CITY-01-KALDAR', 'Unexpected city map ID.');
 assert.equal(layout.units, 'metres', 'City layout must use metres.');
 assert.equal(layout.origin?.meaning, 'Civic Plaza centre', 'City origin must remain at Civic Plaza.');
@@ -167,14 +167,14 @@ for (const { prop, rect } of propFootprints) {
   }
 }
 assert.equal(layout.props.filter(prop=>prop.type==='market-crate').length,3,'Old Market must contain three measured produce crates.');
-assert.equal(layout.props.filter(prop=>prop.type==='roadside-planter').length,6,'Level 0 must contain six measured roadside cover planters.');
-assert.equal(layout.props.filter(prop=>prop.type==='roadside-planter'&&prop.collider&&prop.coverClass==='hard').length,6,'Roadside planters must be hard cover with collision.');
+assert.equal(layout.props.filter(prop=>prop.type==='roadside-planter').length,14,'Level 0 must contain fourteen measured roadside cover planters.');
+assert.equal(layout.props.filter(prop=>prop.type==='roadside-planter'&&prop.collider&&prop.coverClass==='hard').length,14,'Roadside planters must be hard cover with collision.');
 assert.equal(layout.props.filter(prop=>prop.type==='market-crate'&&prop.collider&&prop.coverClass==='soft').length,3,'Market crates must be soft cover with collision.');
 assert.equal(propsByDistrict.size, 9, 'Every district must receive Level 0 ground props.');
-assert.equal(layout.props.filter(prop => prop.coverClass !== 'none').length, 45,
-  'The Level 0 detail pass must contain 45 hard/soft cover pieces.');
-assert.equal(layout.props.filter(prop => prop.collider).length, 73,
-  'The Level 0 detail pass must expose 73 collision candidates (gantry is visual-only).');
+assert.equal(layout.props.filter(prop => prop.coverClass !== 'none').length, 53,
+  'The Level 0 detail pass must contain 53 hard/soft cover pieces.');
+assert.equal(layout.props.filter(prop => prop.collider).length, 81,
+  'The Level 0 detail pass must expose 81 collision candidates (gantry is visual-only).');
 
 const adjacency = new Map(layout.streets.map(street => [street.id, new Set()]));
 for (let i = 0; i < roadRects.length; i++) {
