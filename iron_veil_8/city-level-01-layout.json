@@ -1,7 +1,7 @@
 {
   "mapId": "CITY-01-KALDAR",
-  "version": "0.1-ground-blockout",
-  "status": "design-only-not-integrated",
+  "version": "0.2-level0-detail-pass-2",
+  "status": "level-0-ground-greybox-under-review",
   "units": "metres",
   "orientation": {
     "north": "-Z",
@@ -593,7 +593,7 @@
     {
       "id": 0,
       "name": "Ground blockout",
-      "status": "starting",
+      "status": "ground-greybox-detail-pass-2",
       "scope": [
         "terrain",
         "roads",
@@ -1733,6 +1733,159 @@
       ],
       "height": 0.22,
       "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "MKT-CRATE-01",
+      "district": "D01",
+      "name": "Market produce crate west",
+      "type": "market-crate",
+      "position": [
+        -138,
+        -81
+      ],
+      "size": [
+        1.2,
+        0.9
+      ],
+      "height": 0.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-CRATE-02",
+      "district": "D01",
+      "name": "Market produce crate centre",
+      "type": "market-crate",
+      "position": [
+        -130,
+        -81
+      ],
+      "size": [
+        1.2,
+        0.9
+      ],
+      "height": 0.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-CRATE-03",
+      "district": "D01",
+      "name": "Market tea crate",
+      "type": "market-crate",
+      "position": [
+        -104,
+        -81
+      ],
+      "size": [
+        1.2,
+        0.9
+      ],
+      "height": 0.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-NW",
+      "district": "D05",
+      "name": "Civic approach planter northwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        -48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-NE",
+      "district": "D05",
+      "name": "Civic approach planter northeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        -48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-SW",
+      "district": "D05",
+      "name": "Civic approach planter southwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-SE",
+      "district": "D05",
+      "name": "Civic approach planter southeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-SIDE-COVER-EAST",
+      "district": "D04",
+      "name": "Depot east route planter",
+      "type": "roadside-planter",
+      "position": [
+        -102,
+        27
+      ],
+      "size": [
+        2.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-SIDE-COVER-WEST",
+      "district": "D06",
+      "name": "Clinic west route planter",
+      "type": "roadside-planter",
+      "position": [
+        102,
+        -35
+      ],
+      "size": [
+        2.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
       "collider": true
     }
   ]
