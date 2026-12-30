@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const layout = JSON.parse(readFileSync(new URL('../city-level-01-layout.json', import.meta.url), 'utf8'));
-const expected = { districts: 9, streets: 14, buildings: 18, objectives: 7 };
+const expected = { districts: 9, streets: 14, buildings: 18, objectives: 7, props: 65 };
 assert.equal(layout.mapId, 'CITY-01-KALDAR', 'Unexpected city map ID.');
 assert.equal(layout.units, 'metres', 'City layout must use metres.');
 assert.equal(layout.origin?.meaning, 'Civic Plaza centre', 'City origin must remain at Civic Plaza.');
@@ -10,6 +10,7 @@ assert.equal(layout.districts.length, expected.districts, 'Unexpected district c
 assert.equal(layout.streets.length, expected.streets, 'Unexpected street segment count.');
 assert.equal(layout.buildings.length, expected.buildings, 'Unexpected building footprint count.');
 assert.equal(layout.objectives.length, expected.objectives, 'Unexpected objective count.');
+assert.equal(layout.props?.length, expected.props, 'Unexpected Level 0 ground-prop count.');
 
 function intersects(a, b) {
   return a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
@@ -60,6 +61,14 @@ function buildingRect(building) {
   assert.ok(width > 0 && depth > 0, building.id + ' must have positive footprint dimensions.');
   return { x0: x - width / 2, x1: x + width / 2, z0: z - depth / 2, z1: z + depth / 2 };
 }
+function propRect(prop) {
+  const [x,z] = prop.position;
+  const [width,depth] = prop.size;
+  assert.ok(width > 0 && depth > 0 && prop.height > 0, prop.id + ' must have positive dimensions.');
+  assert.ok(typeof prop.collider === 'boolean', prop.id + ' must declare collider metadata.');
+  assert.ok(['none','soft','hard'].includes(prop.coverClass), prop.id + ' has an invalid cover class.');
+  return { x0:x-width/2, x1:x+width/2, z0:z-depth/2, z1:z+depth/2 };
+}
 
 const districtById = new Map(layout.districts.map(item => [item.id, item]));
 const footprints = layout.buildings.map(building => ({ building, rect: buildingRect(building) }));
@@ -109,6 +118,53 @@ for (const objective of layout.objectives) {
   }
 }
 
+const propIds = new Set();
+const propFootprints = layout.props.map(prop => ({ prop, rect: propRect(prop) }));
+const propsByDistrict = new Map();
+for (const { prop, rect } of propFootprints) {
+  assert.ok(!propIds.has(prop.id), 'Duplicate ground-prop ID: ' + prop.id);
+  propIds.add(prop.id);
+  const district = districtById.get(prop.district);
+  assert.ok(district, prop.id + ' references an unknown district.');
+  const bounds = district.bounds;
+  assert.ok(rect.x0 >= bounds.xMin && rect.x1 <= bounds.xMax &&
+    rect.z0 >= bounds.zMin && rect.z1 <= bounds.zMax,
+    prop.id + ' must fit inside ' + prop.district + '.');
+  propsByDistrict.set(prop.district, (propsByDistrict.get(prop.district) || 0) + 1);
+
+  for (const { building, rect: buildingBounds } of footprints) {
+    if (building.openSpace) continue;
+    assert.ok(!intersects(rect, buildingBounds),
+      prop.id + ' overlaps building ' + building.id + '.');
+  }
+  for (const { street, rect: road } of roadRects) {
+    assert.ok(!intersects(rect, road),
+      prop.id + ' overlaps road ' + street.id + '.');
+    for (const sidewalk of sidewalkRects(street)) {
+      assert.ok(!intersects(rect, sidewalk),
+        prop.id + ' overlaps sidewalk beside ' + street.id + '.');
+    }
+  }
+  for (const objective of layout.objectives) {
+    const [x,z] = objective.position;
+    const dx = Math.max(rect.x0-x,0,x-rect.x1);
+    const dz = Math.max(rect.z0-z,0,z-rect.z1);
+    assert.ok(Math.hypot(dx,dz) >= 5,
+      prop.id + ' is too close to objective ' + objective.id + '.');
+  }
+}
+for (let i=0;i<propFootprints.length;i++) {
+  for (let j=i+1;j<propFootprints.length;j++) {
+    assert.ok(!intersects(propFootprints[i].rect,propFootprints[j].rect),
+      propFootprints[i].prop.id + ' overlaps ' + propFootprints[j].prop.id + '.');
+  }
+}
+assert.equal(propsByDistrict.size, 9, 'Every district must receive Level 0 ground props.');
+assert.equal(layout.props.filter(prop => prop.coverClass !== 'none').length, 36,
+  'The first ground-cover pass must contain 36 hard/soft cover pieces.');
+assert.equal(layout.props.filter(prop => prop.collider).length, 64,
+  'The first ground-cover pass must expose 64 collision candidates (gantry is visual-only).');
+
 const adjacency = new Map(layout.streets.map(street => [street.id, new Set()]));
 for (let i = 0; i < roadRects.length; i++) {
   for (let j = i + 1; j < roadRects.length; j++) {
@@ -148,6 +204,10 @@ console.log('Kaldar City layout validation passed:', JSON.stringify({
   buildings: layout.buildings.length,
   streets: layout.streets.length,
   objectives: layout.objectives.length,
+  props: layout.props.length,
+  coverProps: layout.props.filter(prop => prop.coverClass !== 'none').length,
+  colliderProps: layout.props.filter(prop => prop.collider).length,
+  districtsWithProps: propsByDistrict.size,
   connectedStreetNetwork: seen.size,
   buildingRoadSidewalkDistrictChecks: 'passed',
   objectiveClearance: 'passed',
