@@ -102,11 +102,12 @@ try {
     {file:'city-01-sightline-east-south.png',x:92,z:0,direction:'south'}
   ];
   for (const view of sightlineViews) {
-    const pose=await page.evaluate(({x,z,direction})=>window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x,z,direction}),view);
+    const pose=await page.evaluate(({x,z,direction})=>window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x,z,direction,showWeapon:false}),view);
     assert.equal(pose.ok,true,'Could not set player-eye-level sightline camera: '+JSON.stringify(view));
     await delay(180);
     await page.screenshot({path:join(artifactDir,view.file),fullPage:false});
   }
+  await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
   const audit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarTraversalAudit());
   assert.equal(audit.ok, true, 'Kaldar player collision/traversal audit failed: ' + JSON.stringify(audit));
   assert.deepEqual(audit.collisionChecks, {
