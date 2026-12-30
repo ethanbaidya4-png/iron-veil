@@ -88,14 +88,16 @@ try {
     fullPage: false
   });
 
-  const keyboardStart = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   await page.keyboard.down('w');
-  await delay(650);
-  await page.keyboard.up('w');
-  const keyboardEnd = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
-  const keyboardDistance = Math.hypot(keyboardEnd.x-keyboardStart.x,keyboardEnd.z-keyboardStart.z);
-  assert.ok(keyboardDistance>=2.0, 'Playable Kaldar encounter did not respond to real desktop W-key movement: '+JSON.stringify({keyboardStart,keyboardEnd,keyboardDistance}));
-  console.log('Kaldar playable encounter keyboard movement:',JSON.stringify({start:[keyboardStart.x,keyboardStart.z],finish:[keyboardEnd.x,keyboardEnd.z],distance:Number(keyboardDistance.toFixed(2))}));
+  let keyboardAudit;
+  try{
+    keyboardAudit=await page.evaluate(()=>window.__IRON_VEIL_DEBUG__.runKaldarKeyboardMovementAudit());
+  }finally{
+    await page.keyboard.up('w');
+  }
+  assert.equal(keyboardAudit.ok,true,'Playable Kaldar encounter did not respond to real desktop W-key movement: '+JSON.stringify(keyboardAudit));
+  assert.ok(keyboardAudit.distance>=2.5,'The real keyboard event did not move the player far enough: '+JSON.stringify(keyboardAudit));
+  console.log('Kaldar playable encounter keyboard movement:',JSON.stringify(keyboardAudit));
   await page.evaluate(() => window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({x:0,z:144,direction:'north',showWeapon:true}));
 
   const sightlineAudit = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.runKaldarSightlineAudit());

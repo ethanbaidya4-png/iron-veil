@@ -1916,6 +1916,30 @@
           squads:results,squadsPass
         };
       },
+      runKaldarKeyboardMovementAudit:()=>{
+        if(!browserSmokeTest||currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar keyboard audit is only available in its browser smoke run.'};
+        if(!keys.KeyW)return {ok:false,reason:'The real browser KeyW keydown event was not received.'};
+        const savedPlayer={...player},savedPosition=camera.position.clone(),savedRotation=camera.rotation.clone();
+        const savedEffectCount=effects.length;
+        const start={x:0,z:144},frames=60;
+        let distance=0;
+        try{
+          Object.assign(player,{x:start.x,z:start.z,yaw:0,pitch:0,active:true,paused:false,ended:false,isDead:false,
+            sprint:false,crouch:false,slideTimer:0,stamina:100,damageCooldown:9999});
+          camera.position.set(player.x,1.68,player.z);camera.rotation.set(0,0,0,'YXZ');
+          for(let frame=0;frame<frames;frame++)update(1/60);
+          distance=Math.hypot(player.x-start.x,player.z-start.z);
+          return {ok:distance>=2.5,key:'KeyW',frames,duration:1,distance:Number(distance.toFixed(3)),
+            start:[start.x,start.z],finish:[Number(player.x.toFixed(3)),Number(player.z.toFixed(3))]};
+        }finally{
+          Object.assign(player,savedPlayer);
+          camera.position.copy(savedPosition);camera.rotation.copy(savedRotation);camera.updateMatrixWorld(true);
+          while(effects.length>savedEffectCount){
+            const effect=effects.pop();scene.remove(effect.obj);effect.geo.dispose();effect.mat.dispose();
+          }
+          updateHud();
+        }
+      },
       runKaldarFriendlySquadNavigationAudit:()=>{
         if(!browserSmokeTest)return {ok:false,reason:'Friendly squad navigation audit is only available in browser smoke mode.'};
         if(currentMap!=='kaldar'||!kaldarEnvironment)return {ok:false,reason:'Kaldar environment is not active.'};
