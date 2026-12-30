@@ -68,7 +68,7 @@ try {
   await page.click('#deploy');
   await page.waitForFunction(() => {
     const state = window.__IRON_VEIL_DEBUG__?.getState?.();
-    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 74;
+    return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 82;
   }, undefined, { timeout: 30000 });
 
   const before = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
@@ -77,8 +77,8 @@ try {
   assert.equal(before.kaldar?.districts, 9, 'Kaldar must load all nine districts.');
   assert.equal(before.kaldar?.streets, 14, 'Kaldar must load the 14-segment road network.');
   assert.equal(before.kaldar?.buildings, 18, 'Kaldar must load all 18 building shells.');
-  assert.equal(before.kaldar?.props, 74, 'Kaldar must load all 74 placed Level 0 props.');
-  assert.equal(before.kaldar?.collidableProps, 73, '73 props must supply collision rectangles.');
+  assert.equal(before.kaldar?.props, 82, 'Kaldar must load all 82 placed Level 0 props.');
+  assert.equal(before.kaldar?.collidableProps, 81, '81 props must supply collision rectangles.');
   assert.equal(before.kaldar?.surfaceDetails?.crosswalks, 6, 'Live Kaldar needs six marked main-route crossings.');
   assert.equal(before.kaldar?.surfaceDetails?.clinicBayOutlines, 4, 'Live clinic bay markings are missing.');
   assert.equal(before.kaldar?.surfaceDetails?.powerGateHazards, 12, 'Live power-yard gate markings are missing.');
