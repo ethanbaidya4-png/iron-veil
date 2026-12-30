@@ -159,6 +159,13 @@ for (let i=0;i<propFootprints.length;i++) {
       propFootprints[i].prop.id + ' overlaps ' + propFootprints[j].prop.id + '.');
   }
 }
+const civicPlazaPlayerLane = { x0: -1, x1: 1, z0: -31, z1: 31 };
+for (const { prop, rect } of propFootprints) {
+  if (prop.district === 'D05') {
+    assert.ok(!intersects(rect, civicPlazaPlayerLane),
+      prop.id + ' blocks the central pedestrian traversal lane through Civic Plaza.');
+  }
+}
 assert.equal(propsByDistrict.size, 9, 'Every district must receive Level 0 ground props.');
 assert.equal(layout.props.filter(prop => prop.coverClass !== 'none').length, 36,
   'The first ground-cover pass must contain 36 hard/soft cover pieces.');
