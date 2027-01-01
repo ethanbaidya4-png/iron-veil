@@ -14,6 +14,7 @@
 *.db
 
 # Reproducible local third-party asset downloads (restored by npm run assets:vendor)
+/iron_veil_8/assets/environment/*.glb
 /iron_veil_8/assets/surfaces/*.jpg
 /iron_veil_8/assets/characters/*.glb
 
