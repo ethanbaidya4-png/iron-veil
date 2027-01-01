@@ -13,6 +13,10 @@
 *.sqlite3
 *.db
 
+# Reproducible local third-party asset downloads (restored by npm run assets:vendor)
+/iron_veil_8/assets/surfaces/*.jpg
+/iron_veil_8/assets/characters/*.glb
+
 # Dependency folders and local package caches
 **/node_modules/
 .npm/
