@@ -86,6 +86,11 @@ try {
   }
 
   await page.screenshot({ path: join(artifactDir, 'kaldar-street-prop-review.png'), fullPage: false });
+  await page.locator('#catalog .asset-card').first().click();
+  const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
+  assert.equal(focused.focusedSlot, 0, 'Clicking a catalogue label should focus its matching review prop.');
+  assert.equal(focused.focusedTitle, 'Concrete Road Barrier 02', 'The focused prop label should match the selected model.');
+  assert.ok(focused.cameraTarget[0] < 0, 'Focus camera should move to the selected prop station.');
 
   const filterChecks = [
     ['security', 1],
@@ -103,7 +108,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'Street-prop lab reported browser exceptions.');
   assert.deepEqual(failedRequests, [], 'Street-prop lab reported failed network requests.');
-  console.log(JSON.stringify({ ok: true, state, filters: filterChecks, browserErrors: pageErrors }));
+  console.log(JSON.stringify({ ok: true, state, focused: { title: focused.focusedTitle, slot: focused.focusedSlot }, filters: filterChecks, browserErrors: pageErrors }));
 } catch (error) {
   console.error(error);
   console.error('Street-prop lab server output:', serverOutput);
