@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const canvas = document.getElementById('visual-canvas');
 const loading = document.getElementById('loading');
@@ -29,7 +30,7 @@ controls.target.set(0, 3.1, -8);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.minDistance = 7;
-controls.maxDistance = 58;
+controls.maxDistance = 82;
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.update();
 
@@ -60,6 +61,16 @@ world.add(wetGroup);
 const lightGroup = new THREE.Group();
 lightGroup.name = 'PRACTICAL_LIGHTS';
 scene.add(lightGroup);
+const backdropGroup = new THREE.Group();
+backdropGroup.name = 'HIMALAYAN_BACKDROP';
+scene.add(backdropGroup);
+const authoredGroup = new THREE.Group();
+authoredGroup.name = 'EXTERNAL_CC0_BAZAAR_ASSET_REVIEW';
+authoredGroup.visible = false;
+scene.add(authoredGroup);
+let authoredModelStats = { loaded: false, meshes: 0, triangles: 0, materials: 0, textures: 0, size: [0, 0, 0] };
+let authoredMode = false;
+let practicalLightsEnabled = true;
 
 const trackedTextures = new Set();
 const trackedMaterials = new Set();
@@ -231,6 +242,46 @@ try {
   plaster = makePbr('plaster', 71, 2.5, 4);
   concrete = makePbr('plaster', 117, 2, 2, 0xd0c6b3);
 }
+
+const authoredLoader = new GLTFLoader();
+const authoredGLTF = await authoredLoader.loadAsync('/assets/environment/bazaar-street-shrine.glb');
+const authoredRoot = authoredGLTF.scene;
+authoredRoot.name = '3DASSETSDEV_BAZAAR_STREET_SHRINE_CC0';
+const authoredMaterials = new Set();
+const authoredTextures = new Set();
+authoredRoot.traverse(object => {
+  if (!object.isMesh) return;
+  authoredModelStats.meshes++;
+  const geometry = object.geometry;
+  const position = geometry?.getAttribute('position');
+  if (geometry?.index) authoredModelStats.triangles += geometry.index.count / 3;
+  else if (position) authoredModelStats.triangles += Math.max(0, position.count - 2);
+  object.castShadow = true;
+  object.receiveShadow = true;
+  const mats = Array.isArray(object.material) ? object.material : [object.material];
+  for (const material of mats) {
+    if (!material) continue;
+    authoredMaterials.add(material);
+    for (const value of Object.values(material)) {
+      if (value?.isTexture) authoredTextures.add(value);
+    }
+  }
+});
+const authoredBounds = new THREE.Box3().setFromObject(authoredRoot);
+const authoredSize = authoredBounds.getSize(new THREE.Vector3());
+authoredModelStats = {
+  loaded: true,
+  meshes: authoredModelStats.meshes,
+  triangles: Math.round(authoredModelStats.triangles),
+  materials: authoredMaterials.size,
+  textures: authoredTextures.size,
+  size: [
+    Number(authoredSize.x.toFixed(3)),
+    Number(authoredSize.y.toFixed(3)),
+    Number(authoredSize.z.toFixed(3))
+  ]
+};
+authoredGroup.add(authoredRoot);
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x333d40, roughness: 0.94 });
 const darkMetal = new THREE.MeshStandardMaterial({ color: 0x252e32, metalness: 0.62, roughness: 0.48 });
 const paintedMetal = new THREE.MeshStandardMaterial({ color: 0x596765, metalness: 0.35, roughness: 0.64 });
@@ -467,7 +518,7 @@ function mountain(x, z, radius, height, color) {
   mesh.position.set(x, height * 0.43, z);
   mesh.rotation.y = x * 0.017;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  backdropGroup.add(mesh);
 }
 mountain(-35, -55, 20, 34, 0x647779);
 mountain(-8, -68, 27, 48, 0x52666d);
@@ -487,11 +538,37 @@ function setLights(enabled) {
 }
 
 document.getElementById('toggle-wet').addEventListener('click', () => setWet(!wetGroup.visible));
-document.getElementById('toggle-lights').addEventListener('click', () => setLights(!lightGroup.visible));
-document.getElementById('reset-camera').addEventListener('click', () => {
-  camera.position.set(0.2, 2.5, 25.5);
-  controls.target.set(0, 3.1, -8);
+document.getElementById('toggle-lights').addEventListener('click', () => {
+  practicalLightsEnabled = !practicalLightsEnabled;
+  setLights(practicalLightsEnabled);
+});
+function setAuthoredMode(enabled) {
+  authoredMode = enabled;
+  world.visible = !enabled;
+  backdropGroup.visible = !enabled;
+  authoredGroup.visible = enabled;
+  lightGroup.visible = !enabled && practicalLightsEnabled;
+  document.getElementById('toggle-authored').classList.toggle('active', enabled);
+  document.getElementById('toggle-authored').textContent = 'AUTHORED BAZAAR: ' + (enabled ? 'ON' : 'OFF');
+  document.getElementById('lab-title').textContent = enabled ? 'BAZAAR STREET — CC0 MODEL REVIEW' : 'KALDAR — OLD MARKET';
+  document.getElementById('lab-subtitle').textContent = enabled
+    ? 'AI-DISCLOSED GLB · 28.85 × 9.89 × 32 M · 44.2K TRIANGLES'
+    : 'WET EVENING · STREET-LEVEL ART DIRECTION TEST';
+  document.getElementById('lab-status').innerHTML = enabled
+    ? '<strong>EXTERNAL ASSET REVIEW · NOT APPROVED FOR GAMEPLAY</strong><br>CC0 GLB published by 3DAssets.dev. Publisher discloses AI-generated geometry. Shrine/temple content, topology, UVs, materials and world fit require human review. No collision or navigation is included.'
+    : '<strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>CC0 PBR surface maps, modular market facades, wet-surface accents, practical lighting and Himalayan backdrop. Switch to the separate AI-disclosed CC0 bazaar GLB for asset inspection.';
+  if (enabled) {
+    camera.position.set(38, 21, 38);
+    controls.target.set(0, 3.4, 0);
+  } else {
+    camera.position.set(0.2, 2.5, 25.5);
+    controls.target.set(0, 3.1, -8);
+  }
   controls.update();
+}
+document.getElementById('toggle-authored').addEventListener('click', () => setAuthoredMode(!authoredMode));
+document.getElementById('reset-camera').addEventListener('click', () => {
+  setAuthoredMode(authoredMode);
 });
 window.addEventListener('keydown', event => {
   if (event.code === 'KeyR') document.getElementById('reset-camera').click();
@@ -508,6 +585,10 @@ function snapshot() {
     mappedPbrMaterials: [...trackedMaterials].filter(material => material.map && material.normalMap && material.roughnessMap).length,
     ambientCgMapsLoaded,
     materialSource,
+    authoredModel: authoredModelStats,
+    authoredMode,
+    authoredVisible: authoredGroup.visible,
+    proceduralVisible: world.visible,
     marketBuildings: 6,
     shopSigns: 6,
     streetLights: 8,
@@ -523,6 +604,7 @@ const summary = snapshot();
 document.getElementById('metric-meshes').textContent = String(summary.sceneMeshes);
 document.getElementById('metric-pbr').textContent = String(summary.mappedPbrMaterials);
 document.getElementById('metric-lights').textContent = String(summary.streetLights);
+document.getElementById('metric-triangles').textContent = authoredModelStats.triangles.toLocaleString('en-US');
 window.__IRON_VEIL_VISUAL_LAB__ = { ready: true, snapshot };
 loading.classList.add('hide');
 
