@@ -64,6 +64,14 @@ The preview uses Poly Haven CC0 1K JPG color, OpenGL normal and roughness maps f
 
 Run `npm run test:visual` to verify the scene, local Three.js delivery, PBR map bindings, lighting controls and screenshot capture in headless Chromium. The smoke test checks rendering code and scene structure, not subjective visual quality or real-device frame rate.
 
+## External bazaar GLB review
+
+The visual-quality lab has a separate **AUTHORED BAZAAR** review mode that loads a locally vendored CC0 GLB from 3DAssets.dev. The publisher reports a 28.85 × 9.887 × 32 m street scene with 44,194 triangles, 301 meshes, 12 materials and three embedded textures. It contains South Asian market storefronts, balconies, market stalls, street dressing and a shrine/temple compound.
+
+**Important review status:** the publisher discloses that the model geometry is AI-generated and prepared for human review. The asset is therefore isolated in the visual lab only. It is not integrated into playable Kaldar, has no collision or navigation, and the shrine/temple content must be checked against the fictional city’s worldbuilding before any use. Open the lab and select **AUTHORED BAZAAR: ON** to inspect it.
+
+The GLB is restored by `npm run assets:vendor`; its source, CC0 licence and review conditions are recorded in `assets/ASSET_MANIFEST.json`. The browser test checks actual GLB loading, mesh and triangle counts, approximate published bounds, local file delivery and screenshot capture.
+
 ## Desktop controls
 
 | Input | Action |
