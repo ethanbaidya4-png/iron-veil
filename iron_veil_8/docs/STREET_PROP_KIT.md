@@ -45,7 +45,9 @@ npx playwright install chromium
 npm run test:props
 ```
 
-The smoke test checks local HTTP delivery and glTF 2.0 format for every imported model, loaded mesh/triangle counts, the authored procedural groups, category filters, browser exceptions and failed requests. It saves `artifacts/kaldar-street-prop-review.png`.
+The gallery supports click/keyboard focus for each catalogue entry. Its individual inspection panel reports displayed dimensions, mesh count, triangle count and material count; the smoke test visits all eight imported assets, verifies those metrics and checks the live renderer counters. It saves an overview and a close-up barrier capture under `artifacts/kaldar-street-prop-*.png`.
+
+These measurements are review evidence, not automatic visual approval. Material quality, damage-detail suitability and device performance remain explicitly pending until reviewed.
 
 ## Approval gate before gameplay use
 
