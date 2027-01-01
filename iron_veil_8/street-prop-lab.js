@@ -99,13 +99,13 @@ const slots = [];
 const cards = [];
 const modelSpecs = [
   { id: 'concrete_road_barrier_02', title: 'Concrete Road Barrier 02', category: 'security', group: 'BARRIERS', fit: 2.8, path: 'concrete_road_barrier_02/concrete_road_barrier_02_1k.gltf' },
-  { id: 'portable_generator', title: 'Portable Generator', category: 'utility', group: 'UTILITIES', fit: 1.05, path: 'portable_generator/portable_generator_1k.gltf' },
+  { id: 'portable_generator', title: 'Portable Generator', category: 'utility', group: 'UTILITIES', fit: 0.82, path: 'portable_generator/portable_generator_1k.gltf' },
   { id: 'utility_box_02', title: 'Utility Box 02', category: 'utility', group: 'UTILITIES', fit: 1.2, path: 'utility_box_02/utility_box_02_1k.gltf' },
-  { id: 'metal_trash_can', title: 'Metal Trash Can', category: 'street', group: 'STREET FURNITURE', fit: 1.05, path: 'metal_trash_can/metal_trash_can_1k.gltf' },
-  { id: 'plastic_crate_01', title: 'Plastic Crate 01', category: 'market', group: 'MARKET', fit: 0.62, path: 'plastic_crate_01/plastic_crate_01_1k.gltf' },
-  { id: 'wooden_crate_01', title: 'Wooden Crate 01', category: 'market', group: 'MARKET', fit: 0.98, path: 'wooden_crate_01/wooden_crate_01_1k.gltf' },
-  { id: 'wicker_basket_01', title: 'Wicker Basket 01', category: 'market', group: 'MARKET', fit: 0.66, path: 'wicker_basket_01/wicker_basket_01_1k.gltf' },
-  { id: 'round_wooden_table_01', title: 'Round Wooden Table 01', category: 'market', group: 'MARKET', fit: 1.65, path: 'round_wooden_table_01/round_wooden_table_01_1k.gltf' }
+  { id: 'metal_trash_can', title: 'Metal Trash Can', category: 'street', group: 'STREET FURNITURE', fit: 0.86, path: 'metal_trash_can/metal_trash_can_1k.gltf' },
+  { id: 'plastic_crate_01', title: 'Plastic Crate 01', category: 'market', group: 'MARKET', fit: 0.46, path: 'plastic_crate_01/plastic_crate_01_1k.gltf' },
+  { id: 'wooden_crate_01', title: 'Wooden Crate 01', category: 'market', group: 'MARKET', fit: 0.78, path: 'wooden_crate_01/wooden_crate_01_1k.gltf' },
+  { id: 'wicker_basket_01', title: 'Wicker Basket 01', category: 'market', group: 'MARKET', fit: 0.48, path: 'wicker_basket_01/wicker_basket_01_1k.gltf' },
+  { id: 'round_wooden_table_01', title: 'Round Wooden Table 01', category: 'market', group: 'MARKET', fit: 1.12, path: 'round_wooden_table_01/round_wooden_table_01_1k.gltf' }
 ];
 
 function makeCard(title, group, category, credit) {
