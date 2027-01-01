@@ -58,7 +58,9 @@ try {
   assert.ok(state.sceneMeshes >= 150, 'Visual scene needs a meaningful amount of authored geometry: ' + JSON.stringify(state));
   assert.ok(state.pbrMaterials >= 3, 'Expected at least three procedurally textured PBR material sets.');
   assert.ok(state.generatedTextures >= 9, 'Expected albedo, roughness and normal maps for each PBR material.');
-  assert.ok(state.mappedPbrMaterials >= 3, 'PBR materials must bind albedo, roughness and normal maps.');\n  assert.equal(state.ambientCgMapsLoaded, 6, 'Both ambientCG assets must load color, normal and roughness maps.');\n  assert.equal(state.materialSource, 'ambientCG CC0 1K JPEG surface maps');
+  assert.ok(state.mappedPbrMaterials >= 3, 'PBR materials must bind albedo, roughness and normal maps.');
+  assert.equal(state.ambientCgMapsLoaded, 6, 'Both ambientCG assets must load color, normal and roughness maps.');
+  assert.equal(state.materialSource, 'ambientCG CC0 1K JPEG surface maps');
   assert.equal(state.marketBuildings, 6, 'Six market facades must be present.');
   assert.equal(state.shopSigns, 6, 'All six storefront signs must be present.');
   assert.equal(state.streetLights, 8, 'The scene must contain eight practical street lights.');
