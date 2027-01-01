@@ -74,6 +74,10 @@ try {
   ].sort(), 'The model catalogue must include the selected prop set.');
   assert.ok(state.models.every(model => model.loaded && model.meshes > 0 && model.triangles > 0),
     'Every imported prop must report non-empty geometry.');
+  assert.ok(state.models.every(model => model.materials > 0 &&
+    ['x', 'y', 'z'].every(axis => model.dimensionsM[axis] > 0) &&
+    ['x', 'y', 'z'].every(axis => model.sourceDimensionsM[axis] > 0)),
+    'Every imported prop must report source/display dimensions and material counts.');
 
   for (const model of state.models) {
     const filename = model.id + '_1k.gltf';
@@ -86,11 +90,21 @@ try {
   }
 
   await page.screenshot({ path: join(artifactDir, 'kaldar-street-prop-review.png'), fullPage: false });
-  await page.locator('#catalog .asset-card').first().click();
+  const focusResults = [];
+  for (let index = 0; index < 8; index++) {
+    await page.locator('#catalog .asset-card').nth(index).click();
+    const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
+    assert.equal(focused.focusedSlot, index, 'Catalogue selection should focus slot ' + index + '.');
+    assert.ok(focused.focusedModel?.materials > 0, 'Focused imported asset must expose material inspection data.');
+    assert.ok(focused.focusedModel?.dimensionsM?.y > 0, 'Focused imported asset must expose physical dimensions.');
+    const panelTitle = await page.locator('#inspect-title').textContent();
+    assert.equal(panelTitle, focused.focusedTitle, 'Inspector panel title must match selected prop.');
+    focusResults.push({ index, title: focused.focusedTitle, dimensionsM: focused.focusedModel.dimensionsM, materials: focused.focusedModel.materials });
+    if (index === 0) await page.screenshot({ path: join(artifactDir, 'kaldar-street-prop-detail-concrete-barrier.png'), fullPage: false });
+  }
   const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
-  assert.equal(focused.focusedSlot, 0, 'Clicking a catalogue label should focus its matching review prop.');
-  assert.equal(focused.focusedTitle, 'Concrete Road Barrier 02', 'The focused prop label should match the selected model.');
   assert.ok(focused.cameraTarget[0] < 0, 'Focus camera should move to the selected prop station.');
+  assert.ok(focused.render.calls > 0 && focused.render.triangles > 0, 'Renderer performance counters should be available.');
 
   const filterChecks = [
     ['security', 1],
@@ -108,7 +122,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'Street-prop lab reported browser exceptions.');
   assert.deepEqual(failedRequests, [], 'Street-prop lab reported failed network requests.');
-  console.log(JSON.stringify({ ok: true, state, focused: { title: focused.focusedTitle, slot: focused.focusedSlot }, filters: filterChecks, browserErrors: pageErrors }));
+  console.log(JSON.stringify({ ok: true, state, focused: { title: focused.focusedTitle, slot: focused.focusedSlot }, focusResults, filters: filterChecks, browserErrors: pageErrors }));
 } catch (error) {
   console.error(error);
   console.error('Street-prop lab server output:', serverOutput);
