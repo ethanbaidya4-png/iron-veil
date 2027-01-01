@@ -67,6 +67,12 @@ try {
   assert.equal(state.puddles, 6, 'The wet-street test must contain six reflective surface accents.');
   assert.equal(state.shadowsEnabled, true, 'Shadow mapping must be enabled.');
   assert.equal(state.library, 'Three.js 0.160.0 local npm dependency');
+  assert.equal(state.authoredModel.loaded, true, 'The external bazaar GLB must load locally.');
+  assert.ok(state.authoredModel.meshes >= 250, 'Expected at least 250 meshes in the bazaar GLB.');
+  assert.ok(state.authoredModel.triangles >= 40000, 'Expected the assembled bazaar street geometry to exceed 40k triangles.');
+  assert.ok(Math.abs(state.authoredModel.size[0] - 28.85) < 0.25, 'Unexpected bazaar GLB width: ' + state.authoredModel.size);
+  assert.ok(Math.abs(state.authoredModel.size[1] - 9.887) < 0.25, 'Unexpected bazaar GLB height: ' + state.authoredModel.size);
+  assert.ok(Math.abs(state.authoredModel.size[2] - 32) < 0.25, 'Unexpected bazaar GLB depth: ' + state.authoredModel.size);
 
   for (const assetId of ['Asphalt01', 'Concrete']) {
     for (const mapName of ['Color', 'NormalGL', 'Roughness']) {
@@ -77,12 +83,28 @@ try {
     }
   }
 
+  const bazaarResponse = await page.request.get(origin + '/assets/environment/bazaar-street-shrine.glb');
+  assert.equal(bazaarResponse.status(), 200, 'The vendored bazaar GLB must be served locally.');
+  assert.ok((bazaarResponse.headers()['content-type'] || '').includes('model/gltf-binary'),
+    'The bazaar GLB must be served with model/gltf-binary MIME type.');
+
   const engineResponse = await page.request.get(origin + '/node_modules/three/build/three.module.js');
   assert.equal(engineResponse.status(), 200, 'The pinned Three.js module must be served locally.');
   const engineType = engineResponse.headers()['content-type'] || '';
   assert.ok(engineType.includes('javascript'), 'Local Three.js module must be served with a JavaScript MIME type.');
 
   await page.screenshot({ path: join(artifactDir, 'kaldar-visual-quality-lab.png'), fullPage: false });
+  await page.click('#toggle-authored');
+  const authoredState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
+  assert.equal(authoredState.authoredMode, true, 'Authored bazaar review mode did not activate.');
+  assert.equal(authoredState.authoredVisible, true, 'The imported GLB should be visible in review mode.');
+  assert.equal(authoredState.proceduralVisible, false, 'Procedural street geometry should be hidden during model review.');
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: join(artifactDir, 'kaldar-authored-bazaar-review.png'), fullPage: false });
+  await page.click('#toggle-authored');
+  const restoredState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
+  assert.equal(restoredState.authoredMode, false, 'Procedural Kaldar preview was not restored.');
+
   await page.click('#toggle-wet');
   const dryState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
   assert.equal(dryState.wetSurfaceVisible, false, 'Wet-surface control did not hide puddles.');
