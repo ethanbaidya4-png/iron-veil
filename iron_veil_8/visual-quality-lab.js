@@ -65,7 +65,7 @@ const backdropGroup = new THREE.Group();
 backdropGroup.name = 'HIMALAYAN_BACKDROP';
 scene.add(backdropGroup);
 const authoredGroup = new THREE.Group();
-authoredGroup.name = 'EXTERNAL_CC0_BAZAAR_ASSET_REVIEW';
+authoredGroup.name = 'POLYHAVEN_CC0_STREET_LAMP_REVIEW';
 authoredGroup.visible = false;
 scene.add(authoredGroup);
 let authoredModelStats = { loaded: false, meshes: 0, triangles: 0, materials: 0, textures: 0, size: [0, 0, 0] };
