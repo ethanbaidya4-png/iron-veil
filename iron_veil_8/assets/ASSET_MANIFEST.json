@@ -85,7 +85,7 @@
       "local_directory": "assets/environment/street_lamp_01/",
       "main_file": "assets/environment/street_lamp_01/street_lamp_01_1k.gltf",
       "license": "CC0-1.0",
-      "attribution": "No attribution required under CC0; source and author retained for provenance.",
+      "attribution": "Poly Haven (https://polyhaven.com) is visibly credited in the visual lab because this integration uses the live Poly Haven API; the asset itself is CC0-1.0.",
       "reported_geometry": {
         "triangles": 31000,
         "width_m": 0.704,
@@ -93,14 +93,15 @@
         "depth_m": 0.386,
         "materials": 3
       },
-      "evidence": "Official Poly Haven model page reports CC0, 3.9 m height and approximately 31k triangles.",
+      "evidence": "Official Poly Haven asset page identifies Josh Dean, CC0, 3.9 m height and 31K triangles. The live API terms require visible Poly Haven credit and a unique project User-Agent.",
       "integration_status": "isolated visual-quality lab only; not approved for playable Kaldar integration",
       "review_gate": [
         "Inspect glass opacity, PBR response and silhouette at player eye height.",
         "Check topology, scale, texture resolution and mobile draw-call cost.",
         "Create gameplay collision independently; this decorative model does not define cover or navigation.",
         "Only place copies on the playable map after the asset review is approved."
-      ]
+      ],
+      "api_user_agent": "IRON-VEIL/8.2 (https://github.com/ethanbaidya4-png/iron-veil; game environment asset integration)"
     }
   ],
   "policy": [
