@@ -1,12 +1,37 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unzipSync } from 'fflate';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assets = [
   { name: 'infantry-soldier.glb', url: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb' },
   { name: 'combat-medic.glb', url: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb' }
 ];
+const surfaceAssets = [
+  {
+    id: 'Asphalt033',
+    url: 'https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip',
+    maps: ['Color', 'NormalGL', 'Roughness']
+  },
+  {
+    id: 'Concrete040',
+    url: 'https://ambientcg.com/get?file=Concrete040_1K-JPG.zip',
+    maps: ['Color', 'NormalGL', 'Roughness']
+  }
+];
+
+async function fetchBytes(url, label) {
+  const response = await fetch(url, {
+    redirect: 'follow',
+    headers: { 'user-agent': 'IRON-VEIL-asset-vendor/8.2.0' },
+    signal: AbortSignal.timeout(90000)
+  });
+  if (!response.ok) throw new Error('Download failed for ' + label + ': HTTP ' + response.status);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length < 1000) throw new Error('Downloaded file is unexpectedly small for ' + label + '.');
+  return bytes;
+}
 
 function validateGlb(buffer, name) {
   if (buffer.length < 20 || buffer.toString('ascii', 0, 4) !== 'glTF') {
@@ -32,16 +57,51 @@ for (const asset of assets) {
     if (error?.code !== 'ENOENT') console.warn('Replacing invalid local asset:', asset.name, error.message);
   }
 
-  const response = await fetch(asset.url, {
-    redirect: 'follow',
-    headers: { 'user-agent': 'IRON-VEIL-character-asset-vendor/8.1.3' },
-    signal: AbortSignal.timeout(60000)
-  });
-  if (!response.ok) throw new Error('Download failed for ' + asset.name + ': HTTP ' + response.status);
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const bytes = await fetchBytes(asset.url, asset.name);
   validateGlb(bytes, asset.name);
   const temp = target + '.download';
   await writeFile(temp, bytes);
   await rename(temp, target);
   console.log('Vendored:', asset.name, Math.round(bytes.length / 1024), 'KiB');
+}
+
+const surfaceDirectory = resolve(root, 'assets/surfaces');
+await mkdir(surfaceDirectory, { recursive: true });
+for (const asset of surfaceAssets) {
+  const existingFiles = await Promise.all(asset.maps.map(async map => {
+    const target = resolve(surfaceDirectory, asset.id + '_' + map + '.jpg');
+    try {
+      const bytes = await readFile(target);
+      if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('invalid JPEG');
+      return { map, target, valid: true };
+    } catch {
+      return { map, target, valid: false };
+    }
+  }));
+  if (existingFiles.every(file => file.valid)) {
+    console.log('Already vendored:', asset.id, '1K CC0 maps');
+    continue;
+  }
+
+  const archive = await fetchBytes(asset.url, asset.id + ' 1K CC0 texture archive');
+  const extracted = unzipSync(new Uint8Array(archive), {
+    filter: file => /\\.jpe?g$/i.test(file.name) && file.originalSize <= 12_000_000
+  });
+  const names = Object.keys(extracted);
+  for (const map of asset.maps) {
+    const expected = asset.id + '_1K-JPG_' + map + '.jpg';
+    const match = names.find(name => name.split('/').pop() === expected);
+    if (!match) {
+      throw new Error('Missing ' + expected + ' in ' + asset.id + ' archive. Found: ' + names.join(', '));
+    }
+    const bytes = Buffer.from(extracted[match]);
+    if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+      throw new Error('Invalid JPEG map in archive: ' + match);
+    }
+    const target = resolve(surfaceDirectory, asset.id + '_' + map + '.jpg');
+    const temp = target + '.download';
+    await writeFile(temp, bytes);
+    await rename(temp, target);
+    console.log('Vendored CC0 map:', asset.id, map, Math.round(bytes.length / 1024), 'KiB');
+  }
 }
