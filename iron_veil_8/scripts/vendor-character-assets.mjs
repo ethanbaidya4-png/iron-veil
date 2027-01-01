@@ -9,10 +9,11 @@ const characterAssets = [
 ];
 const environmentModels = [
   {
-    id: 'bazaar-street-shrine',
-    name: 'bazaar-street-shrine.glb',
-    url: 'https://cdn.3dassets.dev/assets/36582/v1/model.glb',
-    source: 'https://3dassets.dev/assets/indian-bazaar-street-and-temple-bazaar-s-ed705cc2-starter-scene'
+    id: 'street_lamp_01',
+    folder: 'street_lamp_01',
+    gltfName: 'street_lamp_01_1k.gltf',
+    api: 'https://api.polyhaven.com/files/street_lamp_01',
+    source: 'https://polyhaven.com/a/street_lamp_01'
   }
 ];
 const surfaceAssets = [
@@ -68,7 +69,7 @@ async function fetchBinary(url, label) {
     try {
       const response = await fetch(url, {
         redirect: 'follow',
-        headers: { 'user-agent': 'IRON-VEIL-environment-asset-vendor/8.2.0', 'referer': 'https://3dassets.dev/' },
+        headers: { 'user-agent': 'IRON-VEIL-environment-asset-vendor/8.2.0', 'referer': 'https://polyhaven.com/' },
         signal: AbortSignal.timeout(30000)
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -84,6 +85,19 @@ async function fetchBinary(url, label) {
     }
   }
   throw new Error('Download failed for ' + label + ' after three attempts: ' + (lastError?.message || 'unknown error'));
+}
+
+async function fetchJson(url, label) {
+  const response = await fetch(url, {
+    redirect: 'follow',
+    headers: {
+      'user-agent': 'IRON-VEIL/8.2 (https://github.com/ethanbaidya4-png/iron-veil; game environment asset integration)',
+      'referer': 'https://polyhaven.com/'
+    },
+    signal: AbortSignal.timeout(30000)
+  });
+  if (!response.ok) throw new Error('Metadata request failed for ' + label + ': HTTP ' + response.status);
+  return response.json();
 }
 
 function validateGlb(buffer, name) {
@@ -141,20 +155,50 @@ for (const asset of surfaceAssets) {
 const environmentDirectory = resolve(root, 'assets/environment');
 await mkdir(environmentDirectory, { recursive: true });
 for (const asset of environmentModels) {
-  const target = resolve(environmentDirectory, asset.name);
-  try {
-    const existing = await readFile(target);
-    validateGlb(existing, asset.name);
-    console.log('Already vendored and valid:', asset.name, Math.round(existing.length / 1024), 'KiB');
-    continue;
-  } catch (error) {
-    if (error?.code !== 'ENOENT') console.warn('Replacing invalid environment asset:', asset.name, error.message);
+  const modelDirectory = resolve(environmentDirectory, asset.folder);
+  await mkdir(modelDirectory, { recursive: true });
+  const apiData = await fetchJson(asset.api, asset.id);
+  const descriptor = apiData.gltf?.['1k']?.gltf;
+  if (!descriptor?.url || !descriptor?.include || typeof descriptor.include !== 'object') {
+    throw new Error('Poly Haven did not return a 1K glTF plus dependencies for ' + asset.id);
   }
 
-  const bytes = await fetchBinary(asset.url, asset.name);
-  validateGlb(bytes, asset.name);
-  const temp = target + '.download';
-  await writeFile(temp, bytes);
-  await rename(temp, target);
-  console.log('Vendored CC0 environment GLB:', asset.name, Math.round(bytes.length / 1024), 'KiB');
+  const files = [
+    { relativePath: asset.gltfName, descriptor },
+    ...Object.entries(descriptor.include).map(([relativePath, file]) => ({ relativePath, descriptor: file }))
+  ];
+  for (const file of files) {
+    const relativePath = String(file.relativePath).replaceAll('\\\\', '/');
+    if (relativePath.startsWith('/') || relativePath.split('/').includes('..')) {
+      throw new Error('Unsafe Poly Haven relative path: ' + relativePath);
+    }
+    const target = resolve(modelDirectory, relativePath);
+    if (!target.startsWith(modelDirectory + path.sep)) {
+      throw new Error('Poly Haven file escaped the model directory: ' + relativePath);
+    }
+    await mkdir(dirname(target), { recursive: true });
+    try {
+      const existing = await readFile(target);
+      if (file.descriptor.size && existing.length === file.descriptor.size) {
+        console.log('Already vendored Poly Haven file:', asset.id, relativePath, Math.round(existing.length / 1024), 'KiB');
+        continue;
+      }
+    } catch {}
+
+    const bytes = await fetchBinary(file.descriptor.url, asset.id + ' ' + relativePath);
+    if (file.descriptor.size && bytes.length !== file.descriptor.size) {
+      throw new Error('Size mismatch for ' + relativePath + ': API=' + file.descriptor.size + ', downloaded=' + bytes.length);
+    }
+    const temp = target + '.download';
+    await writeFile(temp, bytes);
+    await rename(temp, target);
+    console.log('Vendored Poly Haven CC0 model dependency:', asset.id, relativePath, Math.round(bytes.length / 1024), 'KiB');
+  }
+
+  const gltfPath = resolve(modelDirectory, asset.gltfName);
+  const gltfDocument = JSON.parse(await readFile(gltfPath, 'utf8'));
+  if (gltfDocument.asset?.version !== '2.0') {
+    throw new Error(asset.id + ' must be glTF 2.0.');
+  }
+  console.log('Validated Poly Haven glTF 2.0 model and', files.length - 1, 'dependencies:', asset.id);
 }
