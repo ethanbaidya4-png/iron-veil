@@ -46,7 +46,7 @@ npm start
 
 Open [http://localhost:8787](http://localhost:8787).
 
-The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It downloads the 1K JPG CC0 PBR maps for Asphalt 01 and Concrete directly from Poly Haven into `assets/surfaces/`, plus Street Lamp 01's 1K glTF and its referenced dependencies into `assets/environment/street_lamp_01/`. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
+The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It downloads the 1K JPG CC0 PBR maps for Asphalt 01 and Concrete directly from Poly Haven into `assets/surfaces/`, plus Street Lamp 01 and the curated Kaldar street-prop kit as 1K glTF files with their referenced dependencies. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
 
 ## Rendering engine and asset provenance
 
@@ -71,6 +71,12 @@ The visual-quality lab has a separate **STREET LAMP** review mode that loads Pol
 **Review status:** the model is isolated in the visual lab and is not placed in playable Kaldar. The glTF has no gameplay collision, electrical light logic, navigation or interaction; those are separate systems. Open the lab and select **STREET LAMP: ON** to inspect it at measured scale.
 
 The source, author, CC0 licence and integration boundary are recorded in `assets/ASSET_MANIFEST.json`. The browser test checks local glTF delivery, dependency loading, approximate dimensions, triangle count and screenshot capture.
+
+## Kaldar street-prop kit review
+
+Open [`street-prop-lab.html`](street-prop-lab.html) to inspect the first curated prop collection: a concrete road barrier, portable generator, electrical utility box, metal trash can, plastic and wooden crates, wicker basket and round wooden table. The gallery also contains authored concrete/steel bollard variants and a modular market-stall frame.
+
+This is a separate art-review scene. None of these assets has been placed in playable Kaldar or used as gameplay collision/cover. Run `npm run test:props` to validate local model delivery, glTF parsing, geometry counts, category filters and browser request health. See [`docs/STREET_PROP_KIT.md`](docs/STREET_PROP_KIT.md) for the approval gate.
 
 ## Desktop controls
 
