@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const canvas = document.getElementById('prop-canvas');
 const loading = document.getElementById('loading');
 const catalog = document.getElementById('catalog');
+const inspector = document.getElementById('inspector');
 const smokeMode = new URLSearchParams(location.search).get('smoke') === '1';
 
 const renderer = new THREE.WebGLRenderer({
@@ -184,14 +185,35 @@ async function loadAuthoredModels() {
     });
     slot.add(model);
     const meshStats = countTriangles(model);
-    stats.push({
+    const materialMap = new Map();
+    model.traverse(node => {
+      if (!node.isMesh || !node.material) return;
+      for (const material of (Array.isArray(node.material) ? node.material : [node.material])) {
+        if (material) materialMap.set(material.uuid, material.name || material.type || 'Unnamed material');
+      }
+    });
+    const dimensionsM = {
+      x: Number((size.x * scale).toFixed(3)),
+      y: Number((size.y * scale).toFixed(3)),
+      z: Number((size.z * scale).toFixed(3))
+    };
+    const reviewData = {
       id: spec.id,
       title: spec.title,
       meshes: meshStats.meshes,
       triangles: meshStats.triangles,
+      materials: materialMap.size,
+      materialNames: [...materialMap.values()],
+      sourceDimensionsM: { x: Number(size.x.toFixed(3)), y: Number(size.y.toFixed(3)), z: Number(size.z.toFixed(3)) },
+      dimensionsM,
       source: 'Poly Haven CC0 1K glTF',
-      loaded: true
-    });
+      loaded: true,
+      visualApproval: 'PENDING',
+      damageDetailApproval: 'PENDING',
+      devicePerformanceApproval: 'PENDING'
+    };
+    slots[i].reviewData = reviewData;
+    stats.push(reviewData);
     console.log('Loaded Kaldar prop:', spec.id, meshStats);
   }
   return stats;
@@ -278,6 +300,24 @@ let allReady = false;
 let activeFilter = 'all';
 let focusedSlot = null;
 
+function renderInspector(index) {
+  const slot = slots[index];
+  if (!slot) return;
+  const data = slot.reviewData;
+  inspector.hidden = false;
+  document.getElementById('inspect-title').textContent = slot.title;
+  const size = data?.dimensionsM;
+  document.getElementById('inspect-size').textContent = size
+    ? size.x.toFixed(2) + ' × ' + size.y.toFixed(2) + ' × ' + size.z.toFixed(2)
+    : 'Procedural';
+  document.getElementById('inspect-meshes').textContent = data ? String(data.meshes) : String(countTriangles(slot.holder).meshes);
+  document.getElementById('inspect-tris').textContent = data ? data.triangles.toLocaleString() : countTriangles(slot.holder).triangles.toLocaleString();
+  document.getElementById('inspect-materials').textContent = data ? String(data.materials) : 'Authored';
+  document.getElementById('inspect-gate').textContent = data
+    ? 'VISUAL: PENDING · DAMAGE DETAIL: PENDING · DEVICE PERFORMANCE: PENDING'
+    : 'AUTHORED REVIEW GROUP · VISUAL, DAMAGE-DETAIL AND DEVICE-PERFORMANCE APPROVAL: PENDING';
+}
+
 function focusSlot(index) {
   const slot = slots[index];
   if (!slot) return;
@@ -289,6 +329,7 @@ function focusSlot(index) {
   controls.minDistance = 3.2;
   controls.maxDistance = 18;
   controls.update();
+  renderInspector(index);
 }
 
 function applyFilter(filter) {
@@ -333,7 +374,9 @@ function snapshot() {
     filter: activeFilter,
     focusedSlot,
     focusedTitle: focusedSlot === null ? null : slots[focusedSlot]?.title || null,
+    focusedModel: focusedSlot === null ? null : slots[focusedSlot]?.reviewData || null,
     cameraTarget: controls.target.toArray(),
+    render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures },
     filterState
   };
 }
