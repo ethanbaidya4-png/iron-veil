@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>IRON VEIL — Kaldar Street Prop Review</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#111b22; color:#e6e9e5; }
+    #prop-canvas { display:block; width:100%; height:100%; }
+    .topbar { position:fixed; z-index:4; inset:18px 20px auto; display:flex; align-items:flex-start; justify-content:space-between; gap:18px; pointer-events:none; }
+    .brand { max-width:min(720px,75vw); background:rgba(10,17,22,.78); border:1px solid rgba(210,220,219,.16); border-left:3px solid #c68b52; padding:14px 17px 13px; box-shadow:0 12px 34px rgba(0,0,0,.22); backdrop-filter:blur(12px); }
+    .eyebrow { color:#c99a69; font-size:10px; letter-spacing:.25em; font-weight:800; text-transform:uppercase; }
+    h1 { margin:6px 0 4px; font-size:clamp(18px,2.3vw,27px); letter-spacing:.035em; font-weight:800; }
+    .sub { margin:0; color:#b7c0c0; font-size:12px; line-height:1.5; }
+    .status { white-space:nowrap; align-self:flex-start; padding:10px 12px; background:rgba(13,22,27,.82); border:1px solid rgba(215,180,128,.35); color:#dfc49e; font-size:10px; font-weight:800; letter-spacing:.16em; backdrop-filter:blur(12px); }
+    .filters { position:fixed; z-index:4; top:145px; left:20px; display:flex; gap:7px; flex-wrap:wrap; max-width:calc(100vw - 40px); }
+    button { border:1px solid rgba(200,214,211,.24); background:rgba(13,22,27,.82); color:#d4dcda; padding:9px 12px; font:700 10px/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.12em; cursor:pointer; backdrop-filter:blur(10px); }
+    button:hover, button.active { border-color:#c68b52; color:#f1d5ad; background:rgba(83,58,38,.78); }
+    #catalog { position:fixed; z-index:4; left:20px; right:20px; bottom:18px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; pointer-events:none; }
+    .asset-card { min-width:0; padding:9px 10px; background:rgba(10,17,22,.82); border:1px solid rgba(207,218,214,.15); box-shadow:0 8px 24px rgba(0,0,0,.18); backdrop-filter:blur(10px); pointer-events:auto; cursor:pointer; }
+    .asset-card:hover, .asset-card:focus-visible { border-color:#c68b52; outline:none; }
+    .asset-card[hidden] { display:none; }
+    .asset-name { font-size:11px; line-height:1.2; font-weight:800; letter-spacing:.04em; color:#edf0ea; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .asset-meta { margin-top:5px; font-size:9px; color:#aab7b3; text-transform:uppercase; letter-spacing:.13em; }
+    .asset-kind { color:#c99a69; }
+    #inspector { position:fixed; z-index:5; top:174px; right:20px; width:min(330px,calc(100vw - 40px)); padding:14px; background:rgba(10,17,22,.9); border:1px solid rgba(207,218,214,.2); border-top:2px solid #c68b52; box-shadow:0 12px 34px rgba(0,0,0,.28); backdrop-filter:blur(12px); pointer-events:none; }
+    #inspector[hidden] { display:none; }
+    .inspect-kicker { color:#c99a69; font-size:9px; font-weight:800; letter-spacing:.2em; }
+    #inspect-title { margin:6px 0 10px; font-size:15px; line-height:1.25; }
+    .inspect-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .inspect-metric { padding:7px; background:rgba(255,255,255,.035); border:1px solid rgba(207,218,214,.1); }
+    .inspect-value { font-size:13px; font-weight:800; color:#edf0ea; font-variant-numeric:tabular-nums; }
+    .inspect-label { margin-top:3px; color:#9eaeaa; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+    #inspect-gate { margin:10px 0 0; padding-top:8px; border-top:1px solid rgba(207,218,214,.13); color:#d7bd98; font-size:9px; line-height:1.5; }
+    #loading { position:fixed; z-index:6; inset:0; display:grid; place-items:center; background:#111b22; color:#d5dcd7; font-size:12px; letter-spacing:.18em; text-transform:uppercase; }
+    #loading small { display:block; margin-top:10px; color:#91a19f; font-size:10px; text-align:center; letter-spacing:.12em; }
+    .foot { position:fixed; z-index:4; right:20px; bottom:126px; background:rgba(10,17,22,.7); padding:8px 10px; color:#8e9d9c; font-size:9px; letter-spacing:.1em; text-align:right; }
+    @media (max-width:760px) {
+      .topbar { inset:10px 10px auto; }
+      .brand { padding:10px 12px; }
+      .status { display:none; }
+      .filters { top:112px; left:10px; gap:5px; }
+      button { padding:8px 9px; font-size:9px; }
+      #catalog { left:10px; right:10px; bottom:10px; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:31vh; overflow:auto; }
+      .asset-card { padding:7px 8px; }
+      #inspector { top:165px; right:10px; width:min(245px,calc(100vw - 20px)); padding:9px; }
+      #inspect-title { font-size:12px; margin:4px 0 7px; }
+      .inspect-metric { padding:5px; }
+      .inspect-value { font-size:11px; }
+      .foot { display:none; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/addons/": "/node_modules/three/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="prop-canvas" aria-label="Interactive three-dimensional Kaldar street prop review gallery"></canvas>
+  <div id="loading">Loading Kaldar street prop kit<small>Checking eight CC0 models and two authored prop groups</small></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="eyebrow">IRON VEIL 8.2 / KALDAR ENVIRONMENT ART</div>
+      <h1>STREET PROP KIT — REVIEW 01</h1>
+      <p class="sub">Traffic control · municipal utilities · market furniture · street clutter</p>
+    </div>
+    <div class="status">ASSET REVIEW ONLY / NOT IN GAMEPLAY</div>
+  </header>
+  <nav class="filters" aria-label="Filter street prop assets">
+    <button class="active" data-filter="all" type="button">ALL PROPS</button>
+    <button data-filter="security" type="button">BARRIERS</button>
+    <button data-filter="utility" type="button">UTILITIES</button>
+    <button data-filter="market" type="button">MARKET</button>
+    <button data-filter="street" type="button">STREET FURNITURE</button>
+  </nav>
+  <section id="catalog" aria-label="Prop catalogue"></section>
+  <aside id="inspector" aria-live="polite" hidden>
+    <div class="inspect-kicker">INDIVIDUAL ASSET INSPECTION</div>
+    <h2 id="inspect-title">Select a prop</h2>
+    <div class="inspect-grid">
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-size">—</div><div class="inspect-label">Displayed size · m</div></div>
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-meshes">—</div><div class="inspect-label">Meshes</div></div>
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-tris">—</div><div class="inspect-label">Triangles</div></div>
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-materials">—</div><div class="inspect-label">Materials</div></div>
+    </div>
+    <p id="inspect-gate">Visual, damage-detail and device-performance approval: PENDING.</p>
+  </aside>
+  <div class="foot">CLICK A PROP LABEL TO FOCUS · DRAG TO ORBIT · SCROLL TO ZOOM · REVIEW STAGE</div>
+  <script type="module" src="./street-prop-lab.js"></script>
+</body>
+</html>

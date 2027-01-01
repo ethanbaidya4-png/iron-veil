@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111b22">
+  <title>IRON VEIL — Kaldar Visual Quality Lab</title>
+  <style>
+    :root{color-scheme:dark;--panel:rgba(8,15,21,.82);--line:rgba(180,211,218,.2);--text:#edf4f3;--muted:#9aadb2;--cyan:#77d8d0;--amber:#e5b66a}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b22;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    #visual-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+    .hud{position:fixed;z-index:2;pointer-events:none;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+    .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .brand,.metrics,.status,.controls{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(0,0,0,.28)}
+    .brand{padding:12px 15px;min-width:260px;border-left:2px solid var(--cyan)}
+    .eyebrow{font-size:9px;font-weight:900;letter-spacing:.25em;color:var(--cyan)}
+    .title{font-size:17px;font-weight:950;letter-spacing:.075em;margin-top:5px}
+    .subtitle{font-size:8px;color:var(--muted);letter-spacing:.17em;margin-top:5px}
+    .metrics{display:flex;gap:16px;padding:11px 14px}
+    .metric b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+    .metric span{display:block;font-size:8px;color:var(--muted);letter-spacing:.14em;margin-top:3px}
+    .bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+    .status{max-width:390px;padding:11px 13px;font-size:9px;line-height:1.55;color:#b3c3c6}
+    .status strong{color:var(--cyan);letter-spacing:.13em}
+    .controls{pointer-events:auto;display:flex;gap:7px;padding:7px}
+    button{border:1px solid rgba(180,211,218,.25);background:rgba(255,255,255,.045);color:var(--text);padding:10px 12px;font:850 8px system-ui;letter-spacing:.13em;cursor:pointer}
+    button:hover,button.active{border-color:rgba(119,216,208,.8);background:rgba(119,216,208,.12);color:#d7fffa}
+    .hint{position:absolute;right:16px;top:104px;color:#dce8e8;background:rgba(8,15,21,.48);border:1px solid rgba(180,211,218,.13);padding:8px 10px;font-size:8px;line-height:1.5;letter-spacing:.08em;text-align:right}
+    .loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#111b22;color:#c7f4ef;font-size:10px;font-weight:900;letter-spacing:.24em}
+    .loading.hide{display:none}
+    @media(max-width:720px){.hud{padding:8px}.top{flex-wrap:wrap}.brand{min-width:0;flex:1}.metrics{gap:9px;padding:8px}.metric b{font-size:12px}.hint{display:none}.bottom{align-items:flex-start;flex-direction:column}.controls{flex-wrap:wrap}.status{font-size:8px;max-width:100%}}
+  </style>
+  <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <canvas id="visual-canvas" aria-label="Interactive Kaldar Old Market visual-quality test scene"></canvas>
+  <div class="loading" id="loading">BUILDING KALDAR VISUAL TEST SCENE</div>
+  <div class="hud">
+    <div class="top">
+      <div class="brand">
+        <div class="eyebrow">IRON VEIL // VISUAL STANDARD 01</div>
+        <div class="title" id="lab-title">KALDAR — OLD MARKET</div>
+        <div class="subtitle" id="lab-subtitle">WET EVENING · STREET-LEVEL ART DIRECTION TEST</div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><b id="metric-meshes">—</b><span>SCENE MESHES</span></div>
+        <div class="metric"><b id="metric-pbr">—</b><span>PBR MATERIALS</span></div>
+        <div class="metric"><b id="metric-lights">—</b><span>LIGHT SOURCES</span></div>
+        <div class="metric"><b id="metric-triangles">—</b><span>MODEL TRIANGLES</span></div>
+      </div>
+    </div>
+    <div class="hint">DRAG — ORBIT CAMERA<br>RIGHT DRAG — PAN<br>SCROLL — DOLLY<br>R — RESET VIEW</div>
+    <div class="bottom">
+      <div class="status" id="lab-status"><strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>Poly Haven CC0 asphalt and concrete PBR maps, wet-surface accents and practical market lighting. Switch to Street Lamp 01 for a measured model review.</div>
+      <div class="controls">
+        <button id="toggle-authored" type="button">STREET LAMP: OFF</button>
+        <button id="toggle-wet" class="active" type="button">WET STREET: ON</button>
+        <button id="toggle-lights" class="active" type="button">PRACTICAL LIGHTS: ON</button>
+        <button id="reset-camera" type="button">RESET CAMERA</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./visual-quality-lab.js"></script>
+</body>
+</html>

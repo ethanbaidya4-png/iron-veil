@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "project": "IRON VEIL",
+  "purpose": "Provenance register for third-party runtime libraries and imported creative assets.",
+  "entries": [
+    {
+      "id": "three-runtime",
+      "category": "javascript-library",
+      "name": "Three.js",
+      "version": "0.160.0",
+      "creator": "Three.js contributors",
+      "source": "https://github.com/mrdoob/three.js",
+      "package": "three",
+      "license": "MIT",
+      "delivery": "npm dependency",
+      "used_by": [
+        "index.html",
+        "city-blockout.html",
+        "visual-quality-lab.html"
+      ],
+      "notes": "Exact version is pinned in package.json. Re-evaluate upgrades in a dedicated compatibility change."
+    },
+    {
+      "id": "infantry-soldier",
+      "category": "3d-character-model",
+      "name": "Infantry Soldier",
+      "creator": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/soldiers",
+      "local_file": "assets/characters/infantry-soldier.glb",
+      "license": "CC-BY-4.0",
+      "attribution": "Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0.",
+      "evidence": "Existing project credit record in assets/characters/CREDITS.md; recheck the publisher's current terms before production release."
+    },
+    {
+      "id": "combat-medic",
+      "category": "3d-character-model",
+      "name": "Combat Medic",
+      "creator": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/soldiers",
+      "local_file": "assets/characters/combat-medic.glb",
+      "license": "CC-BY-4.0",
+      "attribution": "Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0.",
+      "evidence": "Existing project credit record in assets/characters/CREDITS.md; recheck the publisher's current terms before production release."
+    },
+    {
+      "id": "polyhaven-asphalt-01",
+      "category": "pbr-surface-texture",
+      "name": "Asphalt 01",
+      "creator": "Charlotte Baglioni (photography); Dario Barresi (processing)",
+      "source": "https://polyhaven.com/a/asphalt_01",
+      "resolution": "1K JPG",
+      "local_files": [
+        "assets/surfaces/Asphalt01_Color.jpg",
+        "assets/surfaces/Asphalt01_NormalGL.jpg",
+        "assets/surfaces/Asphalt01_Roughness.jpg"
+      ],
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0.",
+      "evidence": "Official Poly Haven asset page identifies the asset and CC0 license."
+    },
+    {
+      "id": "polyhaven-concrete",
+      "category": "pbr-surface-texture",
+      "name": "Concrete",
+      "creator": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/concrete",
+      "resolution": "1K JPG",
+      "local_files": [
+        "assets/surfaces/Concrete_Color.jpg",
+        "assets/surfaces/Concrete_NormalGL.jpg",
+        "assets/surfaces/Concrete_Roughness.jpg"
+      ],
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0.",
+      "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license."
+    },
+    {
+      "id": "polyhaven-street-lamp-01",
+      "category": "3d-environment-prop",
+      "name": "Street Lamp 01",
+      "creator": "Josh Dean",
+      "source": "https://polyhaven.com/a/street_lamp_01",
+      "api_source": "https://api.polyhaven.com/files/street_lamp_01",
+      "resolution": "1K glTF with embedded references to 1K PBR dependencies",
+      "local_directory": "assets/environment/street_lamp_01/",
+      "main_file": "assets/environment/street_lamp_01/street_lamp_01_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "Poly Haven (https://polyhaven.com) is visibly credited in the visual lab because this integration uses the live Poly Haven API; the asset itself is CC0-1.0.",
+      "reported_geometry": {
+        "triangles": 31000,
+        "width_m": 0.704,
+        "height_m": 3.871,
+        "depth_m": 0.386,
+        "materials": 3
+      },
+      "evidence": "Official Poly Haven asset page identifies Josh Dean, CC0, 3.9 m height and 31K triangles. The live API terms require visible Poly Haven credit and a unique project User-Agent.",
+      "integration_status": "isolated visual-quality lab only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect glass opacity, PBR response and silhouette at player eye height.",
+        "Check topology, scale, texture resolution and mobile draw-call cost.",
+        "Create gameplay collision independently; this decorative model does not define cover or navigation.",
+        "Only place copies on the playable map after the asset review is approved."
+      ],
+      "api_user_agent": "IRON-VEIL/8.2 (https://github.com/ethanbaidya4-png/iron-veil; game environment asset integration)"
+    },
+    {
+      "id": "polyhaven-concrete-road-barrier-02",
+      "category": "3d-environment-prop",
+      "name": "Concrete Road Barrier 02",
+      "creator": "Amal Kumar",
+      "source": "https://polyhaven.com/a/concrete_road_barrier_02",
+      "api_source": "https://api.polyhaven.com/files/concrete_road_barrier_02",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/concrete_road_barrier_02/",
+      "main_file": "assets/environment/street_prop_kit/concrete_road_barrier_02/concrete_road_barrier_02_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "43K",
+        "width_m": 1.6
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-portable-generator",
+      "category": "3d-environment-prop",
+      "name": "Portable Generator",
+      "creator": "James Ray Cock",
+      "source": "https://polyhaven.com/a/portable_generator",
+      "api_source": "https://api.polyhaven.com/files/portable_generator",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/portable_generator/",
+      "main_file": "assets/environment/street_prop_kit/portable_generator/portable_generator_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "26K",
+        "width_m": 0.8
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-utility-box-02",
+      "category": "3d-environment-prop",
+      "name": "Utility Box 02",
+      "creator": "James Ray Cock",
+      "source": "https://polyhaven.com/a/utility_box_02",
+      "api_source": "https://api.polyhaven.com/files/utility_box_02",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/utility_box_02/",
+      "main_file": "assets/environment/street_prop_kit/utility_box_02/utility_box_02_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "6K",
+        "height_m": 1.1
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-metal-trash-can",
+      "category": "3d-environment-prop",
+      "name": "Metal Trash Can",
+      "creator": "GurJas Studios",
+      "source": "https://polyhaven.com/a/metal_trash_can",
+      "api_source": "https://api.polyhaven.com/files/metal_trash_can",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/metal_trash_can/",
+      "main_file": "assets/environment/street_prop_kit/metal_trash_can/metal_trash_can_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "14K"
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-plastic-crate-01",
+      "category": "3d-environment-prop",
+      "name": "Plastic Crate 01",
+      "creator": "PierreB3D",
+      "source": "https://polyhaven.com/a/plastic_crate_01",
+      "api_source": "https://api.polyhaven.com/files/plastic_crate_01",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/plastic_crate_01/",
+      "main_file": "assets/environment/street_prop_kit/plastic_crate_01/plastic_crate_01_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "18K",
+        "width_m": 0.4
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-wooden-crate-01",
+      "category": "3d-environment-prop",
+      "name": "Wooden Crate 01",
+      "creator": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_crate_01",
+      "api_source": "https://api.polyhaven.com/files/wooden_crate_01",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/wooden_crate_01/",
+      "main_file": "assets/environment/street_prop_kit/wooden_crate_01/wooden_crate_01_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "7K",
+        "width_m": 0.8
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-wicker-basket-01",
+      "category": "3d-environment-prop",
+      "name": "Wicker Basket 01",
+      "creator": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wicker_basket_01",
+      "api_source": "https://api.polyhaven.com/files/wicker_basket_01",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/wicker_basket_01/",
+      "main_file": "assets/environment/street_prop_kit/wicker_basket_01/wicker_basket_01_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "22K",
+        "width_m": 0.4
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    },
+    {
+      "id": "polyhaven-round-wooden-table-01",
+      "category": "3d-environment-prop",
+      "name": "Round Wooden Table 01",
+      "creator": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/round_wooden_table_01",
+      "api_source": "https://api.polyhaven.com/files/round_wooden_table_01",
+      "resolution": "1K glTF with referenced 1K PBR dependencies",
+      "local_directory": "assets/environment/street_prop_kit/round_wooden_table_01/",
+      "main_file": "assets/environment/street_prop_kit/round_wooden_table_01/round_wooden_table_01_1k.gltf",
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0-1.0; Poly Haven is visibly credited in the review gallery because the models are retrieved through the Poly Haven API.",
+      "reported_geometry": {
+        "triangles": "9K",
+        "width_m": 1.4
+      },
+      "evidence": "Official Poly Haven asset page identifies the creator, CC0 license and rounded polycount / dimensions.",
+      "integration_status": "isolated street-prop review gallery only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect model proportions, texture response and damage detail at player eye height.",
+        "Check GLTF load size, mesh count, material count and draw-call cost on representative mobile hardware.",
+        "Create gameplay collision, cover and interaction volumes independently of the decorative mesh.",
+        "Only place approved variants on the playable map after the prop kit review."
+      ]
+    }
+  ],
+  "policy": [
+    "Every imported model, texture, audio file, font, animation and HDRI must have a manifest entry before it is merged.",
+    "Record the exact source URL, creator, license identifier, local path and required attribution.",
+    "Do not treat a free download as permission for commercial use.",
+    "Keep third-party license terms separate from the project's own source-code license.",
+    "Recheck source availability and license evidence before a production release."
+  ]
+}

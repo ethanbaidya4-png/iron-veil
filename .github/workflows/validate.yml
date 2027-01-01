@@ -10,6 +10,7 @@ on:
       - feature/8.1.4-controls-and-world-realism
       - feature/8.1.5-stabilisation
       - feature/city-combat-map-blueprint
+      - feature/visual-quality-foundation
   pull_request:
   workflow_dispatch:
 jobs:
@@ -22,15 +23,34 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Validate package metadata
         run: node -e "JSON.parse(require('node:fs').readFileSync('package.json','utf8'))"
+      - name: Validate local rendering and asset provenance
+        run: node scripts/check-project-foundation.mjs
       - name: Check server syntax
         run: node --check server.js
       - name: Check browser module syntax
         run: node scripts/check-browser.mjs
       - name: Install test dependencies
-        run: npm install --no-package-lock
+        run: npm install
+      - name: Audit npm dependencies and block high or critical findings
+        run: |
+          mkdir -p artifacts
+          npm ls tar --all --json > artifacts/npm-tar-tree.json || true
+          node -e "const fs=require('node:fs'); const t=JSON.parse(fs.readFileSync('artifacts/npm-tar-tree.json','utf8')); const walk=(n,path=[])=>{if(!n)return [];let out=[];if(n.name==='tar'||n.dependencies?.tar) {const x=n.name==='tar'?n:n.dependencies.tar;out.push({version:x.version,path:[...path,'tar'].join(' > '),problems:x.problems||[]});}for(const [k,v] of Object.entries(n.dependencies||{}))out.push(...walk(v,[...path,k]));return out}; console.log('Resolved tar packages:',JSON.stringify(walk(t),null,2));"
+          npm audit --json > artifacts/npm-audit.json || true
+          node -e "const fs=require('node:fs'); const a=JSON.parse(fs.readFileSync('artifacts/npm-audit.json','utf8')); const m=a.metadata?.vulnerabilities; if(!m){console.error('npm audit returned no vulnerability metadata:',a.error||a);process.exit(2)}; const v=Object.entries(a.vulnerabilities||{}).map(([name,x])=>({name,severity:x.severity,isDirect:x.isDirect,range:x.range,via:(x.via||[]).map(y=>typeof y==='string'?y:{name:y.name,title:y.title,range:y.range,url:y.url,source:y.source}),effects:x.effects,fixAvailable:x.fixAvailable})); console.log(JSON.stringify({metadata:m,vulnerabilities:v},null,2)); if(m.high>0||m.critical>0){console.error('High/critical npm advisories block this build.');process.exit(1)}"
+      - name: Upload npm audit diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-npm-audit-report
+          path: |
+            iron_veil_8/artifacts/npm-audit.json
+            iron_veil_8/artifacts/npm-tar-tree.json
+            iron_veil_8/package-lock.json
+          if-no-files-found: ignore
       - name: Vendor licensed squad models for browser test
         run: npm run assets:vendor
       - name: Install headless Chromium
@@ -43,6 +63,31 @@ jobs:
         with:
           name: iron-veil-city-01-level-0-greybox
           path: iron_veil_8/artifacts/city-01-level0-*.png
+          if-no-files-found: ignore
+      - name: Run Kaldar visual quality browser smoke test
+        run: npm run test:visual
+      - name: Upload Kaldar visual quality capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-city-01-visual-quality-lab
+          path: iron_veil_8/artifacts/kaldar-visual-quality-lab.png
+          if-no-files-found: ignore
+      - name: Upload Poly Haven Street Lamp 01 review capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-polyhaven-street-lamp-review
+          path: iron_veil_8/artifacts/kaldar-polyhaven-street-lamp-review.png
+          if-no-files-found: ignore
+      - name: Run Kaldar street-prop gallery browser smoke test
+        run: npm run test:props
+      - name: Upload Kaldar street-prop review capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-kaldar-street-prop-review
+          path: iron_veil_8/artifacts/kaldar-street-prop-*.png
           if-no-files-found: ignore
       - name: Run Kaldar player collision and traversal browser smoke test
         run: npm run test:city-player
