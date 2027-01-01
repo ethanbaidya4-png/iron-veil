@@ -15,7 +15,8 @@
       "delivery": "npm dependency",
       "used_by": [
         "index.html",
-        "city-blockout.html"
+        "city-blockout.html",
+        "visual-quality-lab.html"
       ],
       "notes": "Exact version is pinned in package.json. Re-evaluate upgrades in a dedicated compatibility change."
     },
@@ -74,37 +75,31 @@
       "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license."
     },
     {
-      "id": "3dassetsdev-bazaar-starter-scene",
-      "category": "3d-environment-scene",
-      "name": "Bazaar Street and Shrine at Trading Hours",
-      "creator": "3DAssets.dev",
-      "source": "https://3dassets.dev/assets/indian-bazaar-street-and-temple-bazaar-s-ed705cc2-starter-scene",
-      "download": "https://cdn.3dassets.dev/assets/36582/v1/model.glb",
-      "local_file": "assets/environment/bazaar-street-shrine.glb",
-      "file_size_reported": "2.1 MB",
-      "dimensions_m": [
-        28.85,
-        9.887,
-        32
-      ],
-      "reported_geometry": {
-        "triangles": 44194,
-        "vertices": 105974,
-        "meshes": 301,
-        "materials": 12,
-        "embedded_textures": 3
-      },
+      "id": "polyhaven-street-lamp-01",
+      "category": "3d-environment-prop",
+      "name": "Street Lamp 01",
+      "creator": "Josh Dean",
+      "source": "https://polyhaven.com/a/street_lamp_01",
+      "api_source": "https://api.polyhaven.com/files/street_lamp_01",
+      "resolution": "1K glTF with embedded references to 1K PBR dependencies",
+      "local_directory": "assets/environment/street_lamp_01/",
+      "main_file": "assets/environment/street_lamp_01/street_lamp_01_1k.gltf",
       "license": "CC0-1.0",
-      "attribution": "No attribution required under CC0; source link retained for provenance.",
-      "ai_generated": true,
-      "disclosure": "Publisher states the geometry is AI-generated and prepared for human review.",
+      "attribution": "No attribution required under CC0; source and author retained for provenance.",
+      "reported_geometry": {
+        "triangles": 31000,
+        "width_m": 0.704,
+        "height_m": 3.871,
+        "depth_m": 0.386,
+        "materials": 3
+      },
+      "evidence": "Official Poly Haven model page reports CC0, 3.9 m height and approximately 31k triangles.",
       "integration_status": "isolated visual-quality lab only; not approved for playable Kaldar integration",
       "review_gate": [
-        "Inspect the GLB in the browser and in a 3D authoring tool before use.",
-        "Check topology, UVs, material quality, scale, naming and cultural/worldbuilding fit.",
-        "Create gameplay collision and navigation independently; the asset pack supplies neither.",
-        "Remove or replace the shrine/temple compound unless the Kaldar narrative explicitly calls for it.",
-        "Retain the original CC0/source record even though attribution is optional."
+        "Inspect glass opacity, PBR response and silhouette at player eye height.",
+        "Check topology, scale, texture resolution and mobile draw-call cost.",
+        "Create gameplay collision independently; this decorative model does not define cover or navigation.",
+        "Only place copies on the playable map after the asset review is approved."
       ]
     }
   ],
