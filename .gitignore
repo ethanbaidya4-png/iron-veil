@@ -15,6 +15,7 @@
 
 # Reproducible local third-party asset downloads (restored by npm run assets:vendor)
 /iron_veil_8/assets/environment/street_lamp_01/
+/iron_veil_8/assets/environment/street_prop_kit/
 /iron_veil_8/assets/surfaces/*.jpg
 /iron_veil_8/assets/characters/*.glb
 
