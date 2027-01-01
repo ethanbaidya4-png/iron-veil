@@ -72,6 +72,40 @@
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
       "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license."
+    },
+    {
+      "id": "3dassetsdev-bazaar-starter-scene",
+      "category": "3d-environment-scene",
+      "name": "Bazaar Street and Shrine at Trading Hours",
+      "creator": "3DAssets.dev",
+      "source": "https://3dassets.dev/assets/indian-bazaar-street-and-temple-bazaar-s-ed705cc2-starter-scene",
+      "download": "https://cdn.3dassets.dev/assets/36582/v1/model.glb",
+      "local_file": "assets/environment/bazaar-street-shrine.glb",
+      "file_size_reported": "2.1 MB",
+      "dimensions_m": [
+        28.85,
+        9.887,
+        32
+      ],
+      "reported_geometry": {
+        "triangles": 44194,
+        "vertices": 105974,
+        "meshes": 301,
+        "materials": 12,
+        "embedded_textures": 3
+      },
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0; source link retained for provenance.",
+      "ai_generated": true,
+      "disclosure": "Publisher states the geometry is AI-generated and prepared for human review.",
+      "integration_status": "isolated visual-quality lab only; not approved for playable Kaldar integration",
+      "review_gate": [
+        "Inspect the GLB in the browser and in a 3D authoring tool before use.",
+        "Check topology, UVs, material quality, scale, naming and cultural/worldbuilding fit.",
+        "Create gameplay collision and navigation independently; the asset pack supplies neither.",
+        "Remove or replace the shrine/temple compound unless the Kaldar narrative explicitly calls for it.",
+        "Retain the original CC0/source record even though attribution is optional."
+      ]
     }
   ],
   "policy": [
