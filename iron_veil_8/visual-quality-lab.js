@@ -568,7 +568,7 @@ function setAuthoredMode(enabled) {
     : 'WET EVENING · STREET-LEVEL ART DIRECTION TEST';
   document.getElementById('lab-status').innerHTML = enabled
     ? '<strong>POLY HAVEN CC0 MODEL REVIEW · NOT APPROVED FOR GAMEPLAY</strong><br>Street Lamp 01 by Josh Dean. A 3.87 m decorative prop with metal and glass PBR materials. The mesh has no gameplay collision, light logic, wiring or navigation; those must be authored separately.'
-    : '<strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>CC0 asphalt and concrete PBR maps, wet-surface accents, modular market facades and practical lighting. Switch to the separate Poly Haven Street Lamp 01 model for a measured asset review.';
+    : '<strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>Poly Haven CC0 asphalt and concrete PBR maps, wet-surface accents, modular market facades and practical lighting. Switch to Street Lamp 01 for a measured asset review.';
   if (enabled) {
     camera.position.set(5.4, 4.3, 6.4);
     controls.target.set(0, 1.88, 0);
