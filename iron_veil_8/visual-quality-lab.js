@@ -617,6 +617,8 @@ function snapshot() {
     authoredModel: authoredModelStats,
     authoredMode,
     authoredVisible: authoredGroup.visible,
+    studioLightingVisible: modelReviewLights.visible,
+    sceneFogEnabled: !!scene.fog,
     proceduralVisible: world.visible,
     marketBuildings: 6,
     shopSigns: 6,
