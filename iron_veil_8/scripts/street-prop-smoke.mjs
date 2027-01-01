@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -91,16 +91,25 @@ try {
 
   await page.screenshot({ path: join(artifactDir, 'kaldar-street-prop-review.png'), fullPage: false });
   const focusResults = [];
+  const detailCapturePaths = [];
   for (let index = 0; index < 8; index++) {
     await page.locator('#catalog .asset-card').nth(index).click();
-    const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
+    assert.equal(detailCapturePaths.length, 8, 'Every imported prop must have an individual close-up capture.');
+  for (const capturePath of detailCapturePaths) {
+    assert.ok((await stat(capturePath)).size > 0, 'A prop close-up capture must not be empty: ' + capturePath);
+  }
+
+  const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
     assert.equal(focused.focusedSlot, index, 'Catalogue selection should focus slot ' + index + '.');
     assert.ok(focused.focusedModel?.materials > 0, 'Focused imported asset must expose material inspection data.');
     assert.ok(focused.focusedModel?.dimensionsM?.y > 0, 'Focused imported asset must expose physical dimensions.');
     const panelTitle = await page.locator('#inspect-title').textContent();
     assert.equal(panelTitle, focused.focusedTitle, 'Inspector panel title must match selected prop.');
-    focusResults.push({ index, title: focused.focusedTitle, dimensionsM: focused.focusedModel.dimensionsM, materials: focused.focusedModel.materials });
-    if (index === 0) await page.screenshot({ path: join(artifactDir, 'kaldar-street-prop-detail-concrete-barrier.png'), fullPage: false });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const detailCapture = join(artifactDir, 'kaldar-street-prop-detail-' + state.models[index].id + '.png');
+    await page.screenshot({ path: detailCapture, fullPage: false });
+    detailCapturePaths.push(detailCapture);
+    focusResults.push({ index, title: focused.focusedTitle, dimensionsM: focused.focusedModel.dimensionsM, materials: focused.focusedModel.materials, render: focused.render, screenshot: detailCapture });
   }
   const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
   assert.ok(Math.abs(focused.cameraTarget[2] - 5) < 0.01, 'Focus camera should move to the final selected prop station.');
