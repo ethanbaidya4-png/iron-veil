@@ -111,6 +111,13 @@ function makeCard(title, group, category, credit) {
   const card = document.createElement('article');
   card.className = 'asset-card';
   card.dataset.category = category;
+  card.setAttribute('role', 'button');
+  card.tabIndex = 0;
+  const slotIndex = slots.length - 1;
+  card.addEventListener('click', () => focusSlot(slotIndex));
+  card.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); focusSlot(slotIndex); }
+  });
   card.innerHTML = '<div class="asset-name"></div><div class="asset-meta"><span class="asset-kind"></span> · ' + credit + '</div>';
   card.querySelector('.asset-name').textContent = title;
   card.querySelector('.asset-kind').textContent = group;
@@ -269,6 +276,20 @@ function buildProceduralProps() {
 let loadedModels = [];
 let allReady = false;
 let activeFilter = 'all';
+let focusedSlot = null;
+
+function focusSlot(index) {
+  const slot = slots[index];
+  if (!slot) return;
+  if (!slot.holder.visible) applyFilter('all');
+  focusedSlot = index;
+  const point = slot.holder.position;
+  controls.target.set(point.x, 0.82, point.z);
+  camera.position.set(point.x + 5.8, 4.7, point.z + 6.8);
+  controls.minDistance = 3.2;
+  controls.maxDistance = 18;
+  controls.update();
+}
 
 function applyFilter(filter) {
   activeFilter = filter;
@@ -310,6 +331,9 @@ function snapshot() {
     models: loadedModels,
     slotCount: slots.length,
     filter: activeFilter,
+    focusedSlot,
+    focusedTitle: focusedSlot === null ? null : slots[focusedSlot]?.title || null,
+    cameraTarget: controls.target.toArray(),
     filterState
   };
 }
