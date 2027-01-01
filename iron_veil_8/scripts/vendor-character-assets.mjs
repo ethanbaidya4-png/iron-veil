@@ -1,48 +1,57 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { unzipSync } from 'fflate';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const assets = [
+const characterAssets = [
   { name: 'infantry-soldier.glb', url: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb' },
   { name: 'combat-medic.glb', url: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb' }
 ];
 const surfaceAssets = [
   {
-    id: 'Asphalt033',
-    url: 'https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip',
-    maps: ['Color', 'NormalGL', 'Roughness']
+    id: 'Asphalt01',
+    source: 'https://polyhaven.com/a/asphalt_01',
+    maps: [
+      { name: 'Color', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_diff_1k.jpg' },
+      { name: 'NormalGL', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_nor_gl_1k.jpg' },
+      { name: 'Roughness', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_01/asphalt_01_rough_1k.jpg' }
+    ]
   },
   {
-    id: 'Concrete044C',
-    url: 'https://ambientcg.com/get?file=Concrete044C_1K-JPG.zip',
-    maps: ['Color', 'NormalGL', 'Roughness']
+    id: 'Concrete',
+    source: 'https://polyhaven.com/a/concrete',
+    maps: [
+      { name: 'Color', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_diff_1k.jpg' },
+      { name: 'NormalGL', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg' },
+      { name: 'Roughness', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg' }
+    ]
   }
 ];
 
 async function fetchBytes(url, label) {
   let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const response = await fetch(url, {
         redirect: 'follow',
-        headers: { 'user-agent': 'IRON-VEIL-asset-vendor/8.2.0', 'referer': 'https://ambientcg.com/' },
-        signal: AbortSignal.timeout(45000)
+        headers: { 'user-agent': 'IRON-VEIL-asset-vendor/8.2.0', 'referer': 'https://polyhaven.com/' },
+        signal: AbortSignal.timeout(30000)
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.length < 1000) throw new Error('Downloaded file is unexpectedly small.');
+      if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+        throw new Error('Downloaded file is not a valid JPEG or is unexpectedly small.');
+      }
       return bytes;
     } catch (error) {
       lastError = error;
-      if (attempt < 2) {
+      if (attempt < 3) {
         console.warn('Retrying asset download:', label, error.message);
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 750 * attempt));
       }
     }
   }
-  throw new Error('Download failed for ' + label + ' after two attempts: ' + (lastError?.message || 'unknown error'));
+  throw new Error('Download failed for ' + label + ' after three attempts: ' + (lastError?.message || 'unknown error'));
 }
 
 function validateGlb(buffer, name) {
@@ -58,7 +67,7 @@ function validateGlb(buffer, name) {
 }
 
 await mkdir(resolve(root, 'assets/characters'), { recursive: true });
-for (const asset of assets) {
+for (const asset of characterAssets) {
   const target = resolve(root, 'assets/characters', asset.name);
   try {
     const existing = await readFile(target);
@@ -80,40 +89,19 @@ for (const asset of assets) {
 const surfaceDirectory = resolve(root, 'assets/surfaces');
 await mkdir(surfaceDirectory, { recursive: true });
 for (const asset of surfaceAssets) {
-  const existingFiles = await Promise.all(asset.maps.map(async map => {
-    const target = resolve(surfaceDirectory, asset.id + '_' + map + '.jpg');
-    try {
-      const bytes = await readFile(target);
-      if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('invalid JPEG');
-      return { map, target, valid: true };
-    } catch {
-      return { map, target, valid: false };
-    }
-  }));
-  if (existingFiles.every(file => file.valid)) {
-    console.log('Already vendored:', asset.id, '1K CC0 maps');
-    continue;
-  }
-
-  const archive = await fetchBytes(asset.url, asset.id + ' 1K CC0 texture archive');
-  const extracted = unzipSync(new Uint8Array(archive), {
-    filter: file => /\.jpe?g$/i.test(file.name) && file.originalSize <= 12_000_000
-  });
-  const names = Object.keys(extracted);
   for (const map of asset.maps) {
-    const expected = asset.id + '_1K-JPG_' + map + '.jpg';
-    const match = names.find(name => name.split('/').pop() === expected);
-    if (!match) {
-      throw new Error('Missing ' + expected + ' in ' + asset.id + ' archive. Found: ' + names.join(', '));
-    }
-    const bytes = Buffer.from(extracted[match]);
-    if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
-      throw new Error('Invalid JPEG map in archive: ' + match);
-    }
-    const target = resolve(surfaceDirectory, asset.id + '_' + map + '.jpg');
+    const target = resolve(surfaceDirectory, asset.id + '_' + map.name + '.jpg');
+    try {
+      const existing = await readFile(target);
+      if (existing.length > 1000 && existing[0] === 0xff && existing[1] === 0xd8) {
+        console.log('Already vendored:', asset.id, map.name, Math.round(existing.length / 1024), 'KiB');
+        continue;
+      }
+    } catch {}
+    const bytes = await fetchBytes(map.url, asset.id + ' ' + map.name + ' 1K CC0 map');
     const temp = target + '.download';
     await writeFile(temp, bytes);
     await rename(temp, target);
-    console.log('Vendored CC0 map:', asset.id, map, Math.round(bytes.length / 1024), 'KiB');
+    console.log('Vendored Poly Haven CC0 map:', asset.id, map.name, Math.round(bytes.length / 1024), 'KiB');
   }
 }
