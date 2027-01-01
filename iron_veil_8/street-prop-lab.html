@@ -26,6 +26,15 @@
     .asset-name { font-size:11px; line-height:1.2; font-weight:800; letter-spacing:.04em; color:#edf0ea; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .asset-meta { margin-top:5px; font-size:9px; color:#aab7b3; text-transform:uppercase; letter-spacing:.13em; }
     .asset-kind { color:#c99a69; }
+    #inspector { position:fixed; z-index:5; top:174px; right:20px; width:min(330px,calc(100vw - 40px)); padding:14px; background:rgba(10,17,22,.9); border:1px solid rgba(207,218,214,.2); border-top:2px solid #c68b52; box-shadow:0 12px 34px rgba(0,0,0,.28); backdrop-filter:blur(12px); pointer-events:none; }
+    #inspector[hidden] { display:none; }
+    .inspect-kicker { color:#c99a69; font-size:9px; font-weight:800; letter-spacing:.2em; }
+    #inspect-title { margin:6px 0 10px; font-size:15px; line-height:1.25; }
+    .inspect-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .inspect-metric { padding:7px; background:rgba(255,255,255,.035); border:1px solid rgba(207,218,214,.1); }
+    .inspect-value { font-size:13px; font-weight:800; color:#edf0ea; font-variant-numeric:tabular-nums; }
+    .inspect-label { margin-top:3px; color:#9eaeaa; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+    #inspect-gate { margin:10px 0 0; padding-top:8px; border-top:1px solid rgba(207,218,214,.13); color:#d7bd98; font-size:9px; line-height:1.5; }
     #loading { position:fixed; z-index:6; inset:0; display:grid; place-items:center; background:#111b22; color:#d5dcd7; font-size:12px; letter-spacing:.18em; text-transform:uppercase; }
     #loading small { display:block; margin-top:10px; color:#91a19f; font-size:10px; text-align:center; letter-spacing:.12em; }
     .foot { position:fixed; z-index:4; right:20px; bottom:126px; background:rgba(10,17,22,.7); padding:8px 10px; color:#8e9d9c; font-size:9px; letter-spacing:.1em; text-align:right; }
@@ -37,6 +46,10 @@
       button { padding:8px 9px; font-size:9px; }
       #catalog { left:10px; right:10px; bottom:10px; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:31vh; overflow:auto; }
       .asset-card { padding:7px 8px; }
+      #inspector { top:165px; right:10px; width:min(245px,calc(100vw - 20px)); padding:9px; }
+      #inspect-title { font-size:12px; margin:4px 0 7px; }
+      .inspect-metric { padding:5px; }
+      .inspect-value { font-size:11px; }
       .foot { display:none; }
     }
   </style>
@@ -66,6 +79,17 @@
     <button data-filter="street" type="button">STREET FURNITURE</button>
   </nav>
   <section id="catalog" aria-label="Prop catalogue"></section>
+  <aside id="inspector" aria-live="polite" hidden>
+    <div class="inspect-kicker">INDIVIDUAL ASSET INSPECTION</div>
+    <h2 id="inspect-title">Select a prop</h2>
+    <div class="inspect-grid">
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-size">—</div><div class="inspect-label">Displayed size · m</div></div>
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-meshes">—</div><div class="inspect-label">Meshes</div></div>
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-tris">—</div><div class="inspect-label">Triangles</div></div>
+      <div class="inspect-metric"><div class="inspect-value" id="inspect-materials">—</div><div class="inspect-label">Materials</div></div>
+    </div>
+    <p id="inspect-gate">Visual, damage-detail and device-performance approval: PENDING.</p>
+  </aside>
   <div class="foot">CLICK A PROP LABEL TO FOCUS · DRAG TO ORBIT · SCROLL TO ZOOM · REVIEW STAGE</div>
   <script type="module" src="./street-prop-lab.js"></script>
 </body>
