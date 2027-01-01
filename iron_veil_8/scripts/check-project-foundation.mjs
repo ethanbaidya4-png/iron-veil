@@ -13,7 +13,7 @@ const expectedImports = {
   'three/addons/': '/node_modules/three/examples/jsm/'
 };
 
-for (const file of ['index.html', 'city-blockout.html', 'visual-quality-lab.html']) {
+for (const file of ['index.html', 'city-blockout.html', 'visual-quality-lab.html', 'street-prop-lab.html']) {
   const html = readFileSync(file, 'utf8');
   const marker = '<script type="importmap">';
   const start = html.indexOf(marker);
