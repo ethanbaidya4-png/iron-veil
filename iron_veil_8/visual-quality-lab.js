@@ -174,7 +174,7 @@ function makePbr(kind, seed, repeatX, repeatY, tint = 0xffffff) {
   return material;
 }
 
-async function loadAmbientCgMaps(assetId) {
+async function loadPolyHavenPbrMaps(assetId) {
   const loader = new THREE.TextureLoader();
   const [map, normalMap, roughMap] = await Promise.all([
     loader.loadAsync('/assets/surfaces/' + assetId + '_Color.jpg'),
@@ -215,38 +215,38 @@ function makePbrFromMaps(kind, sourceMaps, repeatX, repeatY, tint = 0xffffff) {
     roughness: kind === 'asphalt' ? 0.94 : 0.9,
     metalness: 0
   });
-  material.name = kind.toUpperCase() + '_AMBIENTCG_CC0_PBR';
+  material.name = kind.toUpperCase() + '_POLYHAVEN_CC0_PBR';
   trackedMaterials.add(material);
   pbrMaterials++;
   return material;
 }
 
-let ambientCgMapsLoaded = 0;
+let pbrMapsLoaded = 0;
 let materialSource = 'procedural fallback (asset vendor not run)';
 let asphalt;
 let plaster;
 let concrete;
 try {
   const [asphaltMaps, concreteMaps] = await Promise.all([
-    loadAmbientCgMaps('Asphalt01'),
-    loadAmbientCgMaps('Concrete')
+    loadPolyHavenPbrMaps('Asphalt01'),
+    loadPolyHavenPbrMaps('Concrete')
   ]);
-  ambientCgMapsLoaded = 6;
+  pbrMapsLoaded = 6;
   materialSource = 'Poly Haven CC0 1K JPEG surface maps';
   asphalt = makePbrFromMaps('asphalt', asphaltMaps, 3, 9);
   plaster = makePbrFromMaps('plaster', concreteMaps, 2.5, 4);
   concrete = makePbrFromMaps('concrete', concreteMaps, 2, 2, 0xd0c6b3);
 } catch (error) {
-  console.error('Could not load ambientCG maps; using procedural preview fallback.', error);
+  console.error('Could not load Poly Haven PBR maps; using procedural preview fallback.', error);
   asphalt = makePbr('asphalt', 31, 3, 9);
   plaster = makePbr('plaster', 71, 2.5, 4);
   concrete = makePbr('plaster', 117, 2, 2, 0xd0c6b3);
 }
 
 const authoredLoader = new GLTFLoader();
-const authoredGLTF = await authoredLoader.loadAsync('/assets/environment/bazaar-street-shrine.glb');
+const authoredGLTF = await authoredLoader.loadAsync('/assets/environment/street_lamp_01/street_lamp_01_1k.gltf');
 const authoredRoot = authoredGLTF.scene;
-authoredRoot.name = '3DASSETSDEV_BAZAAR_STREET_SHRINE_CC0';
+authoredRoot.name = 'POLYHAVEN_STREET_LAMP_01_CC0';
 const authoredMaterials = new Set();
 const authoredTextures = new Set();
 authoredRoot.traverse(object => {
@@ -268,7 +268,19 @@ authoredRoot.traverse(object => {
   }
 });
 const authoredBounds = new THREE.Box3().setFromObject(authoredRoot);
+const authoredCentre = authoredBounds.getCenter(new THREE.Vector3());
 const authoredSize = authoredBounds.getSize(new THREE.Vector3());
+authoredRoot.position.x -= authoredCentre.x;
+authoredRoot.position.y -= authoredBounds.min.y;
+authoredRoot.position.z -= authoredCentre.z;
+
+const reviewPlinth = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.12, 1.18, 0.12, 48),
+  new THREE.MeshStandardMaterial({ color: 0x596368, roughness: 0.82, metalness: 0.18 })
+);
+reviewPlinth.position.y = -0.07;
+reviewPlinth.receiveShadow = true;
+authoredGroup.add(reviewPlinth);
 authoredModelStats = {
   loaded: true,
   meshes: authoredModelStats.meshes,
@@ -549,17 +561,17 @@ function setAuthoredMode(enabled) {
   authoredGroup.visible = enabled;
   lightGroup.visible = !enabled && practicalLightsEnabled;
   document.getElementById('toggle-authored').classList.toggle('active', enabled);
-  document.getElementById('toggle-authored').textContent = 'AUTHORED BAZAAR: ' + (enabled ? 'ON' : 'OFF');
-  document.getElementById('lab-title').textContent = enabled ? 'BAZAAR STREET — CC0 MODEL REVIEW' : 'KALDAR — OLD MARKET';
+  document.getElementById('toggle-authored').textContent = 'STREET LAMP: ' + (enabled ? 'ON' : 'OFF');
+  document.getElementById('lab-title').textContent = enabled ? 'STREET LAMP 01 — CC0 MODEL REVIEW' : 'KALDAR — OLD MARKET';
   document.getElementById('lab-subtitle').textContent = enabled
-    ? 'AI-DISCLOSED GLB · 28.85 × 9.89 × 32 M · 44.2K TRIANGLES'
+    ? 'POLY HAVEN · JOSH DEAN · 3.87 M · ' + authoredModelStats.triangles.toLocaleString('en-US') + ' TRIANGLES'
     : 'WET EVENING · STREET-LEVEL ART DIRECTION TEST';
   document.getElementById('lab-status').innerHTML = enabled
-    ? '<strong>EXTERNAL ASSET REVIEW · NOT APPROVED FOR GAMEPLAY</strong><br>CC0 GLB published by 3DAssets.dev. Publisher discloses AI-generated geometry. Shrine/temple content, topology, UVs, materials and world fit require human review. No collision or navigation is included.'
-    : '<strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>CC0 PBR surface maps, modular market facades, wet-surface accents, practical lighting and Himalayan backdrop. Switch to the separate AI-disclosed CC0 bazaar GLB for asset inspection.';
+    ? '<strong>POLY HAVEN CC0 MODEL REVIEW · NOT APPROVED FOR GAMEPLAY</strong><br>Street Lamp 01 by Josh Dean. A 3.87 m decorative prop with metal and glass PBR materials. The mesh has no gameplay collision, light logic, wiring or navigation; those must be authored separately.'
+    : '<strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>CC0 asphalt and concrete PBR maps, wet-surface accents, modular market facades and practical lighting. Switch to the separate Poly Haven Street Lamp 01 model for a measured asset review.';
   if (enabled) {
-    camera.position.set(38, 21, 38);
-    controls.target.set(0, 3.4, 0);
+    camera.position.set(5.4, 4.3, 6.4);
+    controls.target.set(0, 1.88, 0);
   } else {
     camera.position.set(0.2, 2.5, 25.5);
     controls.target.set(0, 3.1, -8);
@@ -583,7 +595,7 @@ function snapshot() {
     pbrMaterials,
     generatedTextures: trackedTextures.size,
     mappedPbrMaterials: [...trackedMaterials].filter(material => material.map && material.normalMap && material.roughnessMap).length,
-    ambientCgMapsLoaded,
+    pbrMapsLoaded,
     materialSource,
     authoredModel: authoredModelStats,
     authoredMode,
@@ -597,7 +609,8 @@ function snapshot() {
     practicalLightsVisible: lightGroup.visible,
     shadowsEnabled: renderer.shadowMap.enabled,
     renderer: renderer.info.render.calls,
-    library: 'Three.js 0.160.0 local npm dependency'
+    library: 'Three.js 0.160.0 local npm dependency',
+    authoredSource: 'Poly Haven Street Lamp 01 · CC0'
   };
 }
 const summary = snapshot();
