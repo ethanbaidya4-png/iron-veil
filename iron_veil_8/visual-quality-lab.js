@@ -244,7 +244,11 @@ function addFacade(side, z, label, signColor, variant = 0) {
   plane(5.5, 2.25, frontX, 2.25, z - 1.25,
     new THREE.MeshPhysicalMaterial({ color: 0x78969a, roughness: 0.21, metalness: 0.08, transparent: true, opacity: 0.78 }),
     rotation, 'SHOP_WINDOW_' + label);
-  box(0.22, 2.55, 5.8, frontX, 2.35, z - 1.25, wood, 'SHOP_WINDOW_FRAME_' + label);
+  const frameX = frontX - side * 0.04;
+  box(0.16, 2.25, 0.14, frameX, 2.25, z - 4.0, wood, 'SHOP_WINDOW_JAMB_A_' + label);
+  box(0.16, 2.25, 0.14, frameX, 2.25, z + 1.5, wood, 'SHOP_WINDOW_JAMB_B_' + label);
+  box(0.16, 0.14, 5.64, frameX, 1.18, z - 1.25, wood, 'SHOP_WINDOW_SILL_' + label);
+  box(0.16, 0.14, 5.64, frameX, 3.32, z - 1.25, wood, 'SHOP_WINDOW_HEADER_' + label);
   box(0.12, 2.2, 0.12, frontX - side * 0.04, 2.25, z - 1.25, darkMetal, 'SHOP_WINDOW_MULLION_' + label);
   for (let slat = 0; slat < 13; slat++) {
     box(0.08, 0.065, 2.7, frontX, 1.48 + slat * 0.12, z + 3.45, paintedMetal, 'ROLLER_SHUTTER_SLAT_' + label + '_' + slat);
