@@ -40,19 +40,21 @@
     <div class="top">
       <div class="brand">
         <div class="eyebrow">IRON VEIL // VISUAL STANDARD 01</div>
-        <div class="title">KALDAR — OLD MARKET</div>
-        <div class="subtitle">WET EVENING · STREET-LEVEL ART DIRECTION TEST</div>
+        <div class="title" id="lab-title">KALDAR — OLD MARKET</div>
+        <div class="subtitle" id="lab-subtitle">WET EVENING · STREET-LEVEL ART DIRECTION TEST</div>
       </div>
       <div class="metrics">
         <div class="metric"><b id="metric-meshes">—</b><span>SCENE MESHES</span></div>
         <div class="metric"><b id="metric-pbr">—</b><span>PBR MATERIALS</span></div>
         <div class="metric"><b id="metric-lights">—</b><span>LIGHT SOURCES</span></div>
+        <div class="metric"><b id="metric-triangles">—</b><span>BAZAAR TRIANGLES</span></div>
       </div>
     </div>
     <div class="hint">DRAG — ORBIT CAMERA<br>RIGHT DRAG — PAN<br>SCROLL — DOLLY<br>R — RESET VIEW</div>
     <div class="bottom">
-      <div class="status"><strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>CC0 PBR surface maps, modular market facades, wet-surface accents, practical lighting and Himalayan backdrop. This is an art-direction prototype, not final campaign art.</div>
+      <div class="status" id="lab-status"><strong>VISUAL QUALITY LAB · PREVIEW ONLY</strong><br>CC0 PBR surface maps, modular market facades, wet-surface accents, practical lighting and Himalayan backdrop. Switch to the separate AI-disclosed CC0 bazaar GLB for asset inspection.</div>
       <div class="controls">
+        <button id="toggle-authored" type="button">AUTHORED BAZAAR: OFF</button>
         <button id="toggle-wet" class="active" type="button">WET STREET: ON</button>
         <button id="toggle-lights" class="active" type="button">PRACTICAL LIGHTS: ON</button>
         <button id="reset-camera" type="button">RESET CAMERA</button>
