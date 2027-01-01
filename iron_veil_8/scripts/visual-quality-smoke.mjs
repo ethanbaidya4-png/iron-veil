@@ -59,7 +59,7 @@ try {
   assert.ok(state.pbrMaterials >= 3, 'Expected at least three procedurally textured PBR material sets.');
   assert.ok(state.generatedTextures >= 9, 'Expected albedo, roughness and normal maps for each PBR material.');
   assert.ok(state.mappedPbrMaterials >= 3, 'PBR materials must bind albedo, roughness and normal maps.');
-  assert.equal(state.ambientCgMapsLoaded, 6, 'Both ambientCG assets must load color, normal and roughness maps.');
+  assert.equal(state.pbrMapsLoaded, 6, 'Both Poly Haven surface assets must load color, normal and roughness maps.');
   assert.equal(state.materialSource, 'Poly Haven CC0 1K JPEG surface maps');
   assert.equal(state.marketBuildings, 6, 'Six market facades must be present.');
   assert.equal(state.shopSigns, 6, 'All six storefront signs must be present.');
@@ -67,12 +67,12 @@ try {
   assert.equal(state.puddles, 6, 'The wet-street test must contain six reflective surface accents.');
   assert.equal(state.shadowsEnabled, true, 'Shadow mapping must be enabled.');
   assert.equal(state.library, 'Three.js 0.160.0 local npm dependency');
-  assert.equal(state.authoredModel.loaded, true, 'The external bazaar GLB must load locally.');
-  assert.ok(state.authoredModel.meshes >= 250, 'Expected at least 250 meshes in the bazaar GLB.');
-  assert.ok(state.authoredModel.triangles >= 40000, 'Expected the assembled bazaar street geometry to exceed 40k triangles.');
-  assert.ok(Math.abs(state.authoredModel.size[0] - 28.85) < 0.25, 'Unexpected bazaar GLB width: ' + state.authoredModel.size);
-  assert.ok(Math.abs(state.authoredModel.size[1] - 9.887) < 0.25, 'Unexpected bazaar GLB height: ' + state.authoredModel.size);
-  assert.ok(Math.abs(state.authoredModel.size[2] - 32) < 0.25, 'Unexpected bazaar GLB depth: ' + state.authoredModel.size);
+  assert.equal(state.authoredModel.loaded, true, 'Poly Haven Street Lamp 01 must load locally.');
+  assert.ok(state.authoredModel.meshes >= 1, 'Street Lamp 01 must contain renderable meshes.');
+  assert.ok(state.authoredModel.triangles >= 25000, 'Expected the detailed street lamp to exceed 25k triangles.');
+  assert.ok(Math.abs(state.authoredModel.size[0] - 0.704) < 0.2, 'Unexpected street lamp width: ' + state.authoredModel.size);
+  assert.ok(Math.abs(state.authoredModel.size[1] - 3.871) < 0.2, 'Unexpected street lamp height: ' + state.authoredModel.size);
+  assert.ok(Math.abs(state.authoredModel.size[2] - 0.386) < 0.2, 'Unexpected street lamp depth: ' + state.authoredModel.size);
 
   for (const assetId of ['Asphalt01', 'Concrete']) {
     for (const mapName of ['Color', 'NormalGL', 'Roughness']) {
@@ -83,10 +83,12 @@ try {
     }
   }
 
-  const bazaarResponse = await page.request.get(origin + '/assets/environment/bazaar-street-shrine.glb');
-  assert.equal(bazaarResponse.status(), 200, 'The vendored bazaar GLB must be served locally.');
-  assert.ok((bazaarResponse.headers()['content-type'] || '').includes('model/gltf-binary'),
-    'The bazaar GLB must be served with model/gltf-binary MIME type.');
+  const lampResponse = await page.request.get(origin + '/assets/environment/street_lamp_01/street_lamp_01_1k.gltf');
+  assert.equal(lampResponse.status(), 200, 'The vendored Street Lamp 01 glTF must be served locally.');
+  assert.ok((lampResponse.headers()['content-type'] || '').includes('model/gltf+json'),
+    'Street Lamp 01 glTF must be served with model/gltf+json MIME type.');
+  const lampDocument = await lampResponse.json();
+  assert.equal(lampDocument.asset?.version, '2.0', 'Street Lamp 01 must be glTF 2.0.');
 
   const engineResponse = await page.request.get(origin + '/node_modules/three/build/three.module.js');
   assert.equal(engineResponse.status(), 200, 'The pinned Three.js module must be served locally.');
@@ -96,11 +98,11 @@ try {
   await page.screenshot({ path: join(artifactDir, 'kaldar-visual-quality-lab.png'), fullPage: false });
   await page.click('#toggle-authored');
   const authoredState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
-  assert.equal(authoredState.authoredMode, true, 'Authored bazaar review mode did not activate.');
-  assert.equal(authoredState.authoredVisible, true, 'The imported GLB should be visible in review mode.');
+  assert.equal(authoredState.authoredMode, true, 'Street-lamp review mode did not activate.');
+  assert.equal(authoredState.authoredVisible, true, 'The imported street-lamp model should be visible in review mode.');
   assert.equal(authoredState.proceduralVisible, false, 'Procedural street geometry should be hidden during model review.');
   await page.waitForTimeout(250);
-  await page.screenshot({ path: join(artifactDir, 'kaldar-authored-bazaar-review.png'), fullPage: false });
+  await page.screenshot({ path: join(artifactDir, 'kaldar-polyhaven-street-lamp-review.png'), fullPage: false });
   await page.click('#toggle-authored');
   const restoredState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
   assert.equal(restoredState.authoredMode, false, 'Procedural Kaldar preview was not restored.');
