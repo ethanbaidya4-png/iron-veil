@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "project": "IRON VEIL",
+  "purpose": "Provenance register for third-party runtime libraries and imported creative assets.",
+  "entries": [
+    {
+      "id": "three-runtime",
+      "category": "javascript-library",
+      "name": "Three.js",
+      "version": "0.160.0",
+      "creator": "Three.js contributors",
+      "source": "https://github.com/mrdoob/three.js",
+      "package": "three",
+      "license": "MIT",
+      "delivery": "npm dependency",
+      "used_by": [
+        "index.html",
+        "city-blockout.html"
+      ],
+      "notes": "Exact version is pinned in package.json. Re-evaluate upgrades in a dedicated compatibility change."
+    },
+    {
+      "id": "infantry-soldier",
+      "category": "3d-character-model",
+      "name": "Infantry Soldier",
+      "creator": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/soldiers",
+      "local_file": "assets/characters/infantry-soldier.glb",
+      "license": "CC-BY-4.0",
+      "attribution": "Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0.",
+      "evidence": "Existing project credit record in assets/characters/CREDITS.md; recheck the publisher's current terms before production release."
+    },
+    {
+      "id": "combat-medic",
+      "category": "3d-character-model",
+      "name": "Combat Medic",
+      "creator": "vinish.dev",
+      "source": "https://vinish.dev/free-3d-models/soldiers",
+      "local_file": "assets/characters/combat-medic.glb",
+      "license": "CC-BY-4.0",
+      "attribution": "Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0.",
+      "evidence": "Existing project credit record in assets/characters/CREDITS.md; recheck the publisher's current terms before production release."
+    }
+  ],
+  "policy": [
+    "Every imported model, texture, audio file, font, animation and HDRI must have a manifest entry before it is merged.",
+    "Record the exact source URL, creator, license identifier, local path and required attribution.",
+    "Do not treat a free download as permission for commercial use.",
+    "Keep third-party license terms separate from the project's own source-code license.",
+    "Recheck source availability and license evidence before a production release."
+  ]
+}
