@@ -94,23 +94,37 @@ try {
   const detailCapturePaths = [];
   for (let index = 0; index < 8; index++) {
     await page.locator('#catalog .asset-card').nth(index).click();
-    assert.equal(detailCapturePaths.length, 8, 'Every imported prop must have an individual close-up capture.');
-  for (const capturePath of detailCapturePaths) {
-    assert.ok((await stat(capturePath)).size > 0, 'A prop close-up capture must not be empty: ' + capturePath);
-  }
-
-  const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
-    assert.equal(focused.focusedSlot, index, 'Catalogue selection should focus slot ' + index + '.');
-    assert.ok(focused.focusedModel?.materials > 0, 'Focused imported asset must expose material inspection data.');
-    assert.ok(focused.focusedModel?.dimensionsM?.y > 0, 'Focused imported asset must expose physical dimensions.');
+    const focusedAsset = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
+    assert.equal(focusedAsset.focusedSlot, index, 'Catalogue selection should focus slot ' + index + '.');
+    assert.equal(focusedAsset.focusedModel?.id, state.models[index].id,
+      'Focused model data must match the selected imported prop.');
+    assert.ok(focusedAsset.focusedModel?.materials > 0, 'Focused imported asset must expose material inspection data.');
+    assert.ok(focusedAsset.focusedModel?.dimensionsM?.y > 0, 'Focused imported asset must expose physical dimensions.');
+    assert.ok(Array.isArray(focusedAsset.focusedPosition) && focusedAsset.focusedPosition.length === 3,
+      'Focused asset must expose its review-stage world position.');
+    assert.ok(Math.abs(focusedAsset.cameraTarget[0] - focusedAsset.focusedPosition[0]) < 0.01 &&
+      Math.abs(focusedAsset.cameraTarget[2] - focusedAsset.focusedPosition[2]) < 0.01,
+      'Inspection camera target must match the selected prop position: ' + focusedAsset.focusedTitle);
     const panelTitle = await page.locator('#inspect-title').textContent();
-    assert.equal(panelTitle, focused.focusedTitle, 'Inspector panel title must match selected prop.');
+    assert.equal(panelTitle, focusedAsset.focusedTitle, 'Inspector panel title must match selected prop.');
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const detailCapture = join(artifactDir, 'kaldar-street-prop-detail-' + state.models[index].id + '.png');
     await page.screenshot({ path: detailCapture, fullPage: false });
     detailCapturePaths.push(detailCapture);
-    focusResults.push({ index, title: focused.focusedTitle, dimensionsM: focused.focusedModel.dimensionsM, materials: focused.focusedModel.materials, render: focused.render, screenshot: detailCapture });
+    focusResults.push({
+      index,
+      title: focusedAsset.focusedTitle,
+      dimensionsM: focusedAsset.focusedModel.dimensionsM,
+      materials: focusedAsset.focusedModel.materials,
+      render: focusedAsset.render,
+      screenshot: detailCapture
+    });
   }
+  assert.equal(detailCapturePaths.length, 8, 'Every imported prop must have an individual close-up capture.');
+  for (const capturePath of detailCapturePaths) {
+    assert.ok((await stat(capturePath)).size > 0, 'A prop close-up capture must not be empty: ' + capturePath);
+  }
+
   const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
   assert.ok(Math.abs(focused.cameraTarget[2] - 5) < 0.01, 'Focus camera should move to the final selected prop station.');
   assert.ok(focused.render.calls > 0 && focused.render.triangles > 0, 'Renderer performance counters should be available.');
