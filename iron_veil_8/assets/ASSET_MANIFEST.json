@@ -40,6 +40,52 @@
       "license": "CC-BY-4.0",
       "attribution": "Infantry Soldier and Combat Medic 3D models by vinish.dev, licensed under CC BY 4.0.",
       "evidence": "Existing project credit record in assets/characters/CREDITS.md; recheck the publisher's current terms before production release."
+    },
+    {
+      "id": "fflate-zip-vendor",
+      "category": "javascript-library",
+      "name": "fflate",
+      "version": "0.8.4",
+      "creator": "fflate contributors",
+      "source": "https://github.com/101arrowz/fflate",
+      "package": "fflate",
+      "license": "MIT",
+      "delivery": "npm dependency used only by the asset-vendor script",
+      "notes": "Pinned 0.8.4 for ZIP extraction; no fflate code is loaded by the game runtime."
+    },
+    {
+      "id": "ambientcg-asphalt033",
+      "category": "pbr-surface-texture",
+      "name": "Asphalt 033",
+      "creator": "ambientCG",
+      "source": "https://ambientcg.com/view?id=Asphalt033",
+      "download": "https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip",
+      "resolution": "1K JPG",
+      "local_files": [
+        "assets/surfaces/Asphalt033_Color.jpg",
+        "assets/surfaces/Asphalt033_NormalGL.jpg",
+        "assets/surfaces/Asphalt033_Roughness.jpg"
+      ],
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0.",
+      "evidence": "Official ambientCG asset page states CC0 and commercial use is permitted."
+    },
+    {
+      "id": "ambientcg-concrete040",
+      "category": "pbr-surface-texture",
+      "name": "Concrete 040",
+      "creator": "ambientCG",
+      "source": "https://ambientcg.com/view?id=Concrete040",
+      "download": "https://ambientcg.com/get?file=Concrete040_1K-JPG.zip",
+      "resolution": "1K JPG",
+      "local_files": [
+        "assets/surfaces/Concrete040_Color.jpg",
+        "assets/surfaces/Concrete040_NormalGL.jpg",
+        "assets/surfaces/Concrete040_Roughness.jpg"
+      ],
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0.",
+      "evidence": "Official ambientCG asset page states CC0 and commercial use is permitted."
     }
   ],
   "policy": [
