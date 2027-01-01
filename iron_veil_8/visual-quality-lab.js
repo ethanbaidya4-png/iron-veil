@@ -257,17 +257,17 @@ function addFacade(side, z, label, signColor, variant = 0) {
     plane(2.25, 1.75, frontX, 6.65, z + offset, windowMat, rotation, 'UPPER_WINDOW_' + label + '_' + offset);
     box(0.12, 1.95, 2.45, frontX, 6.65, z + offset, darkMetal, 'UPPER_WINDOW_FRAME_' + label + '_' + offset);
   }
-  box(1.4, 0.14, 10.6, side * 7.35, 5.35, z, concrete, 'BALCONY_SLIGHT_' + label);
+  box(1.4, 0.14, 10.6, side * 5.95, 5.35, z, concrete, 'BALCONY_SLIGHT_' + label);
   for (const offset of [-4.8, -2.4, 0, 2.4, 4.8]) {
-    box(0.1, 0.85, 0.1, side * 7.35, 5.83, z + offset, darkMetal, 'BALCONY_POST_' + label);
+    box(0.1, 0.85, 0.1, side * 5.95, 5.83, z + offset, darkMetal, 'BALCONY_POST_' + label);
   }
-  box(0.1, 0.1, 10.6, side * 7.35, 6.26, z, darkMetal, 'BALCONY_RAIL_' + label);
+  box(0.1, 0.1, 10.6, side * 5.95, 6.26, z, darkMetal, 'BALCONY_RAIL_' + label);
 
   // Fabric awning with steel supports.
-  const awning = box(1.55, 0.17, 6.1, side * 7.62, 3.72, z - 0.5, variant % 2 ? paleFabric : fabric, 'SHOP_AWNING_' + label);
+  const awning = box(1.55, 0.17, 6.1, side * 5.9, 3.72, z - 0.5, variant % 2 ? paleFabric : fabric, 'SHOP_AWNING_' + label);
   awning.rotation.z = side * -0.07;
   for (const offset of [-2.65, 2.65]) {
-    box(0.075, 1.6, 0.075, side * 7.5, 2.95, z - 0.5 + offset, darkMetal, 'AWNING_SUPPORT_' + label + '_' + offset);
+    box(0.075, 1.6, 0.075, side * 5.25, 2.95, z - 0.5 + offset, darkMetal, 'AWNING_SUPPORT_' + label + '_' + offset);
   }
 
   addSign(label, side, z - 4.6, signColor);
@@ -430,8 +430,7 @@ window.addEventListener('keydown', event => {
 
 function snapshot() {
   let meshes = 0;
-  world.traverse(object => { if (object.isMesh) meshes++; });
-  scene.traverse(object => { if (object.isMesh && object.parent !== world) meshes++; });
+  scene.traverse(object => { if (object.isMesh) meshes++; });
   return {
     ready: true,
     sceneMeshes: meshes,
@@ -442,6 +441,8 @@ function snapshot() {
     shopSigns: 6,
     streetLights: 8,
     puddles: wetGroup.children.length,
+    wetSurfaceVisible: wetGroup.visible,
+    practicalLightsVisible: lightGroup.visible,
     shadowsEnabled: renderer.shadowMap.enabled,
     renderer: renderer.info.render.calls,
     library: 'Three.js 0.160.0 local npm dependency'
