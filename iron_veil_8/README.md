@@ -56,6 +56,14 @@ Imported creative assets are tracked in [`assets/ASSET_MANIFEST.json`](assets/AS
 
 Run `npm run check:foundation` to verify the pinned engine version, local import maps and asset-register structure. This check validates the records in the repository; it does not independently certify a publisher's current license terms.
 
+## Kaldar visual-quality preview
+
+After `npm install`, open [`visual-quality-lab.html`](visual-quality-lab.html) locally or select **VISUAL QUALITY LAB** in the Kaldar blockout viewer. The preview isolates one Old Market street section so materials, facades, street furniture, practical lighting and wet-surface accents can be iterated without changing Mission 01 or the playable Kaldar environment.
+
+This first pass uses deterministic procedural albedo, roughness and normal maps. It demonstrates the local PBR pipeline and lighting setup; it is **not** a substitute for the next step of integrating licensed, authored GLB models and scanned/material-library textures.
+
+Run `npm run test:visual` to verify the scene, local Three.js delivery, PBR map bindings, lighting controls and screenshot capture in headless Chromium. The smoke test checks rendering code and scene structure, not subjective visual quality or real-device frame rate.
+
 ## Desktop controls
 
 | Input | Action |
