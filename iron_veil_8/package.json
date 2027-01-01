@@ -27,7 +27,8 @@
     "@capacitor/core": "^7.0.0",
     "pg": "^8.13.1",
     "ioredis": "^5.4.2",
-    "three": "0.160.0"
+    "three": "0.160.0",
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
