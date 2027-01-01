@@ -48,6 +48,14 @@ Open [http://localhost:8787](http://localhost:8787).
 
 The character vendor script validates existing local GLB files and downloads a missing or invalid file from the credited publisher host. Keep the attribution file with the assets.
 
+## Rendering engine and asset provenance
+
+The game and the standalone Kaldar viewer load **Three.js 0.160.0** from the pinned npm dependency in `package.json`; neither entry point should load the engine from a public CDN. Install dependencies with `npm install` before starting the local server.
+
+Imported creative assets are tracked in [`assets/ASSET_MANIFEST.json`](assets/ASSET_MANIFEST.json). Keep creator, source URL, exact license and any required attribution with every imported model, texture, animation, sound, font or HDRI. Character-model attribution remains in [`assets/characters/CREDITS.md`](assets/characters/CREDITS.md). Do not add assets with unknown provenance, and do not apply the project's code license to third-party art.
+
+Run `npm run check:foundation` to verify the pinned engine version, local import maps and asset-register structure. This check validates the records in the repository; it does not independently certify a publisher's current license terms.
+
 ## Desktop controls
 
 | Input | Action |
