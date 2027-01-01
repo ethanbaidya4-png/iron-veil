@@ -38,6 +38,8 @@ jobs:
         run: |
           mkdir -p artifacts
           npm install --package-lock-only --ignore-scripts
+          npm ls tar --all --json > artifacts/npm-tar-tree.json || true
+          node -e "const fs=require('node:fs'); const t=JSON.parse(fs.readFileSync('artifacts/npm-tar-tree.json','utf8')); const walk=(n,path=[])=>{if(!n)return [];let out=[];if(n.name==='tar'||n.dependencies?.tar) {const x=n.name==='tar'?n:n.dependencies.tar;out.push({version:x.version,path:[...path,'tar'].join(' > '),problems:x.problems||[]});}for(const [k,v] of Object.entries(n.dependencies||{}))out.push(...walk(v,[...path,k]));return out}; console.log('Resolved tar packages:',JSON.stringify(walk(t),null,2));"
           npm audit --json > artifacts/npm-audit.json || true
           node -e "const fs=require('node:fs'); const a=JSON.parse(fs.readFileSync('artifacts/npm-audit.json','utf8')); const v=Object.entries(a.vulnerabilities||{}).map(([name,x])=>({name,severity:x.severity,isDirect:x.isDirect,range:x.range,via:(x.via||[]).map(y=>typeof y==='string'?y:{name:y.name,title:y.title,range:y.range,url:y.url,source:y.source}),effects:x.effects,fixAvailable:x.fixAvailable})); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities,vulnerabilities:v},null,2));"
       - name: Upload npm audit diagnostic
@@ -45,7 +47,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iron-veil-npm-audit-report
-          path: iron_veil_8/artifacts/npm-audit.json
+          path: |
+            iron_veil_8/artifacts/npm-audit.json
+            iron_veil_8/artifacts/npm-tar-tree.json
+            iron_veil_8/package-lock.json
           if-no-files-found: ignore
       - name: Vendor licensed squad models for browser test
         run: npm run assets:vendor
