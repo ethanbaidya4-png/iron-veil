@@ -14,7 +14,7 @@ The visual-quality lab now retrieves the following official ambientCG CC0 assets
 | Asset | Maps | Use |
 |---|---|---|
 | Asphalt 033 (1K JPG) | Color, NormalGL, Roughness | Market roadway |
-| Concrete 040 (1K JPG) | Color, NormalGL, Roughness | Market facades, ground and concrete details |
+| Concrete 044 C (1K JPG) | Color, NormalGL, Roughness | Market facades, ground and concrete details |
 
 Both assets are registered in `assets/ASSET_MANIFEST.json`. The local output paths are deterministic and the script validates JPEG signatures before moving files into `assets/surfaces/`. The source archives are not committed; the vendor script restores them for local runs and CI.
 
