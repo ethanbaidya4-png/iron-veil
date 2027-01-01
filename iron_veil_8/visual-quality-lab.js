@@ -23,7 +23,7 @@ scene.background = new THREE.Color(0x263640);
 scene.fog = new THREE.FogExp2(0x35454a, 0.0125);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 260);
-camera.position.set(8.5, 5.4, 17.5);
+camera.position.set(0.2, 2.5, 25.5);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 3.1, -8);
 controls.enableDamping = true;
@@ -227,13 +227,13 @@ function signTexture(label, bg, fg = '#f5e8ce') {
 function addSign(label, side, z, color) {
   const tex = signTexture(label, color);
   const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
-  const sign = plane(5.4, 1.15, side * 6.26, 6.45, z, mat, side < 0 ? Math.PI / 2 : -Math.PI / 2, 'MARKET_SIGN_' + label);
+  const sign = plane(5.4, 1.15, side * 6.48, 6.45, z, mat, side < 0 ? Math.PI / 2 : -Math.PI / 2, 'MARKET_SIGN_' + label);
   return sign;
 }
 
 function addFacade(side, z, label, signColor, variant = 0) {
   const centreX = side * 10.7;
-  const frontX = side * 6.68;
+  const frontX = side * 6.6;
   const bodyMat = variant === 1 ? concrete : plaster;
   box(8.1, 9.2, 13.5, centreX, 4.6, z, bodyMat, 'MARKET_' + label + '_BUILDING');
   box(8.35, 0.28, 13.75, centreX, 9.28, z, roofMat, 'MARKET_' + label + '_ROOF_SLAB');
@@ -245,7 +245,7 @@ function addFacade(side, z, label, signColor, variant = 0) {
     new THREE.MeshPhysicalMaterial({ color: 0x78969a, roughness: 0.21, metalness: 0.08, transparent: true, opacity: 0.78 }),
     rotation, 'SHOP_WINDOW_' + label);
   box(0.22, 2.55, 5.8, frontX, 2.35, z - 1.25, wood, 'SHOP_WINDOW_FRAME_' + label);
-  box(0.12, 2.2, 0.12, frontX + side * 0.055, 2.25, z - 1.25, darkMetal, 'SHOP_WINDOW_MULLION_' + label);
+  box(0.12, 2.2, 0.12, frontX - side * 0.04, 2.25, z - 1.25, darkMetal, 'SHOP_WINDOW_MULLION_' + label);
   for (let slat = 0; slat < 13; slat++) {
     box(0.08, 0.065, 2.7, frontX, 1.48 + slat * 0.12, z + 3.45, paintedMetal, 'ROLLER_SHUTTER_SLAT_' + label + '_' + slat);
   }
@@ -273,7 +273,7 @@ function addFacade(side, z, label, signColor, variant = 0) {
   addSign(label, side, z - 4.6, signColor);
 
   // Drain pipe, cable conduit, rooftop vent and water tank.
-  box(0.18, 7.8, 0.18, side * 6.95, 4.3, z + 5.75, paintedMetal, 'DRAIN_PIPE_' + label);
+  box(0.18, 7.8, 0.18, side * 6.58, 4.3, z + 5.75, paintedMetal, 'DRAIN_PIPE_' + label);
   box(1.3, 0.55, 1.3, centreX + side * 1.9, 9.95, z - 4.2, darkMetal, 'ROOF_VENT_' + label);
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 1.65, 12), paintedMetal);
   tank.position.set(centreX - side * 2.1, 10.4, z + 3.6);
@@ -420,7 +420,7 @@ function setLights(enabled) {
 document.getElementById('toggle-wet').addEventListener('click', () => setWet(!wetGroup.visible));
 document.getElementById('toggle-lights').addEventListener('click', () => setLights(!lightGroup.visible));
 document.getElementById('reset-camera').addEventListener('click', () => {
-  camera.position.set(8.5, 5.4, 17.5);
+  camera.position.set(0.2, 2.5, 25.5);
   controls.target.set(0, 3.1, -8);
   controls.update();
 });
