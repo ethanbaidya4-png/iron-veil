@@ -87,7 +87,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iron-veil-kaldar-street-prop-review
-          path: iron_veil_8/artifacts/kaldar-street-prop-review.png
+          path: iron_veil_8/artifacts/kaldar-street-prop-*.png
           if-no-files-found: ignore
       - name: Run Kaldar player collision and traversal browser smoke test
         run: npm run test:city-player
