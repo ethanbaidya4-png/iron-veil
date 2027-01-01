@@ -46,7 +46,7 @@ npm start
 
 Open [http://localhost:8787](http://localhost:8787).
 
-The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It also downloads the 1K JPG CC0 PBR maps for Asphalt 033 and Concrete 044 C from ambientCG and extracts their color, OpenGL normal and roughness maps into `assets/surfaces/`. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
+The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It also downloads the 1K JPG CC0 PBR maps for Asphalt 01 and Concrete directly from Poly Haven into `assets/surfaces/`. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
 
 ## Rendering engine and asset provenance
 
@@ -60,7 +60,7 @@ Run `npm run check:foundation` to verify the pinned engine version, local import
 
 After `npm install`, open [`visual-quality-lab.html`](visual-quality-lab.html) locally or select **VISUAL QUALITY LAB** in the Kaldar blockout viewer. The preview isolates one Old Market street section so materials, facades, street furniture, practical lighting and wet-surface accents can be iterated without changing Mission 01 or the playable Kaldar environment.
 
-The preview uses ambientCG CC0 1K JPG color, OpenGL normal and roughness maps for Asphalt 033 and Concrete 044 C. It demonstrates a real asset-based PBR pipeline alongside modular procedural storefront geometry; the buildings and props still need authored GLB replacements and a further art pass.
+The preview uses Poly Haven CC0 1K JPG color, OpenGL normal and roughness maps for Asphalt 01 and weathered Concrete. It demonstrates a real asset-based PBR pipeline alongside modular procedural storefront geometry; the buildings and props still need authored GLB replacements and a further art pass.
 
 Run `npm run test:visual` to verify the scene, local Three.js delivery, PBR map bindings, lighting controls and screenshot capture in headless Chromium. The smoke test checks rendering code and scene structure, not subjective visual quality or real-device frame rate.
 
