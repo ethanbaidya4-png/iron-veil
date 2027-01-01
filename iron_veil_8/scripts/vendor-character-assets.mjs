@@ -14,6 +14,62 @@ const environmentModels = [
     gltfName: 'street_lamp_01_1k.gltf',
     api: 'https://api.polyhaven.com/files/street_lamp_01',
     source: 'https://polyhaven.com/a/street_lamp_01'
+  },
+  {
+    id: 'concrete_road_barrier_02',
+    folder: 'street_prop_kit/concrete_road_barrier_02',
+    gltfName: 'concrete_road_barrier_02_1k.gltf',
+    api: 'https://api.polyhaven.com/files/concrete_road_barrier_02',
+    source: 'https://polyhaven.com/a/concrete_road_barrier_02'
+  },
+  {
+    id: 'portable_generator',
+    folder: 'street_prop_kit/portable_generator',
+    gltfName: 'portable_generator_1k.gltf',
+    api: 'https://api.polyhaven.com/files/portable_generator',
+    source: 'https://polyhaven.com/a/portable_generator'
+  },
+  {
+    id: 'utility_box_02',
+    folder: 'street_prop_kit/utility_box_02',
+    gltfName: 'utility_box_02_1k.gltf',
+    api: 'https://api.polyhaven.com/files/utility_box_02',
+    source: 'https://polyhaven.com/a/utility_box_02'
+  },
+  {
+    id: 'metal_trash_can',
+    folder: 'street_prop_kit/metal_trash_can',
+    gltfName: 'metal_trash_can_1k.gltf',
+    api: 'https://api.polyhaven.com/files/metal_trash_can',
+    source: 'https://polyhaven.com/a/metal_trash_can'
+  },
+  {
+    id: 'plastic_crate_01',
+    folder: 'street_prop_kit/plastic_crate_01',
+    gltfName: 'plastic_crate_01_1k.gltf',
+    api: 'https://api.polyhaven.com/files/plastic_crate_01',
+    source: 'https://polyhaven.com/a/plastic_crate_01'
+  },
+  {
+    id: 'wooden_crate_01',
+    folder: 'street_prop_kit/wooden_crate_01',
+    gltfName: 'wooden_crate_01_1k.gltf',
+    api: 'https://api.polyhaven.com/files/wooden_crate_01',
+    source: 'https://polyhaven.com/a/wooden_crate_01'
+  },
+  {
+    id: 'wicker_basket_01',
+    folder: 'street_prop_kit/wicker_basket_01',
+    gltfName: 'wicker_basket_01_1k.gltf',
+    api: 'https://api.polyhaven.com/files/wicker_basket_01',
+    source: 'https://polyhaven.com/a/wicker_basket_01'
+  },
+  {
+    id: 'round_wooden_table_01',
+    folder: 'street_prop_kit/round_wooden_table_01',
+    gltfName: 'round_wooden_table_01_1k.gltf',
+    api: 'https://api.polyhaven.com/files/round_wooden_table_01',
+    source: 'https://polyhaven.com/a/round_wooden_table_01'
   }
 ];
 const surfaceAssets = [
