@@ -4,19 +4,18 @@
 
 - Runtime: Three.js **0.160.0**, pinned in `package.json`.
 - Main game, Kaldar blockout viewer and visual-quality lab resolve the runtime from local `node_modules` through import maps.
-- ZIP extraction for asset vending uses `fflate 0.8.4`, pinned in `package.json`; it is a build-time dependency, not a browser runtime dependency.
-- Upgrade Three.js only on a dedicated branch, with the game, city viewer, character loading and browser regression tests run together.
+- - Upgrade Three.js only on a dedicated branch, with the game, city viewer, character loading and browser regression tests run together.
 
 ## First approved surface sources
 
-The visual-quality lab now retrieves the following official ambientCG CC0 assets during `npm run assets:vendor`:
+The visual-quality lab retrieves individual 1K JPG maps directly from Poly Haven during `npm run assets:vendor`:
 
 | Asset | Maps | Use |
 |---|---|---|
-| Asphalt 033 (1K JPG) | Color, NormalGL, Roughness | Market roadway |
-| Concrete 044 C (1K JPG) | Color, NormalGL, Roughness | Market facades, ground and concrete details |
+| Asphalt 01 | Color, NormalGL, Roughness | Market roadway |
+| Concrete | Color, NormalGL, Roughness | Market facades, ground and concrete details |
 
-Both assets are registered in `assets/ASSET_MANIFEST.json`. The local output paths are deterministic and the script validates JPEG signatures before moving files into `assets/surfaces/`. The source archives are not committed; the vendor script restores them for local runs and CI.
+Both official asset pages specify CC0. The individual 1K map files are downloaded directly and validated as JPEGs before being saved to `assets/surfaces/`. The binary textures are reproducible vendor outputs, not committed into the repository. See the manifest for exact source pages and local paths.
 
 ## Source-to-game workflow
 
