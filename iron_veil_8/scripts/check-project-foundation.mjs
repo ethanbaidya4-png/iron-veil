@@ -15,13 +15,16 @@ const expectedImports = {
 
 for (const file of ['index.html', 'city-blockout.html']) {
   const html = readFileSync(file, 'utf8');
-  const match = html.match(/<script type="importmap">([\\s\\S]*?)<\\/script>/);
-  assert.ok(match, file + ' must contain a Three.js import map.');
-  const map = JSON.parse(match[1]);
+  const marker = '<script type="importmap">';
+  const start = html.indexOf(marker);
+  const end = start < 0 ? -1 : html.indexOf('</script>', start + marker.length);
+  assert.ok(start >= 0 && end > start, file + ' must contain a Three.js import map.');
+  const importMapText = html.slice(start + marker.length, end);
+  const map = JSON.parse(importMapText);
   for (const [key, expectedPath] of Object.entries(expectedImports)) {
     assert.equal(map.imports?.[key], expectedPath, file + ' must use the local Three.js package for ' + key);
   }
-  assert.ok(!/https?:\\/\\/(?:cdn\\.jsdelivr\\.net|unpkg\\.com)\\/npm\\/three/i.test(match[1]),
+  assert.ok(!importMapText.includes('cdn.jsdelivr.net/npm/three') && !importMapText.includes('unpkg.com/three'),
     file + ' must not load Three.js from a public CDN.');
 }
 
@@ -34,7 +37,7 @@ for (const entry of manifest.entries) {
   ids.add(entry.id);
   assert.ok(entry.name && entry.creator && entry.source && entry.license,
     'Asset ' + entry.id + ' is missing its name, creator, source or license.');
-  assert.ok(/^https:\\/\\//.test(entry.source), 'Asset ' + entry.id + ' must have an HTTPS source URL.');
+  assert.ok(entry.source.startsWith('https://'), 'Asset ' + entry.id + ' must have an HTTPS source URL.');
   if (entry.license === 'CC-BY-4.0') {
     assert.ok(entry.local_file && entry.attribution,
       'CC BY assets must include their local file and required attribution.');
