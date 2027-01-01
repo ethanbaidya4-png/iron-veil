@@ -46,7 +46,7 @@ for (const entry of manifest.entries) {
   }
 }
 
-for (const requiredId of ['three-runtime', 'fflate-zip-vendor', 'ambientcg-asphalt033', 'ambientcg-concrete040']) {
+for (const requiredId of ['three-runtime', 'fflate-zip-vendor', 'ambientcg-asphalt033', 'ambientcg-concrete044c']) {
   assert.ok(ids.has(requiredId), 'Missing required asset provenance entry: ' + requiredId);
 }
 
