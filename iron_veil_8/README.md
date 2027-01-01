@@ -46,7 +46,7 @@ npm start
 
 Open [http://localhost:8787](http://localhost:8787).
 
-The character vendor script validates existing local GLB files and downloads a missing or invalid file from the credited publisher host. Keep the attribution file with the assets.
+The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It also downloads the 1K JPG CC0 PBR maps for Asphalt 033 and Concrete 040 from ambientCG and extracts their color, OpenGL normal and roughness maps into `assets/surfaces/`. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
 
 ## Rendering engine and asset provenance
 
@@ -60,7 +60,7 @@ Run `npm run check:foundation` to verify the pinned engine version, local import
 
 After `npm install`, open [`visual-quality-lab.html`](visual-quality-lab.html) locally or select **VISUAL QUALITY LAB** in the Kaldar blockout viewer. The preview isolates one Old Market street section so materials, facades, street furniture, practical lighting and wet-surface accents can be iterated without changing Mission 01 or the playable Kaldar environment.
 
-This first pass uses deterministic procedural albedo, roughness and normal maps. It demonstrates the local PBR pipeline and lighting setup; it is **not** a substitute for the next step of integrating licensed, authored GLB models and scanned/material-library textures.
+The preview uses ambientCG CC0 1K JPG color, OpenGL normal and roughness maps for Asphalt 033 and Concrete 040. It demonstrates a real asset-based PBR pipeline alongside modular procedural storefront geometry; the buildings and props still need authored GLB replacements and a further art pass.
 
 Run `npm run test:visual` to verify the scene, local Three.js delivery, PBR map bindings, lighting controls and screenshot capture in headless Chromium. The smoke test checks rendering code and scene structure, not subjective visual quality or real-device frame rate.
 
@@ -107,7 +107,7 @@ The automated test now covers Mission 01 objective prompts and E-key interaction
 - Rook and Elena's rifle handling still needs proper two-handed, asset-specific hand retargeting and animation polish.
 - Current rigged models use a limited set of animation clips; production-quality combat, reload, hit and death animation work remains.
 - The helicopter and much of the environment are procedural prototype geometry, not photogrammetry assets.
-- Surface maps are runtime-generated procedural details, not scanned PBR texture sets.
+- The existing Mission 01 and live Kaldar scene still use mostly procedural/material-placeholder environment surfaces; the separate visual-quality preview is the first isolated test of the downloaded ambientCG PBR materials.
 - No Android APK/AAB, physical-device performance certification or store release has been produced.
 - Accounts are stored in a JSON file and matchmaking is process-local; PostgreSQL, distributed Redis matchmaking, regional servers, anti-cheat operations and production monitoring are not deployed.
 - Mission checkpoints/save-state support and Missions 02–05 are not implemented.
