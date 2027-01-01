@@ -68,7 +68,7 @@ try {
   assert.equal(state.shadowsEnabled, true, 'Shadow mapping must be enabled.');
   assert.equal(state.library, 'Three.js 0.160.0 local npm dependency');
 
-  for (const assetId of ['Asphalt033', 'Concrete040']) {
+  for (const assetId of ['Asphalt033', 'Concrete044C']) {
     for (const mapName of ['Color', 'NormalGL', 'Roughness']) {
       const textureResponse = await page.request.get(origin + '/assets/surfaces/' + assetId + '_' + mapName + '.jpg');
       assert.equal(textureResponse.status(), 200, 'Missing vendored CC0 map: ' + assetId + ' ' + mapName);
