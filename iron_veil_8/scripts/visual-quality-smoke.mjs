@@ -101,11 +101,14 @@ try {
   assert.equal(authoredState.authoredMode, true, 'Street-lamp review mode did not activate.');
   assert.equal(authoredState.authoredVisible, true, 'The imported street-lamp model should be visible in review mode.');
   assert.equal(authoredState.proceduralVisible, false, 'Procedural street geometry should be hidden during model review.');
+  assert.equal(authoredState.studioLightingVisible, true, 'Neutral studio lighting must be enabled for the model review.');
+  assert.equal(authoredState.sceneFogEnabled, false, 'Kaldar evening fog must be disabled during close-up asset review.');
   await page.waitForTimeout(250);
   await page.screenshot({ path: join(artifactDir, 'kaldar-polyhaven-street-lamp-review.png'), fullPage: false });
   await page.click('#toggle-authored');
   const restoredState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
   assert.equal(restoredState.authoredMode, false, 'Procedural Kaldar preview was not restored.');
+  assert.equal(restoredState.studioLightingVisible, false, 'Asset studio lighting should turn off when returning to Kaldar.');
 
   await page.click('#toggle-wet');
   const dryState = await page.evaluate(() => window.__IRON_VEIL_VISUAL_LAB__.snapshot());
