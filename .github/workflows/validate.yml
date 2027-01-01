@@ -37,6 +37,7 @@ jobs:
       - name: Diagnose npm dependency advisories
         run: |
           mkdir -p artifacts
+          npm install --package-lock-only --ignore-scripts
           npm audit --json > artifacts/npm-audit.json || true
           node -e "const fs=require('node:fs'); const a=JSON.parse(fs.readFileSync('artifacts/npm-audit.json','utf8')); const v=Object.entries(a.vulnerabilities||{}).map(([name,x])=>({name,severity:x.severity,isDirect:x.isDirect,range:x.range,via:(x.via||[]).map(y=>typeof y==='string'?y:{name:y.name,title:y.title,range:y.range,url:y.url,source:y.source}),effects:x.effects,fixAvailable:x.fixAvailable})); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities,vulnerabilities:v},null,2));"
       - name: Upload npm audit diagnostic
