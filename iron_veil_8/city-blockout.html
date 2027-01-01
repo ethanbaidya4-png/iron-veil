@@ -22,6 +22,7 @@
     .toolbar{position:fixed;z-index:3;top:100px;left:14px;display:flex;flex-direction:column;gap:6px;padding:8px;pointer-events:auto}
     button{border:1px solid rgba(174,206,214,.2);background:rgba(255,255,255,.045);color:var(--text);padding:9px 11px;font:800 9px system-ui;letter-spacing:.13em;cursor:pointer;text-align:left;white-space:nowrap}
     button:hover,button.active{border-color:rgba(98,183,236,.8);background:rgba(98,183,236,.13);color:#c8edff}
+    .lab-link{display:block;padding:10px 11px;border:1px solid rgba(131,207,164,.48);color:#a6e5c0;text-decoration:none;font:900 9px system-ui;letter-spacing:.12em;background:rgba(131,207,164,.07)}.lab-link:hover{background:rgba(131,207,164,.16)}
     .legend{position:fixed;z-index:3;left:14px;bottom:14px;padding:10px 12px;display:grid;gap:7px;min-width:195px}
     .legend-row{display:flex;align-items:center;gap:8px;font-size:9px;color:#bdcbd0}
     .swatch{width:17px;height:3px;border-radius:3px;display:inline-block}
@@ -77,6 +78,7 @@
     <button id="toggle-objectives" class="active" type="button">OBJECTIVES</button>
     <button id="toggle-props" class="active" type="button">GROUND COVER</button>
     <button id="reset-view" type="button">RESET CAMERA</button>
+    <a class="lab-link" href="./visual-quality-lab.html">VISUAL QUALITY LAB ↗</a>
   </nav>
   <div class="north">NORTH<span>↑</span></div>
   <div class="help">DRAG — orbit<br>RIGHT-DRAG — pan<br>SCROLL — zoom<br>Use TOP-DOWN to inspect footprints and street spacing.</div>
