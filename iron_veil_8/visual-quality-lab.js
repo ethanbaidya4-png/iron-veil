@@ -163,9 +163,74 @@ function makePbr(kind, seed, repeatX, repeatY, tint = 0xffffff) {
   return material;
 }
 
-const asphalt = makePbr('asphalt', 31, 3, 9);
-const plaster = makePbr('plaster', 71, 2.5, 4);
-const concrete = makePbr('plaster', 117, 2, 2, 0xd0c6b3);
+async function loadAmbientCgMaps(assetId) {
+  const loader = new THREE.TextureLoader();
+  const [map, normalMap, roughMap] = await Promise.all([
+    loader.loadAsync('/assets/surfaces/' + assetId + '_Color.jpg'),
+    loader.loadAsync('/assets/surfaces/' + assetId + '_NormalGL.jpg'),
+    loader.loadAsync('/assets/surfaces/' + assetId + '_Roughness.jpg')
+  ]);
+  map.colorSpace = THREE.SRGBColorSpace;
+  normalMap.colorSpace = THREE.NoColorSpace;
+  roughMap.colorSpace = THREE.NoColorSpace;
+  for (const texture of [map, normalMap, roughMap]) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    trackedTextures.add(texture);
+  }
+  return { map, normalMap, roughMap };
+}
+
+function makePbrFromMaps(kind, sourceMaps, repeatX, repeatY, tint = 0xffffff) {
+  const cloneMap = (source, colorSpace) => {
+    const texture = source.clone();
+    texture.colorSpace = colorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeatX, repeatY);
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.needsUpdate = true;
+    trackedTextures.add(texture);
+    return texture;
+  };
+  const map = cloneMap(sourceMaps.map, THREE.SRGBColorSpace);
+  const roughMap = cloneMap(sourceMaps.roughMap, THREE.NoColorSpace);
+  const normalMap = cloneMap(sourceMaps.normalMap, THREE.NoColorSpace);
+  const material = new THREE.MeshStandardMaterial({
+    color: tint,
+    map,
+    roughnessMap: roughMap,
+    normalMap,
+    normalScale: new THREE.Vector2(kind === 'asphalt' ? 0.72 : 0.48, kind === 'asphalt' ? 0.72 : 0.48),
+    roughness: kind === 'asphalt' ? 0.94 : 0.9,
+    metalness: 0
+  });
+  material.name = kind.toUpperCase() + '_AMBIENTCG_CC0_PBR';
+  trackedMaterials.add(material);
+  pbrMaterials++;
+  return material;
+}
+
+let ambientCgMapsLoaded = 0;
+let materialSource = 'procedural fallback (asset vendor not run)';
+let asphalt;
+let plaster;
+let concrete;
+try {
+  const [asphaltMaps, concreteMaps] = await Promise.all([
+    loadAmbientCgMaps('Asphalt033'),
+    loadAmbientCgMaps('Concrete040')
+  ]);
+  ambientCgMapsLoaded = 6;
+  materialSource = 'ambientCG CC0 1K JPEG surface maps';
+  asphalt = makePbrFromMaps('asphalt', asphaltMaps, 3, 9);
+  plaster = makePbrFromMaps('plaster', concreteMaps, 2.5, 4);
+  concrete = makePbrFromMaps('concrete', concreteMaps, 2, 2, 0xd0c6b3);
+} catch (error) {
+  console.error('Could not load ambientCG maps; using procedural preview fallback.', error);
+  asphalt = makePbr('asphalt', 31, 3, 9);
+  plaster = makePbr('plaster', 71, 2.5, 4);
+  concrete = makePbr('plaster', 117, 2, 2, 0xd0c6b3);
+}
 const roofMat = new THREE.MeshStandardMaterial({ color: 0x333d40, roughness: 0.94 });
 const darkMetal = new THREE.MeshStandardMaterial({ color: 0x252e32, metalness: 0.62, roughness: 0.48 });
 const paintedMetal = new THREE.MeshStandardMaterial({ color: 0x596765, metalness: 0.35, roughness: 0.64 });
@@ -440,7 +505,7 @@ function snapshot() {
     sceneMeshes: meshes,
     pbrMaterials,
     generatedTextures: trackedTextures.size,
-    mappedPbrMaterials: [...trackedMaterials].filter(material => material.map && material.normalMap && material.roughnessMap).length,
+    mappedPbrMaterials: [...trackedMaterials].filter(material => material.map && material.normalMap && material.roughnessMap).length,\n    ambientCgMapsLoaded,\n    materialSource,
     marketBuildings: 6,
     shopSigns: 6,
     streetLights: 8,
