@@ -71,17 +71,17 @@
       "evidence": "Official ambientCG asset page states CC0 and commercial use is permitted."
     },
     {
-      "id": "ambientcg-concrete040",
+      "id": "ambientcg-concrete044c",
       "category": "pbr-surface-texture",
-      "name": "Concrete 040",
+      "name": "Concrete 044 C",
       "creator": "ambientCG",
-      "source": "https://ambientcg.com/view?id=Concrete040",
-      "download": "https://ambientcg.com/get?file=Concrete040_1K-JPG.zip",
+      "source": "https://ambientcg.com/view?id=Concrete044C",
+      "download": "https://ambientcg.com/get?file=Concrete044C_1K-JPG.zip",
       "resolution": "1K JPG",
       "local_files": [
-        "assets/surfaces/Concrete040_Color.jpg",
-        "assets/surfaces/Concrete040_NormalGL.jpg",
-        "assets/surfaces/Concrete040_Roughness.jpg"
+        "assets/surfaces/Concrete044C_Color.jpg",
+        "assets/surfaces/Concrete044C_NormalGL.jpg",
+        "assets/surfaces/Concrete044C_Roughness.jpg"
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
