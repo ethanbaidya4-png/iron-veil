@@ -42,50 +42,36 @@
       "evidence": "Existing project credit record in assets/characters/CREDITS.md; recheck the publisher's current terms before production release."
     },
     {
-      "id": "fflate-zip-vendor",
-      "category": "javascript-library",
-      "name": "fflate",
-      "version": "0.8.4",
-      "creator": "fflate contributors",
-      "source": "https://github.com/101arrowz/fflate",
-      "package": "fflate",
-      "license": "MIT",
-      "delivery": "npm dependency used only by the asset-vendor script",
-      "notes": "Pinned 0.8.4 for ZIP extraction; no fflate code is loaded by the game runtime."
-    },
-    {
-      "id": "ambientcg-asphalt033",
+      "id": "polyhaven-asphalt-01",
       "category": "pbr-surface-texture",
-      "name": "Asphalt 033",
-      "creator": "ambientCG",
-      "source": "https://ambientcg.com/view?id=Asphalt033",
-      "download": "https://ambientcg.com/get?file=Asphalt033_1K-JPG.zip",
+      "name": "Asphalt 01",
+      "creator": "Charlotte Baglioni (photography); Dario Barresi (processing)",
+      "source": "https://polyhaven.com/a/asphalt_01",
       "resolution": "1K JPG",
       "local_files": [
-        "assets/surfaces/Asphalt033_Color.jpg",
-        "assets/surfaces/Asphalt033_NormalGL.jpg",
-        "assets/surfaces/Asphalt033_Roughness.jpg"
+        "assets/surfaces/Asphalt01_Color.jpg",
+        "assets/surfaces/Asphalt01_NormalGL.jpg",
+        "assets/surfaces/Asphalt01_Roughness.jpg"
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
-      "evidence": "Official ambientCG asset page states CC0 and commercial use is permitted."
+      "evidence": "Official Poly Haven asset page identifies the asset and CC0 license."
     },
     {
-      "id": "ambientcg-concrete044c",
+      "id": "polyhaven-concrete",
       "category": "pbr-surface-texture",
-      "name": "Concrete 044 C",
-      "creator": "ambientCG",
-      "source": "https://ambientcg.com/view?id=Concrete044C",
-      "download": "https://ambientcg.com/get?file=Concrete044C_1K-JPG.zip",
+      "name": "Concrete",
+      "creator": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/concrete",
       "resolution": "1K JPG",
       "local_files": [
-        "assets/surfaces/Concrete044C_Color.jpg",
-        "assets/surfaces/Concrete044C_NormalGL.jpg",
-        "assets/surfaces/Concrete044C_Roughness.jpg"
+        "assets/surfaces/Concrete_Color.jpg",
+        "assets/surfaces/Concrete_NormalGL.jpg",
+        "assets/surfaces/Concrete_Roughness.jpg"
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
-      "evidence": "Official ambientCG asset page states CC0 and commercial use is permitted."
+      "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license."
     }
   ],
   "policy": [
