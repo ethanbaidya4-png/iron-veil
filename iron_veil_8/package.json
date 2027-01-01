@@ -2,20 +2,21 @@
   "name": "iron-veil-8",
   "version": "8.1.5",
   "private": true,
-  "description": "IRON VEIL 8.1.5 stabilisation, complete Mission 01 flow smoke test and integrated 8.1.4 gameplay",
+  "description": "IRON VEIL visual-quality foundation: locally pinned Three.js runtime and asset provenance checks",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node scripts/check-browser.mjs",
+    "check": "node --check server.js && node scripts/check-browser.mjs && node scripts/check-project-foundation.mjs",
     "android:sync": "npx cap sync android",
     "android:open": "npx cap open android",
-    "check:all": "node --check server.js && node scripts/check-browser.mjs",
+    "check:all": "node --check server.js && node scripts/check-browser.mjs && node scripts/check-project-foundation.mjs",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "assets:vendor": "node scripts/vendor-character-assets.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:city": "node scripts/check-city-layout.mjs && node scripts/city-blockout-smoke.mjs",
     "check:city-layout": "node scripts/check-city-layout.mjs",
-    "test:city-player": "node scripts/city-player-smoke.mjs"
+    "test:city-player": "node scripts/city-player-smoke.mjs",
+    "check:foundation": "node scripts/check-project-foundation.mjs"
   },
   "engines": {
     "node": ">=18"
@@ -24,7 +25,8 @@
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",
     "pg": "^8.13.1",
-    "ioredis": "^5.4.2"
+    "ioredis": "^5.4.2",
+    "three": "0.160.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
