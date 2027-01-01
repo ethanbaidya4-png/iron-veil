@@ -375,6 +375,7 @@ function snapshot() {
     focusedSlot,
     focusedTitle: focusedSlot === null ? null : slots[focusedSlot]?.title || null,
     focusedModel: focusedSlot === null ? null : slots[focusedSlot]?.reviewData || null,
+    focusedPosition: focusedSlot === null ? null : slots[focusedSlot]?.holder.position.toArray() || null,
     cameraTarget: controls.target.toArray(),
     render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures },
     filterState
