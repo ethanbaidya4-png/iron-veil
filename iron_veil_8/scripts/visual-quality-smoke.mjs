@@ -60,7 +60,7 @@ try {
   assert.ok(state.generatedTextures >= 9, 'Expected albedo, roughness and normal maps for each PBR material.');
   assert.ok(state.mappedPbrMaterials >= 3, 'PBR materials must bind albedo, roughness and normal maps.');
   assert.equal(state.ambientCgMapsLoaded, 6, 'Both ambientCG assets must load color, normal and roughness maps.');
-  assert.equal(state.materialSource, 'ambientCG CC0 1K JPEG surface maps');
+  assert.equal(state.materialSource, 'Poly Haven CC0 1K JPEG surface maps');
   assert.equal(state.marketBuildings, 6, 'Six market facades must be present.');
   assert.equal(state.shopSigns, 6, 'All six storefront signs must be present.');
   assert.equal(state.streetLights, 8, 'The scene must contain eight practical street lights.');
@@ -68,7 +68,7 @@ try {
   assert.equal(state.shadowsEnabled, true, 'Shadow mapping must be enabled.');
   assert.equal(state.library, 'Three.js 0.160.0 local npm dependency');
 
-  for (const assetId of ['Asphalt033', 'Concrete044C']) {
+  for (const assetId of ['Asphalt01', 'Concrete']) {
     for (const mapName of ['Color', 'NormalGL', 'Roughness']) {
       const textureResponse = await page.request.get(origin + '/assets/surfaces/' + assetId + '_' + mapName + '.jpg');
       assert.equal(textureResponse.status(), 200, 'Missing vendored CC0 map: ' + assetId + ' ' + mapName);
