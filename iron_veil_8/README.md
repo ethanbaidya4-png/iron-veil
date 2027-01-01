@@ -46,7 +46,7 @@ npm start
 
 Open [http://localhost:8787](http://localhost:8787).
 
-The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It also downloads the 1K JPG CC0 PBR maps for Asphalt 01 and Concrete directly from Poly Haven into `assets/surfaces/`. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
+The asset vendor validates existing local GLB files and retrieves a missing or invalid character model from its credited publisher. It downloads the 1K JPG CC0 PBR maps for Asphalt 01 and Concrete directly from Poly Haven into `assets/surfaces/`, plus Street Lamp 01's 1K glTF and its referenced dependencies into `assets/environment/street_lamp_01/`. Re-run `npm run assets:vendor` to restore these reproducible local assets. Keep the character attribution file with the models.
 
 ## Rendering engine and asset provenance
 
@@ -64,13 +64,13 @@ The preview uses Poly Haven CC0 1K JPG color, OpenGL normal and roughness maps f
 
 Run `npm run test:visual` to verify the scene, local Three.js delivery, PBR map bindings, lighting controls and screenshot capture in headless Chromium. The smoke test checks rendering code and scene structure, not subjective visual quality or real-device frame rate.
 
-## External bazaar GLB review
+## External environment-model review
 
-The visual-quality lab has a separate **AUTHORED BAZAAR** review mode that loads a locally vendored CC0 GLB from 3DAssets.dev. The publisher reports a 28.85 × 9.887 × 32 m street scene with 44,194 triangles, 301 meshes, 12 materials and three embedded textures. It contains South Asian market storefronts, balconies, market stalls, street dressing and a shrine/temple compound.
+The visual-quality lab has a separate **STREET LAMP** review mode that loads Poly Haven's human-made, CC0 **Street Lamp 01** model (creator: Josh Dean) in 1K glTF format. The publisher lists it at approximately 3.9 m tall and 31k triangles, with metal and glass material response. Its 1K glTF file and every referenced buffer/texture are restored to `assets/environment/street_lamp_01/` by `npm run assets:vendor`.
 
-**Important review status:** the publisher discloses that the model geometry is AI-generated and prepared for human review. The asset is therefore isolated in the visual lab only. It is not integrated into playable Kaldar, has no collision or navigation, and the shrine/temple content must be checked against the fictional city’s worldbuilding before any use. Open the lab and select **AUTHORED BAZAAR: ON** to inspect it.
+**Review status:** the model is isolated in the visual lab and is not placed in playable Kaldar. The glTF has no gameplay collision, electrical light logic, navigation or interaction; those are separate systems. Open the lab and select **STREET LAMP: ON** to inspect it at measured scale.
 
-The GLB is restored by `npm run assets:vendor`; its source, CC0 licence and review conditions are recorded in `assets/ASSET_MANIFEST.json`. The browser test checks actual GLB loading, mesh and triangle counts, approximate published bounds, local file delivery and screenshot capture.
+The source, author, CC0 licence and integration boundary are recorded in `assets/ASSET_MANIFEST.json`. The browser test checks local glTF delivery, dependency loading, approximate dimensions, triangle count and screenshot capture.
 
 ## Desktop controls
 
