@@ -56,6 +56,13 @@ jobs:
           name: iron-veil-city-01-visual-quality-lab
           path: iron_veil_8/artifacts/kaldar-visual-quality-lab.png
           if-no-files-found: ignore
+      - name: Upload authored bazaar GLB review capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-authored-bazaar-model-review
+          path: iron_veil_8/artifacts/kaldar-authored-bazaar-review.png
+          if-no-files-found: ignore
       - name: Run Kaldar player collision and traversal browser smoke test
         run: npm run test:city-player
       - name: Upload Kaldar player traversal captures
