@@ -4,7 +4,7 @@
 **Campaign:** OPERATION ASCENSION — THE PRICE OF REVENGE  
 **Current campaign mission:** Mission 01 — FIRST CONTACT  
 **Runtime:** browser-based Three.js prototype  
-**Required Node.js:** 18 or newer
+**Required Node.js:** 22 or newer
 
 ## Current feature status
 
