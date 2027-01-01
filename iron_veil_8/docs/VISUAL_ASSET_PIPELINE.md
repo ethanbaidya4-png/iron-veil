@@ -21,7 +21,7 @@ Both official asset pages specify CC0. The individual 1K map files are downloade
 
 The visual-quality lab also tests Poly Haven's **Street Lamp 01** (Josh Dean, CC0-1.0) as a separate human-made environment prop. The vendor reads the official Poly Haven file API with an identifying User-Agent, downloads the 1K glTF and its listed buffer/texture dependencies, preserves relative paths and validates the glTF 2.0 document before saving it under `assets/environment/street_lamp_01/`.
 
-The lamp is approximately 3.87 m tall and about 31k triangles. It is for visual inspection only at this stage: gameplay collision, light-emission logic, electrical connections and navigation are not inferred from the render asset.
+The lamp is approximately 3.87 m tall and about 31k triangles. Poly Haven's live API terms require a unique project User-Agent and visible attribution in the product UI; the visual lab provides both. This is an API-service condition in addition to the CC0 licence of the asset. It is for visual inspection only at this stage: gameplay collision, light-emission logic, electrical connections and navigation are not inferred from the render asset.
 
 ## Source-to-game workflow
 
