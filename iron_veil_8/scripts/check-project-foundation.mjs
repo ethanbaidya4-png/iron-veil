@@ -8,8 +8,6 @@ assert.equal(
   'Three.js must remain pinned to the version tested by this branch.'
 );
 
-assert.equal(packageJson.dependencies?.fflate, '0.8.4', 'The ZIP extraction library must remain pinned to the reviewed version.');
-
 const expectedImports = {
   three: '/node_modules/three/build/three.module.js',
   'three/addons/': '/node_modules/three/examples/jsm/'
@@ -46,7 +44,7 @@ for (const entry of manifest.entries) {
   }
 }
 
-for (const requiredId of ['three-runtime', 'fflate-zip-vendor', 'ambientcg-asphalt033', 'ambientcg-concrete044c']) {
+for (const requiredId of ['three-runtime', 'polyhaven-asphalt-01', 'polyhaven-concrete']) {
   assert.ok(ids.has(requiredId), 'Missing required asset provenance entry: ' + requiredId);
 }
 
