@@ -20,17 +20,17 @@
     "test:visual": "node scripts/visual-quality-smoke.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
-    "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
     "pg": "^8.13.1",
     "ioredis": "^5.4.2",
     "three": "0.160.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0",
+    "@capacitor/cli": "^8.7.2",
     "playwright": "^1.66.1"
   }
 }
