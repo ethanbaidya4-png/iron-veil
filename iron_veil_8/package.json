@@ -16,7 +16,8 @@
     "test:city": "node scripts/check-city-layout.mjs && node scripts/city-blockout-smoke.mjs",
     "check:city-layout": "node scripts/check-city-layout.mjs",
     "test:city-player": "node scripts/city-player-smoke.mjs",
-    "check:foundation": "node scripts/check-project-foundation.mjs"
+    "check:foundation": "node scripts/check-project-foundation.mjs",
+    "test:visual": "node scripts/visual-quality-smoke.mjs"
   },
   "engines": {
     "node": ">=18"
