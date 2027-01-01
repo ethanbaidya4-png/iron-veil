@@ -18,7 +18,7 @@ Start with the [game setup and controls guide](iron_veil_8/README.md), the [8.1.
 
 ## Run locally
 
-Requirements: Node.js 18 or newer.
+Requirements: Node.js 22 or newer.
 
 From the `iron_veil_8` directory:
 
