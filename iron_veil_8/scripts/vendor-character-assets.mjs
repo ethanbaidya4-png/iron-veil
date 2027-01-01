@@ -1,5 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,12 +74,12 @@ async function fetchBinary(url, label) {
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.length < 1024) throw new Error('Downloaded GLB is unexpectedly small.');
+      if (bytes.length < 1024) throw new Error('Downloaded model dependency is unexpectedly small.');
       return bytes;
     } catch (error) {
       lastError = error;
       if (attempt < 3) {
-        console.warn('Retrying GLB download:', label, error.message);
+        console.warn('Retrying model dependency download:', label, error.message);
         await new Promise(resolve => setTimeout(resolve, 750 * attempt));
       }
     }
@@ -173,7 +173,7 @@ for (const asset of environmentModels) {
       throw new Error('Unsafe Poly Haven relative path: ' + relativePath);
     }
     const target = resolve(modelDirectory, relativePath);
-    if (!target.startsWith(modelDirectory + path.sep)) {
+    if (!target.startsWith(modelDirectory + sep)) {
       throw new Error('Poly Haven file escaped the model directory: ' + relativePath);
     }
     await mkdir(dirname(target), { recursive: true });
