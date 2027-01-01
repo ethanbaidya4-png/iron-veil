@@ -12,7 +12,10 @@
     "check:all": "node --check server.js && node scripts/check-browser.mjs",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "assets:vendor": "node scripts/vendor-character-assets.mjs",
-    "test:browser": "node scripts/browser-smoke.mjs"
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "test:city": "node scripts/check-city-layout.mjs && node scripts/city-blockout-smoke.mjs",
+    "check:city-layout": "node scripts/check-city-layout.mjs",
+    "test:city-player": "node scripts/city-player-smoke.mjs"
   },
   "engines": {
     "node": ">=18"

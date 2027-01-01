@@ -1,0 +1,2164 @@
+{
+  "mapId": "CITY-01-KALDAR",
+  "version": "0.2-level0-detail-pass-2",
+  "status": "level-0-ground-greybox-under-review",
+  "units": "metres",
+  "orientation": {
+    "north": "-Z",
+    "south": "+Z",
+    "west": "-X",
+    "east": "+X"
+  },
+  "origin": {
+    "x": 0,
+    "z": 0,
+    "meaning": "Civic Plaza centre"
+  },
+  "bounds": {
+    "minX": -150,
+    "maxX": 150,
+    "minZ": -150,
+    "maxZ": 150,
+    "planningBoundary": 320
+  },
+  "streets": [
+    {
+      "id": "west-market-spine",
+      "axis": "x",
+      "centre": -92,
+      "width": 12,
+      "zMin": -150,
+      "zMax": 150,
+      "route": "west"
+    },
+    {
+      "id": "east-residential-spine",
+      "axis": "x",
+      "centre": 92,
+      "width": 12,
+      "zMin": -150,
+      "zMax": 150,
+      "route": "east"
+    },
+    {
+      "id": "central-avenue-north",
+      "axis": "x",
+      "centre": 0,
+      "width": 16,
+      "zMin": -150,
+      "zMax": -35,
+      "route": "central"
+    },
+    {
+      "id": "central-avenue-south",
+      "axis": "x",
+      "centre": 0,
+      "width": 16,
+      "zMin": 35,
+      "zMax": 150,
+      "route": "central"
+    },
+    {
+      "id": "plaza-west-bypass",
+      "axis": "x",
+      "centre": -43,
+      "width": 8,
+      "zMin": -34,
+      "zMax": 34,
+      "route": "central-bypass"
+    },
+    {
+      "id": "plaza-east-bypass",
+      "axis": "x",
+      "centre": 43,
+      "width": 8,
+      "zMin": -34,
+      "zMax": 34,
+      "route": "central-bypass"
+    },
+    {
+      "id": "north-cross-street",
+      "axis": "z",
+      "centre": -70,
+      "width": 10,
+      "xMin": -150,
+      "xMax": 150,
+      "route": "cross"
+    },
+    {
+      "id": "south-cross-street",
+      "axis": "z",
+      "centre": 70,
+      "width": 10,
+      "xMin": -150,
+      "xMax": 150,
+      "route": "cross"
+    },
+    {
+      "id": "west-market-service-link",
+      "axis": "z",
+      "centre": -18,
+      "width": 5.5,
+      "xMin": -150,
+      "xMax": -48,
+      "route": "alley"
+    },
+    {
+      "id": "east-clinic-service-link",
+      "axis": "z",
+      "centre": -18,
+      "width": 5.5,
+      "xMin": 48,
+      "xMax": 150,
+      "route": "alley"
+    },
+    {
+      "id": "west-depot-service-link",
+      "axis": "z",
+      "centre": 18,
+      "width": 5.5,
+      "xMin": -150,
+      "xMax": -48,
+      "route": "alley"
+    },
+    {
+      "id": "east-residential-service-link",
+      "axis": "z",
+      "centre": 18,
+      "width": 5.5,
+      "xMin": 48,
+      "xMax": 150,
+      "route": "alley"
+    },
+    {
+      "id": "plaza-north-connector",
+      "axis": "z",
+      "centre": -35,
+      "width": 8,
+      "xMin": -43,
+      "xMax": 43,
+      "route": "central-bypass",
+      "sidewalkSide": "north"
+    },
+    {
+      "id": "plaza-south-connector",
+      "axis": "z",
+      "centre": 35,
+      "width": 8,
+      "xMin": -43,
+      "xMax": 43,
+      "route": "central-bypass",
+      "sidewalkSide": "south"
+    }
+  ],
+  "districts": [
+    {
+      "id": "D01",
+      "name": "Old Market",
+      "bounds": {
+        "xMin": -150,
+        "xMax": -46,
+        "zMin": -150,
+        "zMax": -76
+      }
+    },
+    {
+      "id": "D02",
+      "name": "Municipal HQ",
+      "bounds": {
+        "xMin": -46,
+        "xMax": 46,
+        "zMin": -150,
+        "zMax": -76
+      }
+    },
+    {
+      "id": "D03",
+      "name": "Apartment Quarter",
+      "bounds": {
+        "xMin": 46,
+        "xMax": 150,
+        "zMin": -150,
+        "zMax": -76
+      }
+    },
+    {
+      "id": "D04",
+      "name": "Bus Depot",
+      "bounds": {
+        "xMin": -150,
+        "xMax": -46,
+        "zMin": -64,
+        "zMax": 64
+      }
+    },
+    {
+      "id": "D05",
+      "name": "Civic Plaza",
+      "bounds": {
+        "xMin": -46,
+        "xMax": 46,
+        "zMin": -64,
+        "zMax": 64
+      }
+    },
+    {
+      "id": "D06",
+      "name": "Clinic Quarter",
+      "bounds": {
+        "xMin": 46,
+        "xMax": 150,
+        "zMin": -64,
+        "zMax": 64
+      }
+    },
+    {
+      "id": "D07",
+      "name": "Warehouse Yard",
+      "bounds": {
+        "xMin": -150,
+        "xMax": -46,
+        "zMin": 76,
+        "zMax": 150
+      }
+    },
+    {
+      "id": "D08",
+      "name": "Power Yard",
+      "bounds": {
+        "xMin": -46,
+        "xMax": 46,
+        "zMin": 76,
+        "zMax": 150
+      }
+    },
+    {
+      "id": "D09",
+      "name": "Parking Deck",
+      "bounds": {
+        "xMin": 46,
+        "xMax": 150,
+        "zMin": 76,
+        "zMax": 150
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "id": "MKT-01",
+      "district": "D01",
+      "name": "Market arcade",
+      "centre": [
+        -123,
+        -111
+      ],
+      "footprint": [
+        40,
+        24
+      ],
+      "height": 9,
+      "floors": 2
+    },
+    {
+      "id": "MKT-02",
+      "district": "D01",
+      "name": "Shop row",
+      "centre": [
+        -64,
+        -111
+      ],
+      "footprint": [
+        36,
+        18
+      ],
+      "height": 7,
+      "floors": 2
+    },
+    {
+      "id": "MKT-03",
+      "district": "D01",
+      "name": "Courtyard kiosk",
+      "centre": [
+        -119,
+        -82
+      ],
+      "footprint": [
+        10,
+        8
+      ],
+      "height": 3.5,
+      "floors": 1
+    },
+    {
+      "id": "HQ-01",
+      "district": "D02",
+      "name": "Municipal HQ",
+      "centre": [
+        29,
+        -112
+      ],
+      "footprint": [
+        32,
+        28
+      ],
+      "height": 11,
+      "floors": 2
+    },
+    {
+      "id": "HQ-02",
+      "district": "D02",
+      "name": "Records annex",
+      "centre": [
+        -25,
+        -112
+      ],
+      "footprint": [
+        26,
+        18
+      ],
+      "height": 7,
+      "floors": 2
+    },
+    {
+      "id": "APT-01",
+      "district": "D03",
+      "name": "Apartment west",
+      "centre": [
+        61,
+        -111
+      ],
+      "footprint": [
+        27,
+        28
+      ],
+      "height": 10,
+      "floors": 3
+    },
+    {
+      "id": "APT-02",
+      "district": "D03",
+      "name": "Apartment east",
+      "centre": [
+        123,
+        -111
+      ],
+      "footprint": [
+        38,
+        30
+      ],
+      "height": 12,
+      "floors": 3
+    },
+    {
+      "id": "DEP-01",
+      "district": "D04",
+      "name": "Terminal hall",
+      "centre": [
+        -120,
+        0
+      ],
+      "footprint": [
+        38,
+        24
+      ],
+      "height": 7,
+      "floors": 1
+    },
+    {
+      "id": "DEP-02",
+      "district": "D04",
+      "name": "Loading canopy",
+      "centre": [
+        -66,
+        0
+      ],
+      "footprint": [
+        26,
+        14
+      ],
+      "height": 5,
+      "floors": 1,
+      "openSided": true
+    },
+    {
+      "id": "DEP-03",
+      "district": "D04",
+      "name": "Maintenance shed",
+      "centre": [
+        -120,
+        43
+      ],
+      "footprint": [
+        22,
+        16
+      ],
+      "height": 5,
+      "floors": 1
+    },
+    {
+      "id": "PLA-01",
+      "district": "D05",
+      "name": "Civic Plaza",
+      "centre": [
+        0,
+        0
+      ],
+      "footprint": [
+        68,
+        62
+      ],
+      "height": 0,
+      "floors": 0,
+      "openSpace": true
+    },
+    {
+      "id": "CLI-01",
+      "district": "D06",
+      "name": "Clinic",
+      "centre": [
+        120,
+        0
+      ],
+      "footprint": [
+        38,
+        30
+      ],
+      "height": 8.5,
+      "floors": 2
+    },
+    {
+      "id": "CLI-02",
+      "district": "D06",
+      "name": "Clinic annex",
+      "centre": [
+        64,
+        35
+      ],
+      "footprint": [
+        20,
+        18
+      ],
+      "height": 4.5,
+      "floors": 1
+    },
+    {
+      "id": "WH-01",
+      "district": "D07",
+      "name": "Warehouse",
+      "centre": [
+        -123,
+        112
+      ],
+      "footprint": [
+        40,
+        30
+      ],
+      "height": 7,
+      "floors": 2
+    },
+    {
+      "id": "WH-02",
+      "district": "D07",
+      "name": "Side office",
+      "centre": [
+        -61,
+        112
+      ],
+      "footprint": [
+        14,
+        12
+      ],
+      "height": 4,
+      "floors": 1
+    },
+    {
+      "id": "PWR-01",
+      "district": "D08",
+      "name": "Control cabin",
+      "centre": [
+        -25,
+        112
+      ],
+      "footprint": [
+        16,
+        12
+      ],
+      "height": 4,
+      "floors": 1
+    },
+    {
+      "id": "PWR-02",
+      "district": "D08",
+      "name": "Switchgear footprint",
+      "centre": [
+        25,
+        112
+      ],
+      "footprint": [
+        20,
+        24
+      ],
+      "height": 4,
+      "floors": 1
+    },
+    {
+      "id": "PK-01",
+      "district": "D09",
+      "name": "Parking deck",
+      "centre": [
+        123,
+        112
+      ],
+      "footprint": [
+        38,
+        38
+      ],
+      "height": 6,
+      "floors": 1
+    }
+  ],
+  "objectives": [
+    {
+      "id": "A",
+      "name": "Market",
+      "position": [
+        -118,
+        -91
+      ],
+      "district": "D01",
+      "mode": "competitive"
+    },
+    {
+      "id": "B",
+      "name": "Civic",
+      "position": [
+        0,
+        0
+      ],
+      "district": "D05",
+      "mode": "competitive"
+    },
+    {
+      "id": "C",
+      "name": "Clinic",
+      "position": [
+        118,
+        25
+      ],
+      "district": "D06",
+      "mode": "competitive"
+    },
+    {
+      "id": "POWER",
+      "name": "Restore power",
+      "position": [
+        -25,
+        94
+      ],
+      "district": "D08",
+      "mode": "campaign"
+    },
+    {
+      "id": "RECORDS",
+      "name": "Recover communications record",
+      "position": [
+        29,
+        -94
+      ],
+      "district": "D02",
+      "mode": "campaign"
+    },
+    {
+      "id": "SOUTH-ENTRY",
+      "name": "Campaign entry",
+      "position": [
+        0,
+        144
+      ],
+      "district": "south-boundary",
+      "mode": "campaign"
+    },
+    {
+      "id": "NORTH-EXFIL",
+      "name": "Campaign extraction",
+      "position": [
+        0,
+        -144
+      ],
+      "district": "north-boundary",
+      "mode": "campaign"
+    }
+  ],
+  "levels": [
+    {
+      "id": 0,
+      "name": "Ground blockout",
+      "status": "ground-greybox-detail-pass-2",
+      "scope": [
+        "terrain",
+        "roads",
+        "sidewalks",
+        "district shells",
+        "plaza",
+        "yards",
+        "ground cover",
+        "navigation"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Interiors and first floors",
+      "status": "planned",
+      "scope": [
+        "market arcade",
+        "municipal HQ",
+        "clinic",
+        "bus terminal",
+        "selected apartment rooms"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Upper deck and rooftops",
+      "status": "planned",
+      "scope": [
+        "parking upper deck",
+        "selected rooftops",
+        "one pedestrian link",
+        "stairs"
+      ]
+    }
+  ],
+  "props": [
+    {
+      "id": "MKT-STALL-01",
+      "district": "D01",
+      "name": "Produce stall west",
+      "type": "market-stall",
+      "position": [
+        -138,
+        -88
+      ],
+      "size": [
+        4,
+        3
+      ],
+      "height": 2.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-STALL-02",
+      "district": "D01",
+      "name": "Produce stall centre",
+      "type": "market-stall",
+      "position": [
+        -130,
+        -88
+      ],
+      "size": [
+        4,
+        3
+      ],
+      "height": 2.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-STALL-03",
+      "district": "D01",
+      "name": "Covered tea stall",
+      "type": "market-stall",
+      "position": [
+        -104,
+        -88
+      ],
+      "size": [
+        4,
+        3
+      ],
+      "height": 2.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-BARRIER-01",
+      "district": "D01",
+      "name": "Market loading barrier west",
+      "type": "street-barrier",
+      "position": [
+        -138,
+        -95
+      ],
+      "size": [
+        6,
+        0.8
+      ],
+      "height": 1.1,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "MKT-BARRIER-02",
+      "district": "D01",
+      "name": "Market loading barrier east",
+      "type": "street-barrier",
+      "position": [
+        -106,
+        -95
+      ],
+      "size": [
+        6,
+        0.8
+      ],
+      "height": 1.1,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "MKT-BOLLARD-01",
+      "district": "D01",
+      "name": "Market entry bollard 01",
+      "type": "bollard",
+      "position": [
+        -112,
+        -85
+      ],
+      "size": [
+        0.65,
+        0.65
+      ],
+      "height": 0.95,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "MKT-BOLLARD-02",
+      "district": "D01",
+      "name": "Market entry bollard 02",
+      "type": "bollard",
+      "position": [
+        -108,
+        -85
+      ],
+      "size": [
+        0.65,
+        0.65
+      ],
+      "height": 0.95,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "MKT-BOLLARD-03",
+      "district": "D01",
+      "name": "Market entry bollard 03",
+      "type": "bollard",
+      "position": [
+        -104,
+        -85
+      ],
+      "size": [
+        0.65,
+        0.65
+      ],
+      "height": 0.95,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "MKT-LAMP-01",
+      "district": "D01",
+      "name": "Market lane streetlight",
+      "type": "streetlight",
+      "position": [
+        -145,
+        -83
+      ],
+      "size": [
+        0.55,
+        0.55
+      ],
+      "height": 7,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "HQ-BARRIER-01",
+      "district": "D02",
+      "name": "Municipal rear service barrier",
+      "type": "street-barrier",
+      "position": [
+        -25,
+        -137
+      ],
+      "size": [
+        12,
+        0.8
+      ],
+      "height": 1.05,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "HQ-BENCH-01",
+      "district": "D02",
+      "name": "Municipal forecourt bench west",
+      "type": "bench",
+      "position": [
+        -15,
+        -86
+      ],
+      "size": [
+        3.4,
+        0.9
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "HQ-BENCH-02",
+      "district": "D02",
+      "name": "Municipal forecourt bench east",
+      "type": "bench",
+      "position": [
+        15,
+        -86
+      ],
+      "size": [
+        3.4,
+        0.9
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "HQ-LAMP-01",
+      "district": "D02",
+      "name": "Municipal forecourt lamp",
+      "type": "streetlight",
+      "position": [
+        -12,
+        -94
+      ],
+      "size": [
+        0.55,
+        0.55
+      ],
+      "height": 7.5,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "APT-PLANTER-01",
+      "district": "D03",
+      "name": "Apartment courtyard planter north",
+      "type": "planter",
+      "position": [
+        80,
+        -139
+      ],
+      "size": [
+        5,
+        1.4
+      ],
+      "height": 0.9,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "APT-PLANTER-02",
+      "district": "D03",
+      "name": "Apartment courtyard planter centre",
+      "type": "planter",
+      "position": [
+        80,
+        -128
+      ],
+      "size": [
+        5,
+        1.4
+      ],
+      "height": 0.9,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "APT-PLANTER-03",
+      "district": "D03",
+      "name": "Apartment courtyard planter south",
+      "type": "planter",
+      "position": [
+        80,
+        -117
+      ],
+      "size": [
+        5,
+        1.4
+      ],
+      "height": 0.9,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "APT-BENCH-01",
+      "district": "D03",
+      "name": "Apartment shared bench west",
+      "type": "bench",
+      "position": [
+        80,
+        -101
+      ],
+      "size": [
+        3.4,
+        0.9
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "APT-BENCH-02",
+      "district": "D03",
+      "name": "Apartment shared bench east",
+      "type": "bench",
+      "position": [
+        80,
+        -91
+      ],
+      "size": [
+        3.4,
+        0.9
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "APT-BIKE-01",
+      "district": "D03",
+      "name": "Apartment bicycle rack",
+      "type": "bike-rack",
+      "position": [
+        80,
+        -83
+      ],
+      "size": [
+        3.2,
+        0.8
+      ],
+      "height": 1.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "DEP-BUS-01",
+      "district": "D04",
+      "name": "Depot bus bay 01",
+      "type": "bus",
+      "position": [
+        -138,
+        -39
+      ],
+      "size": [
+        8.2,
+        3.2
+      ],
+      "height": 3.3,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-BUS-02",
+      "district": "D04",
+      "name": "Depot bus bay 02",
+      "type": "bus",
+      "position": [
+        -123,
+        -39
+      ],
+      "size": [
+        8.2,
+        3.2
+      ],
+      "height": 3.3,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-BUS-03",
+      "district": "D04",
+      "name": "Depot bus bay 03",
+      "type": "bus",
+      "position": [
+        -108,
+        -39
+      ],
+      "size": [
+        8.2,
+        3.2
+      ],
+      "height": 3.3,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-ISLAND-01",
+      "district": "D04",
+      "name": "Bus bay concrete island 01",
+      "type": "street-barrier",
+      "position": [
+        -138,
+        -47
+      ],
+      "size": [
+        6,
+        1.2
+      ],
+      "height": 0.85,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-ISLAND-02",
+      "district": "D04",
+      "name": "Bus bay concrete island 02",
+      "type": "street-barrier",
+      "position": [
+        -123,
+        -47
+      ],
+      "size": [
+        6,
+        1.2
+      ],
+      "height": 0.85,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-ISLAND-03",
+      "district": "D04",
+      "name": "Bus bay concrete island 03",
+      "type": "street-barrier",
+      "position": [
+        -108,
+        -47
+      ],
+      "size": [
+        6,
+        1.2
+      ],
+      "height": 0.85,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-SHELTER-01",
+      "district": "D04",
+      "name": "Depot passenger shelter",
+      "type": "bus-shelter",
+      "position": [
+        -105,
+        -25
+      ],
+      "size": [
+        5,
+        3
+      ],
+      "height": 2.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "PLAZA-BENCH-W",
+      "district": "D05",
+      "name": "Civic Plaza west bench",
+      "type": "bench",
+      "position": [
+        -27,
+        -3
+      ],
+      "size": [
+        6,
+        1.2
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PLAZA-BENCH-E",
+      "district": "D05",
+      "name": "Civic Plaza east bench",
+      "type": "bench",
+      "position": [
+        27,
+        3
+      ],
+      "size": [
+        6,
+        1.2
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PLAZA-PLANTER-N",
+      "district": "D05",
+      "name": "Civic Plaza north planter",
+      "type": "planter",
+      "position": [
+        -26,
+        -24
+      ],
+      "size": [
+        8,
+        1.5
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLAZA-PLANTER-S",
+      "district": "D05",
+      "name": "Civic Plaza south planter",
+      "type": "planter",
+      "position": [
+        26,
+        24
+      ],
+      "size": [
+        8,
+        1.5
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-AMB-01",
+      "district": "D06",
+      "name": "Clinic ambulance",
+      "type": "ambulance",
+      "position": [
+        134,
+        39
+      ],
+      "size": [
+        6.5,
+        2.8
+      ],
+      "height": 2.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-WALL-01",
+      "district": "D06",
+      "name": "Clinic courtyard wall north-west",
+      "type": "street-barrier",
+      "position": [
+        108,
+        51
+      ],
+      "size": [
+        8,
+        0.8
+      ],
+      "height": 1.1,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-WALL-02",
+      "district": "D06",
+      "name": "Clinic courtyard wall north-east",
+      "type": "street-barrier",
+      "position": [
+        128,
+        51
+      ],
+      "size": [
+        8,
+        0.8
+      ],
+      "height": 1.1,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-WALL-03",
+      "district": "D06",
+      "name": "Clinic courtyard wall east",
+      "type": "street-barrier",
+      "position": [
+        143,
+        35
+      ],
+      "size": [
+        0.8,
+        9
+      ],
+      "height": 1.1,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-BENCH-01",
+      "district": "D06",
+      "name": "Clinic waiting bench",
+      "type": "bench",
+      "position": [
+        105,
+        43
+      ],
+      "size": [
+        3.4,
+        0.9
+      ],
+      "height": 0.9,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "CLI-LAMP-01",
+      "district": "D06",
+      "name": "Clinic forecourt lamp",
+      "type": "streetlight",
+      "position": [
+        143,
+        48
+      ],
+      "size": [
+        0.55,
+        0.55
+      ],
+      "height": 7,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "WH-CONTAINER-01",
+      "district": "D07",
+      "name": "Cargo container west",
+      "type": "container",
+      "position": [
+        -80,
+        102
+      ],
+      "size": [
+        6,
+        2.6
+      ],
+      "height": 2.6,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WH-CONTAINER-02",
+      "district": "D07",
+      "name": "Cargo container centre",
+      "type": "container",
+      "position": [
+        -80,
+        112
+      ],
+      "size": [
+        6,
+        2.6
+      ],
+      "height": 2.6,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WH-CONTAINER-03",
+      "district": "D07",
+      "name": "Cargo container east",
+      "type": "container",
+      "position": [
+        -80,
+        122
+      ],
+      "size": [
+        6,
+        2.6
+      ],
+      "height": 2.6,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WH-PALLET-01",
+      "district": "D07",
+      "name": "Pallet stack west",
+      "type": "pallet-stack",
+      "position": [
+        -74.5,
+        96
+      ],
+      "size": [
+        3,
+        2.2
+      ],
+      "height": 1.4,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "WH-PALLET-02",
+      "district": "D07",
+      "name": "Pallet stack south",
+      "type": "pallet-stack",
+      "position": [
+        -74.5,
+        103
+      ],
+      "size": [
+        3,
+        2.2
+      ],
+      "height": 1.4,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "WH-PALLET-03",
+      "district": "D07",
+      "name": "Pallet stack north",
+      "type": "pallet-stack",
+      "position": [
+        -74.5,
+        121
+      ],
+      "size": [
+        3,
+        2.2
+      ],
+      "height": 1.4,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "WH-PALLET-04",
+      "district": "D07",
+      "name": "Pallet stack east",
+      "type": "pallet-stack",
+      "position": [
+        -74.5,
+        130
+      ],
+      "size": [
+        3,
+        2.2
+      ],
+      "height": 1.4,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "WH-FORK-01",
+      "district": "D07",
+      "name": "Forklift parked in yard",
+      "type": "forklift",
+      "position": [
+        -74.5,
+        138.5
+      ],
+      "size": [
+        1.8,
+        3.4
+      ],
+      "height": 2.5,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-W",
+      "district": "D08",
+      "name": "Power yard west outer fence",
+      "type": "security-fence",
+      "position": [
+        -42,
+        113
+      ],
+      "size": [
+        0.35,
+        53.2
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-WI",
+      "district": "D08",
+      "name": "Power yard west inner fence",
+      "type": "security-fence",
+      "position": [
+        -11.5,
+        113
+      ],
+      "size": [
+        0.35,
+        53.2
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-NW",
+      "district": "D08",
+      "name": "Power yard west north fence",
+      "type": "security-fence",
+      "position": [
+        -26.75,
+        140
+      ],
+      "size": [
+        30.15,
+        0.35
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-SW",
+      "district": "D08",
+      "name": "Power yard west south fence left wing",
+      "type": "security-fence",
+      "position": [
+        -36.5,
+        86
+      ],
+      "size": [
+        11,
+        0.35
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-SWI",
+      "district": "D08",
+      "name": "Power yard west south fence right wing",
+      "type": "security-fence",
+      "position": [
+        -15.25,
+        86
+      ],
+      "size": [
+        7.5,
+        0.35
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-EI",
+      "district": "D08",
+      "name": "Power yard east inner fence",
+      "type": "security-fence",
+      "position": [
+        11.5,
+        113
+      ],
+      "size": [
+        0.35,
+        53.2
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-EO",
+      "district": "D08",
+      "name": "Power yard east outer fence",
+      "type": "security-fence",
+      "position": [
+        42,
+        113
+      ],
+      "size": [
+        0.35,
+        53.2
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-NE",
+      "district": "D08",
+      "name": "Power yard east north fence",
+      "type": "security-fence",
+      "position": [
+        26.75,
+        140
+      ],
+      "size": [
+        30.15,
+        0.35
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-SE1",
+      "district": "D08",
+      "name": "Power yard east south fence inner wing",
+      "type": "security-fence",
+      "position": [
+        15.75,
+        86
+      ],
+      "size": [
+        8.5,
+        0.35
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-FENCE-SE2",
+      "district": "D08",
+      "name": "Power yard east south fence outer wing",
+      "type": "security-fence",
+      "position": [
+        36,
+        86
+      ],
+      "size": [
+        12,
+        0.35
+      ],
+      "height": 2.2,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PWR-TRANS-01",
+      "district": "D08",
+      "name": "Transformer bank west",
+      "type": "transformer",
+      "position": [
+        18,
+        129
+      ],
+      "size": [
+        3.8,
+        3.6
+      ],
+      "height": 3.4,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PWR-TRANS-02",
+      "district": "D08",
+      "name": "Transformer bank centre",
+      "type": "transformer",
+      "position": [
+        27,
+        129
+      ],
+      "size": [
+        3.8,
+        3.6
+      ],
+      "height": 3.4,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PWR-TRANS-03",
+      "district": "D08",
+      "name": "Transformer bank east",
+      "type": "transformer",
+      "position": [
+        36,
+        129
+      ],
+      "size": [
+        3.8,
+        3.6
+      ],
+      "height": 3.4,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PWR-GANTRY-01",
+      "district": "D08",
+      "name": "Power cable gantry",
+      "type": "cable-gantry",
+      "position": [
+        -27,
+        132
+      ],
+      "size": [
+        18,
+        0.6
+      ],
+      "height": 6,
+      "coverClass": "none",
+      "collider": false
+    },
+    {
+      "id": "PK-CAR-01",
+      "district": "D09",
+      "name": "Parking apron civilian car 01",
+      "type": "car",
+      "position": [
+        108,
+        85
+      ],
+      "size": [
+        4.6,
+        2.1
+      ],
+      "height": 1.7,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PK-CAR-02",
+      "district": "D09",
+      "name": "Parking apron civilian car 02",
+      "type": "car",
+      "position": [
+        138,
+        85
+      ],
+      "size": [
+        4.6,
+        2.1
+      ],
+      "height": 1.7,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PK-CAR-03",
+      "district": "D09",
+      "name": "Parking apron civilian car 03",
+      "type": "car",
+      "position": [
+        108,
+        89.5
+      ],
+      "size": [
+        4.6,
+        2.1
+      ],
+      "height": 1.7,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PK-RAMP-01",
+      "district": "D09",
+      "name": "Parking deck ground approach ramp",
+      "type": "ramp",
+      "position": [
+        124,
+        87
+      ],
+      "size": [
+        12,
+        12
+      ],
+      "height": 1.4,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PK-STOP-01",
+      "district": "D09",
+      "name": "Parking wheel stop 01",
+      "type": "wheel-stop",
+      "position": [
+        108,
+        81.8
+      ],
+      "size": [
+        3,
+        0.35
+      ],
+      "height": 0.22,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PK-STOP-02",
+      "district": "D09",
+      "name": "Parking wheel stop 02",
+      "type": "wheel-stop",
+      "position": [
+        138,
+        81.8
+      ],
+      "size": [
+        3,
+        0.35
+      ],
+      "height": 0.22,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "PK-STOP-03",
+      "district": "D09",
+      "name": "Parking wheel stop 03",
+      "type": "wheel-stop",
+      "position": [
+        108,
+        92
+      ],
+      "size": [
+        3,
+        0.35
+      ],
+      "height": 0.22,
+      "coverClass": "none",
+      "collider": true
+    },
+    {
+      "id": "MKT-CRATE-01",
+      "district": "D01",
+      "name": "Market produce crate west",
+      "type": "market-crate",
+      "position": [
+        -138,
+        -81
+      ],
+      "size": [
+        1.2,
+        0.9
+      ],
+      "height": 0.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-CRATE-02",
+      "district": "D01",
+      "name": "Market produce crate centre",
+      "type": "market-crate",
+      "position": [
+        -130,
+        -81
+      ],
+      "size": [
+        1.2,
+        0.9
+      ],
+      "height": 0.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "MKT-CRATE-03",
+      "district": "D01",
+      "name": "Market tea crate",
+      "type": "market-crate",
+      "position": [
+        -104,
+        -81
+      ],
+      "size": [
+        1.2,
+        0.9
+      ],
+      "height": 0.8,
+      "coverClass": "soft",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-NW",
+      "district": "D05",
+      "name": "Civic approach planter northwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        -48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-NE",
+      "district": "D05",
+      "name": "Civic approach planter northeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        -48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-SW",
+      "district": "D05",
+      "name": "Civic approach planter southwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-SIDE-COVER-SE",
+      "district": "D05",
+      "name": "Civic approach planter southeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        48
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "DEP-SIDE-COVER-EAST",
+      "district": "D04",
+      "name": "Depot east route planter",
+      "type": "roadside-planter",
+      "position": [
+        -102,
+        27
+      ],
+      "size": [
+        2.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-SIDE-COVER-WEST",
+      "district": "D06",
+      "name": "Clinic west route planter",
+      "type": "roadside-planter",
+      "position": [
+        102,
+        -35
+      ],
+      "size": [
+        2.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-NW",
+      "district": "D02",
+      "name": "Municipal approach planter northwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        -88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-NE",
+      "district": "D02",
+      "name": "Municipal approach planter northeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        -88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-SW",
+      "district": "D08",
+      "name": "Power approach planter southwest",
+      "type": "roadside-planter",
+      "position": [
+        -13,
+        88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "PLA-FLANK-SE",
+      "district": "D08",
+      "name": "Power approach planter southeast",
+      "type": "roadside-planter",
+      "position": [
+        13,
+        88
+      ],
+      "size": [
+        2.6,
+        1.3
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "MKT-FLANK-EAST",
+      "district": "D01",
+      "name": "Market Street east-side planter",
+      "type": "roadside-planter",
+      "position": [
+        -82,
+        -88
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WH-FLANK-WEST",
+      "district": "D07",
+      "name": "Warehouse Street west-side planter",
+      "type": "roadside-planter",
+      "position": [
+        -102,
+        88
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "APT-FLANK-EAST",
+      "district": "D03",
+      "name": "Residential Street east-side planter",
+      "type": "roadside-planter",
+      "position": [
+        102,
+        -88
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CLI-FLANK-WEST",
+      "district": "D06",
+      "name": "Clinic Street west-side planter",
+      "type": "roadside-planter",
+      "position": [
+        82,
+        50
+      ],
+      "size": [
+        1.6,
+        1.4
+      ],
+      "height": 0.95,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-NW",
+      "district": "D05",
+      "name": "Civic north-west parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        -13.4,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-NE",
+      "district": "D05",
+      "name": "Civic north-east parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        13.4,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-SW",
+      "district": "D05",
+      "name": "Civic south-west parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        -13.4,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "CIV-ROADSIDE-CAR-SE",
+      "district": "D05",
+      "name": "Civic south-east parked cover vehicle",
+      "type": "roadside-car",
+      "position": [
+        13.4,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WEST-ROADSIDE-CAR-EAST-N",
+      "district": "D04",
+      "name": "Market Street northbound east-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        -78.8,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "WEST-ROADSIDE-CAR-WEST-S",
+      "district": "D04",
+      "name": "Market Street southbound west-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        -104.8,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "EAST-ROADSIDE-CAR-EAST-N",
+      "district": "D06",
+      "name": "Residential Street northbound east-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        105,
+        -43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    },
+    {
+      "id": "EAST-ROADSIDE-CAR-WEST-S",
+      "district": "D06",
+      "name": "Residential Street southbound west-side parked vehicle",
+      "type": "roadside-car",
+      "position": [
+        78.6,
+        43.4
+      ],
+      "size": [
+        4.2,
+        2
+      ],
+      "height": 1.8,
+      "coverClass": "hard",
+      "collider": true
+    }
+  ]
+}

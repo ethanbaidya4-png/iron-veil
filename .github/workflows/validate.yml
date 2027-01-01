@@ -9,6 +9,7 @@ on:
       - feature/8.1.3-character-completion
       - feature/8.1.4-controls-and-world-realism
       - feature/8.1.5-stabilisation
+      - feature/city-combat-map-blueprint
   pull_request:
   workflow_dispatch:
 jobs:
@@ -34,6 +35,26 @@ jobs:
         run: npm run assets:vendor
       - name: Install headless Chromium
         run: npx playwright install --with-deps chromium
+      - name: Run city Level 0 blockout browser smoke test
+        run: npm run test:city
+      - name: Upload Kaldar City Level 0 blockout captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-city-01-level-0-greybox
+          path: iron_veil_8/artifacts/city-01-level0-*.png
+          if-no-files-found: ignore
+      - name: Run Kaldar player collision and traversal browser smoke test
+        run: npm run test:city-player
+      - name: Upload Kaldar player traversal captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iron-veil-city-01-player-traversal
+          path: |
+            iron_veil_8/artifacts/city-01-player-*.png
+            iron_veil_8/artifacts/city-01-sightline-*.png
+          if-no-files-found: ignore
       - name: Run mission browser smoke test
         run: npm run test:browser
       - name: Upload mission-flow browser screenshot
