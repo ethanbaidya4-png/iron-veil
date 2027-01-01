@@ -58,13 +58,22 @@ try {
   assert.ok(state.sceneMeshes >= 150, 'Visual scene needs a meaningful amount of authored geometry: ' + JSON.stringify(state));
   assert.ok(state.pbrMaterials >= 3, 'Expected at least three procedurally textured PBR material sets.');
   assert.ok(state.generatedTextures >= 9, 'Expected albedo, roughness and normal maps for each PBR material.');
-  assert.ok(state.mappedPbrMaterials >= 3, 'PBR materials must bind albedo, roughness and normal maps.');
+  assert.ok(state.mappedPbrMaterials >= 3, 'PBR materials must bind albedo, roughness and normal maps.');\n  assert.equal(state.ambientCgMapsLoaded, 6, 'Both ambientCG assets must load color, normal and roughness maps.');\n  assert.equal(state.materialSource, 'ambientCG CC0 1K JPEG surface maps');
   assert.equal(state.marketBuildings, 6, 'Six market facades must be present.');
   assert.equal(state.shopSigns, 6, 'All six storefront signs must be present.');
   assert.equal(state.streetLights, 8, 'The scene must contain eight practical street lights.');
   assert.equal(state.puddles, 6, 'The wet-street test must contain six reflective surface accents.');
   assert.equal(state.shadowsEnabled, true, 'Shadow mapping must be enabled.');
   assert.equal(state.library, 'Three.js 0.160.0 local npm dependency');
+
+  for (const assetId of ['Asphalt033', 'Concrete040']) {
+    for (const mapName of ['Color', 'NormalGL', 'Roughness']) {
+      const textureResponse = await page.request.get(origin + '/assets/surfaces/' + assetId + '_' + mapName + '.jpg');
+      assert.equal(textureResponse.status(), 200, 'Missing vendored CC0 map: ' + assetId + ' ' + mapName);
+      assert.ok((textureResponse.headers()['content-type'] || '').includes('image/jpeg'),
+        'CC0 map must be served as image/jpeg: ' + assetId + ' ' + mapName);
+    }
+  }
 
   const engineResponse = await page.request.get(origin + '/node_modules/three/build/three.module.js');
   assert.equal(engineResponse.status(), 200, 'The pinned Three.js module must be served locally.');
