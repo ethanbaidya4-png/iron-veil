@@ -218,7 +218,7 @@ let concrete;
 try {
   const [asphaltMaps, concreteMaps] = await Promise.all([
     loadAmbientCgMaps('Asphalt033'),
-    loadAmbientCgMaps('Concrete040')
+    loadAmbientCgMaps('Concrete044C')
   ]);
   ambientCgMapsLoaded = 6;
   materialSource = 'ambientCG CC0 1K JPEG surface maps';
