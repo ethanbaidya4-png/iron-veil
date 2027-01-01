@@ -85,7 +85,7 @@ for (const asset of surfaceAssets) {
 
   const archive = await fetchBytes(asset.url, asset.id + ' 1K CC0 texture archive');
   const extracted = unzipSync(new Uint8Array(archive), {
-    filter: file => /\\.jpe?g$/i.test(file.name) && file.originalSize <= 12_000_000
+    filter: file => /\.jpe?g$/i.test(file.name) && file.originalSize <= 12_000_000
   });
   const names = Object.keys(extracted);
   for (const map of asset.maps) {
