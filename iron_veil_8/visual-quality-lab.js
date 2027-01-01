@@ -217,11 +217,11 @@ let plaster;
 let concrete;
 try {
   const [asphaltMaps, concreteMaps] = await Promise.all([
-    loadAmbientCgMaps('Asphalt033'),
-    loadAmbientCgMaps('Concrete044C')
+    loadAmbientCgMaps('Asphalt01'),
+    loadAmbientCgMaps('Concrete')
   ]);
   ambientCgMapsLoaded = 6;
-  materialSource = 'ambientCG CC0 1K JPEG surface maps';
+  materialSource = 'Poly Haven CC0 1K JPEG surface maps';
   asphalt = makePbrFromMaps('asphalt', asphaltMaps, 3, 9);
   plaster = makePbrFromMaps('plaster', concreteMaps, 2.5, 4);
   concrete = makePbrFromMaps('concrete', concreteMaps, 2, 2, 0xd0c6b3);
