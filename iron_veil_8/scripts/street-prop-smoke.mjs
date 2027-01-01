@@ -103,7 +103,7 @@ try {
     if (index === 0) await page.screenshot({ path: join(artifactDir, 'kaldar-street-prop-detail-concrete-barrier.png'), fullPage: false });
   }
   const focused = await page.evaluate(() => window.__IRON_VEIL_STREET_PROP_LAB__.snapshot());
-  assert.ok(focused.cameraTarget[0] < 0, 'Focus camera should move to the selected prop station.');
+  assert.ok(Math.abs(focused.cameraTarget[2] - 5) < 0.01, 'Focus camera should move to the final selected prop station.');
   assert.ok(focused.render.calls > 0 && focused.render.triangles > 0, 'Renderer performance counters should be available.');
 
   const filterChecks = [
