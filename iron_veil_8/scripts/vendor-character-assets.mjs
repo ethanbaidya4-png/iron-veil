@@ -7,6 +7,14 @@ const characterAssets = [
   { name: 'infantry-soldier.glb', url: 'https://vinish-models.pages.dev/soldiers/infantry-soldier.glb' },
   { name: 'combat-medic.glb', url: 'https://vinish-models.pages.dev/soldiers/combat-medic.glb' }
 ];
+const environmentModels = [
+  {
+    id: 'bazaar-street-shrine',
+    name: 'bazaar-street-shrine.glb',
+    url: 'https://cdn.3dassets.dev/assets/36582/v1/model.glb',
+    source: 'https://3dassets.dev/assets/indian-bazaar-street-and-temple-bazaar-s-ed705cc2-starter-scene'
+  }
+];
 const surfaceAssets = [
   {
     id: 'Asphalt01',
@@ -47,6 +55,30 @@ async function fetchBytes(url, label) {
       lastError = error;
       if (attempt < 3) {
         console.warn('Retrying asset download:', label, error.message);
+        await new Promise(resolve => setTimeout(resolve, 750 * attempt));
+      }
+    }
+  }
+  throw new Error('Download failed for ' + label + ' after three attempts: ' + (lastError?.message || 'unknown error'));
+}
+
+async function fetchBinary(url, label) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, {
+        redirect: 'follow',
+        headers: { 'user-agent': 'IRON-VEIL-environment-asset-vendor/8.2.0', 'referer': 'https://3dassets.dev/' },
+        signal: AbortSignal.timeout(30000)
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length < 1024) throw new Error('Downloaded GLB is unexpectedly small.');
+      return bytes;
+    } catch (error) {
+      lastError = error;
+      if (attempt < 3) {
+        console.warn('Retrying GLB download:', label, error.message);
         await new Promise(resolve => setTimeout(resolve, 750 * attempt));
       }
     }
@@ -104,4 +136,25 @@ for (const asset of surfaceAssets) {
     await rename(temp, target);
     console.log('Vendored Poly Haven CC0 map:', asset.id, map.name, Math.round(bytes.length / 1024), 'KiB');
   }
+}
+
+const environmentDirectory = resolve(root, 'assets/environment');
+await mkdir(environmentDirectory, { recursive: true });
+for (const asset of environmentModels) {
+  const target = resolve(environmentDirectory, asset.name);
+  try {
+    const existing = await readFile(target);
+    validateGlb(existing, asset.name);
+    console.log('Already vendored and valid:', asset.name, Math.round(existing.length / 1024), 'KiB');
+    continue;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') console.warn('Replacing invalid environment asset:', asset.name, error.message);
+  }
+
+  const bytes = await fetchBinary(asset.url, asset.name);
+  validateGlb(bytes, asset.name);
+  const temp = target + '.download';
+  await writeFile(temp, bytes);
+  await rename(temp, target);
+  console.log('Vendored CC0 environment GLB:', asset.name, Math.round(bytes.length / 1024), 'KiB');
 }
