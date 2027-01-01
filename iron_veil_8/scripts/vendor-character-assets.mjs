@@ -15,22 +15,34 @@ const surfaceAssets = [
     maps: ['Color', 'NormalGL', 'Roughness']
   },
   {
-    id: 'Concrete040',
-    url: 'https://ambientcg.com/get?file=Concrete040_1K-JPG.zip',
+    id: 'Concrete044C',
+    url: 'https://ambientcg.com/get?file=Concrete044C_1K-JPG.zip',
     maps: ['Color', 'NormalGL', 'Roughness']
   }
 ];
 
 async function fetchBytes(url, label) {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: { 'user-agent': 'IRON-VEIL-asset-vendor/8.2.0' },
-    signal: AbortSignal.timeout(90000)
-  });
-  if (!response.ok) throw new Error('Download failed for ' + label + ': HTTP ' + response.status);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length < 1000) throw new Error('Downloaded file is unexpectedly small for ' + label + '.');
-  return bytes;
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await fetch(url, {
+        redirect: 'follow',
+        headers: { 'user-agent': 'IRON-VEIL-asset-vendor/8.2.0', 'referer': 'https://ambientcg.com/' },
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.length < 1000) throw new Error('Downloaded file is unexpectedly small.');
+      return bytes;
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2) {
+        console.warn('Retrying asset download:', label, error.message);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+  }
+  throw new Error('Download failed for ' + label + ' after two attempts: ' + (lastError?.message || 'unknown error'));
 }
 
 function validateGlb(buffer, name) {
