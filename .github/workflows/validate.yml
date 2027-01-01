@@ -34,14 +34,13 @@ jobs:
         run: node scripts/check-browser.mjs
       - name: Install test dependencies
         run: npm install
-      - name: Diagnose npm dependency advisories
+      - name: Audit npm dependencies and block high or critical findings
         run: |
           mkdir -p artifacts
-          npm install --package-lock-only --ignore-scripts
           npm ls tar --all --json > artifacts/npm-tar-tree.json || true
           node -e "const fs=require('node:fs'); const t=JSON.parse(fs.readFileSync('artifacts/npm-tar-tree.json','utf8')); const walk=(n,path=[])=>{if(!n)return [];let out=[];if(n.name==='tar'||n.dependencies?.tar) {const x=n.name==='tar'?n:n.dependencies.tar;out.push({version:x.version,path:[...path,'tar'].join(' > '),problems:x.problems||[]});}for(const [k,v] of Object.entries(n.dependencies||{}))out.push(...walk(v,[...path,k]));return out}; console.log('Resolved tar packages:',JSON.stringify(walk(t),null,2));"
           npm audit --json > artifacts/npm-audit.json || true
-          node -e "const fs=require('node:fs'); const a=JSON.parse(fs.readFileSync('artifacts/npm-audit.json','utf8')); const v=Object.entries(a.vulnerabilities||{}).map(([name,x])=>({name,severity:x.severity,isDirect:x.isDirect,range:x.range,via:(x.via||[]).map(y=>typeof y==='string'?y:{name:y.name,title:y.title,range:y.range,url:y.url,source:y.source}),effects:x.effects,fixAvailable:x.fixAvailable})); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities,vulnerabilities:v},null,2));"
+          node -e "const fs=require('node:fs'); const a=JSON.parse(fs.readFileSync('artifacts/npm-audit.json','utf8')); const m=a.metadata?.vulnerabilities; if(!m){console.error('npm audit returned no vulnerability metadata:',a.error||a);process.exit(2)}; const v=Object.entries(a.vulnerabilities||{}).map(([name,x])=>({name,severity:x.severity,isDirect:x.isDirect,range:x.range,via:(x.via||[]).map(y=>typeof y==='string'?y:{name:y.name,title:y.title,range:y.range,url:y.url,source:y.source}),effects:x.effects,fixAvailable:x.fixAvailable})); console.log(JSON.stringify({metadata:m,vulnerabilities:v},null,2)); if(m.high>0||m.critical>0){console.error('High/critical npm advisories block this build.');process.exit(1)}"
       - name: Upload npm audit diagnostic
         if: always()
         uses: actions/upload-artifact@v4
