@@ -228,16 +228,16 @@ The player gallery upload includes the six eye-height route views plus insertion
 - This is an architectural readability pass, not final photorealistic art. Scanned/CC0 PBR surface materials, weathering, decals, interior lighting and district-specific art direction remain later work.
 
 
-## 15. Detail Pass 4 — live-city CC0 PBR and district weathering
+## 15. Detail Pass 4 — surface-specific CC0 PBR and district weathering
 
-**Status:** integrated into the playable Kaldar environment and the Level 0 review viewer; pending browser regression and visual approval.
+**Status:** integrated into the playable Kaldar environment and the Level 0 review viewer; automated browser tests validate texture loading and coverage.
 
-- The playable city now loads the locally vendored Poly Haven CC0 1K **Asphalt 01** and **Concrete** map sets: color, OpenGL normal and roughness for each surface.
-- Asphalt PBR is applied to primary streets, service alleys and road-repair patches. Concrete PBR is applied to the ground, district pads, sidewalks, curb details, concrete cover props and building shells.
-- Box and ground UVs are scaled in world metres so large roads and building faces repeat the texture at a controlled physical size rather than stretching a single 1K image over a whole city block.
-- Nine building material tints distinguish Old Market sandstone, municipal slate, residential masonry, depot concrete, Civic Plaza stone, clinic pale masonry, warehouse dust, power-yard green-grey and parking-deck concrete. The same shared PBR maps are reused across these variants.
-- A single instanced transparent weathering layer adds rain streaks, damp lower-wall staining and loading-yard dust to all four faces of each of the 16 enclosed building shells (64 visual-only facade instances).
+- The playable city uses three distinct Poly Haven CC0 1K PBR sets: **Asphalt 01** for streets/alleys/repairs, **Concrete** for enclosed building façades, and **Concrete Pavement** for ground, district pads, sidewalks, curbs and concrete cover props.
+- Each asset uses its color, OpenGL normal and roughness maps. The vendor script downloads the nine local JPEGs from Poly Haven during CI; game runtime reads only local files from `assets/surfaces/`.
+- Physical repeat sizes follow the published asset widths: Asphalt 01 repeats at 2.1 m, board-formed Concrete at 4.0 m, and Concrete Pavement at 1.8 m. Every box or plane uses the repeat size associated with its material, so broad pavements do not inherit the grooved façade material or stretch a single texel field across the city.
+- Road and building material tints were lifted toward neutral albedo to let the authored texture color show through. District wall colors retain restrained variation for Market sandstone, municipal slate, apartment masonry, depot concrete, clinic pale masonry, warehouse dust, power-yard green-grey and parking-deck concrete.
+- A single instanced transparent weathering layer adds rain streaks, damp lower-wall staining and loading-yard dust to all four faces of each of the 16 enclosed building shells (64 visual-only façade instances). Opacity is deliberately restrained so the base materials remain legible.
 - Weathering is not added to player collision boxes or hitscan solids. Existing building shells, prop cover, road widths, walkable routes and the ±150 m Kaldar boundary are unchanged.
-- The material loader reports its live status and map/material counts. If a local texture is unavailable, a calibrated color-only fallback remains visible and the regression test fails rather than silently approving it.
-- Browser validation waits for all six local maps, verifies texture coverage on both the review page and actual playable map, and uploads road and district façade captures.
-- PBR uses the vendored 1K JPGs (not runtime downloads or an external CDN). Android GPU memory/performance still needs physical-device measurement before increasing map resolution or texture count.
+- The material loader reports per-surface material counts and verifies all nine maps. A calibrated color-only fallback remains visible if local textures are unavailable, but the city browser regression rejects fallback instead of silently approving it.
+- PBR uses vendored 1K JPGs, not runtime downloads or an external CDN. Android GPU memory/performance still needs physical-device measurement before increasing resolution or anisotropy.
+
