@@ -11,6 +11,11 @@ assert.equal(layout.streets.length, expected.streets, 'Unexpected street segment
 assert.equal(layout.buildings.length, expected.buildings, 'Unexpected building footprint count.');
 assert.equal(layout.objectives.length, expected.objectives, 'Unexpected objective count.');
 assert.equal(layout.props?.length, expected.props, 'Unexpected Level 0 ground-prop count.');
+const enclosedBuildings = layout.buildings.filter(building => !building.openSpace);
+assert.ok(Math.max(...enclosedBuildings.map(building => building.footprint[0])) <= 30.1,
+  'The compact Level 0 pass must keep enclosed buildings at or below 30 m frontage width.');
+assert.ok(Math.max(...enclosedBuildings.map(building => building.height)) <= 11,
+  'The compact Level 0 pass must keep building shell heights at or below 11 m.');
 
 function intersects(a, b) {
   return a.x0 < b.x1 && a.x1 > b.x0 && a.z0 < b.z1 && a.z1 > b.z0;
