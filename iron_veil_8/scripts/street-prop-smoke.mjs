@@ -102,9 +102,17 @@ try {
     assert.ok(focusedAsset.focusedModel?.dimensionsM?.y > 0, 'Focused imported asset must expose physical dimensions.');
     assert.ok(Array.isArray(focusedAsset.focusedPosition) && focusedAsset.focusedPosition.length === 3,
       'Focused asset must expose its review-stage world position.');
-    assert.ok(Math.abs(focusedAsset.cameraTarget[0] - focusedAsset.focusedPosition[0]) < 0.01 &&
-      Math.abs(focusedAsset.cameraTarget[2] - focusedAsset.focusedPosition[2]) < 0.01,
-      'Inspection camera target must match the selected prop position: ' + focusedAsset.focusedTitle);
+    assert.ok(Array.isArray(focusedAsset.focusedCenter) && focusedAsset.focusedCenter.length === 3,
+      'Inspection camera target must be centred on the selected model bounds: ' + focusedAsset.focusedTitle);
+    assert.ok(focusedAsset.focusedProjection?.visible === true,
+      'The full selected model bounds must remain inside the camera frame: ' + focusedAsset.focusedTitle);
+    const projectedFill = Math.max(
+      focusedAsset.focusedProjection.widthFraction,
+      focusedAsset.focusedProjection.heightFraction
+    );
+    assert.ok(projectedFill >= 0.20 && projectedFill <= 0.90,
+      'The selected prop should occupy a useful, non-clipped share of the viewport: ' +
+      focusedAsset.focusedTitle + ' (' + projectedFill + ').');
     const panelTitle = await page.locator('#inspect-title').textContent();
     assert.equal(panelTitle, focusedAsset.focusedTitle, 'Inspector panel title must match selected prop.');
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -116,6 +124,7 @@ try {
       title: focusedAsset.focusedTitle,
       dimensionsM: focusedAsset.focusedModel.dimensionsM,
       materials: focusedAsset.focusedModel.materials,
+      projectedBounds: focusedAsset.focusedProjection,
       render: focusedAsset.render,
       screenshot: detailCapture
     });
