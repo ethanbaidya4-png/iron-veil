@@ -385,7 +385,7 @@
       "district": "D04",
       "name": "Maintenance shed",
       "centre": [
-        -115.5,
+        -120,
         43
       ],
       "footprint": [
@@ -431,7 +431,7 @@
       "district": "D06",
       "name": "Clinic annex",
       "centre": [
-        72.5,
+        64,
         35
       ],
       "footprint": [
