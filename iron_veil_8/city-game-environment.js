@@ -1,6 +1,6 @@
 import { addCitySurfaceDetails } from './city-surface-details.js';
 import { addKaldarArchitectureDetails } from './city-architecture-details.js';
-import { addKaldarBoxUvScale, applyKaldarPlaneUvScale, loadKaldarPbrMaterials, addKaldarBuildingWeathering } from './city-pbr-materials.js';
+import { applyKaldarBoxUvScale, applyKaldarPlaneUvScale, loadKaldarPbrMaterials, addKaldarBuildingWeathering } from './city-pbr-materials.js';
 
 // Kaldar City Level 0 environment builder.
 // This module is deliberately independent from Mission 01: it returns its own
@@ -85,7 +85,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
 
   const addBox = (width,height,depth,x,y,z,material,name,blocks=false) => {
     const geometry = new THREE.BoxGeometry(width,height,depth);
-    addKaldarBoxUvScale(geometry,width,height,depth,3.2);
+    applyKaldarBoxUvScale(geometry,width,height,depth,3.2);
     const mesh = new THREE.Mesh(geometry,material);
     mesh.position.set(x,y,z);
     mesh.name = name || '';
