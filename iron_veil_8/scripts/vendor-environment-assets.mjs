@@ -37,7 +37,18 @@ const models = [
   { name: 'substation-v2-lod2.glb', url: 'https://tevy.dev/models/substation/v2/lod2.glb', maxBytes: 350000 },
   { name: 'scree-slope-v1-lod2.glb', url: 'https://tevy.dev/models/scree-slope/v1/lod2.glb', maxBytes: 400000 },
   { name: 'juniper-shrub-v1-lod2.glb', url: 'https://tevy.dev/models/juniper-shrub/v1/lod2.glb', maxBytes: 200000 },
-  { name: 'grass-clump-v1-lod1.glb', url: 'https://tevy.dev/models/grass-clump/v1/lod1.glb', maxBytes: 350000 }
+  { name: 'grass-clump-v1-lod1.glb', url: 'https://tevy.dev/models/grass-clump/v1/lod1.glb', maxBytes: 350000 },
+  // Tevy CC0 conifer prototypes. Pin all LODs so a source update cannot silently change gameplay geometry.
+  { name: 'himalayan-norway-spruce-v1-lod0.glb', url: 'https://tevy.dev/models/norway-spruce/v1/lod0.glb', maxBytes: 5500000, sha256: '63d364cdec9bbcef366c25ed0397d17f3cff57d3e62cf8aff2ce06fc987fbbf7' },
+  { name: 'himalayan-norway-spruce-v1-lod1.glb', url: 'https://tevy.dev/models/norway-spruce/v1/lod1.glb', maxBytes: 2300000, sha256: '1a99b9b1d8c5307337c204e4db26cecaf6493e4c2e11f51f6254d822dd1e6d07' },
+  { name: 'himalayan-norway-spruce-v1-lod2.glb', url: 'https://tevy.dev/models/norway-spruce/v1/lod2.glb', maxBytes: 800000, sha256: '2dbb026f880470e94924e9eb99acba144a7486ecc27908487235a1558b91285f' },
+  { name: 'himalayan-scots-pine-v1-lod0.glb', url: 'https://tevy.dev/models/scots-pine/v1/lod0.glb', maxBytes: 5200000, sha256: '937d65ec30f47b72800e684d9cb1c1b4524bcfbb1bcd65bd4532c1e28dd47f7b' },
+  { name: 'himalayan-scots-pine-v1-lod1.glb', url: 'https://tevy.dev/models/scots-pine/v1/lod1.glb', maxBytes: 2300000, sha256: '9b6b04bd8c42f94abb5f6553106642eec808439ae2309846583b915c9b1c8d90' },
+  { name: 'himalayan-scots-pine-v1-lod2.glb', url: 'https://tevy.dev/models/scots-pine/v1/lod2.glb', maxBytes: 600000, sha256: '56a64a57948d13d22ed859bcee0ce5e284159a069942d2ea0e3f0d2169a41a8b' },
+  { name: 'himalayan-young-spruce-v1-lod0.glb', url: 'https://tevy.dev/models/young-spruce/v1/lod0.glb', maxBytes: 1400000, sha256: '13b6e8804fca9fc62bac48634dc8978c49855c692ecefdf03f7d69ebc6739fe3' },
+  { name: 'himalayan-young-spruce-v1-lod1.glb', url: 'https://tevy.dev/models/young-spruce/v1/lod1.glb', maxBytes: 500000, sha256: '7e8b0f8f9af441d9fae9ac155e4a8c94bb69162c8586704f72a55a063abfc402' },
+  { name: 'himalayan-young-spruce-v1-lod2.glb', url: 'https://tevy.dev/models/young-spruce/v1/lod2.glb', maxBytes: 220000, sha256: 'e5cff7768bc0debd6173bb5363723d64165e5befee041d5eea79127c862ec164' },
+  { name: 'himalayan-fallen-log-v1-lod2.glb', url: 'https://tevy.dev/models/fallen-log/v1/lod2.glb', maxBytes: 300000 }
 ];
 function inspectGlb(buffer) {
   const jsonLength = buffer.readUInt32LE(12);
@@ -50,7 +61,7 @@ function inspectGlb(buffer) {
     imageCount: document.images?.length || 0
   };
 }
-function validateGlb(buffer, name, maxBytes) {
+function validateGlb(buffer, name, maxBytes, expectedSha = null) {
   if (buffer.length < 12000 || buffer.length > maxBytes
       || buffer.toString('ascii', 0, 4) !== 'glTF'
       || buffer.readUInt32LE(4) !== 2
@@ -58,7 +69,11 @@ function validateGlb(buffer, name, maxBytes) {
     throw new Error(name + ' is not a valid GLB 2.0 file or exceeded its LOD asset budget.');
   }
   inspectGlb(buffer);
-  return createHash('sha256').update(buffer).digest('hex');
+  const digest = createHash('sha256').update(buffer).digest('hex');
+  if (expectedSha && digest !== expectedSha) {
+    throw new Error(name + ' SHA-256 mismatch: expected ' + expectedSha + ', received ' + digest);
+  }
+  return digest;
 }
 
 function validateJpeg(buffer, name) {
@@ -129,7 +144,7 @@ for (const model of models) {
   const target = resolve(modelDir, model.name);
   try {
     const existing = await readFile(target);
-    const digest = validateGlb(existing, model.name, model.maxBytes);
+    const digest = validateGlb(existing, model.name, model.maxBytes, model.sha256);
     console.log('Already vendored and valid:', model.name, Math.round(existing.length / 1024), 'KiB', digest.slice(0, 12));
     console.log('GLB profile:', model.name, JSON.stringify(inspectGlb(existing)));
     continue;
@@ -137,11 +152,11 @@ for (const model of models) {
     if (error?.code !== 'ENOENT') console.warn('Replacing invalid local GLB:', model.name, error.message);
   }
   const bytes = await fetchAsset(model.url, model.name);
-  const digest = validateGlb(bytes, model.name, model.maxBytes);
+  const digest = validateGlb(bytes, model.name, model.maxBytes, model.sha256);
   console.log('GLB profile:', model.name, JSON.stringify(inspectGlb(bytes)));
   const temp = target + '.download';
   await writeFile(temp, bytes);
   await rename(temp, target);
   console.log('Vendored CC0 GLB:', model.name, Math.round(bytes.length / 1024), 'KiB', digest);
 }
-console.log('Environment sources: Poly Haven CC0 PBR/HDR plus pinned tevy CC0 GLB architecture, terrain and vegetation LODs.');
+console.log('Environment sources: Poly Haven CC0 PBR/HDR plus pinned tevy CC0 GLB architecture, terrain, conifer tree LODs and fallen-log dressing.');

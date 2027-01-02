@@ -187,7 +187,13 @@ try {
       && details.substationLoaded === true
       && details.screeSlopeInstances === 2
       && details.juniperShrubInstances >= 7
-      && details.grassClumpInstances >= 16;
+      && details.grassClumpInstances >= 16
+      && details.forestModelsRequested === 10
+      && details.forestModelsLoaded === 10
+      && details.forestModelsFailed === 0
+      && details.forestClusters >= 6
+      && details.forestTreeInstances >= 120
+      && details.forestFloorProps >= 6;
   }, undefined, { timeout: 30000 });
 
   const postInsertionState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
@@ -232,6 +238,16 @@ try {
   assert.ok(postInsertionState.environmentDetails.gravelInstances >= 80 && postInsertionState.environmentDetails.gravelInstances <= 112, 'Instanced gravel dressing must stay within its mobile geometry budget.');
   assert.ok(postInsertionState.environmentDetails.juniperShrubInstances >= 7, 'Real juniper GLBs must replace the fake shrub silhouettes.');
   assert.ok(postInsertionState.environmentDetails.grassClumpInstances >= 16, 'Real grass-clump GLBs must provide natural ground cover.');
+  assert.equal(postInsertionState.environmentDetails.forestModelsRequested, 10, 'The pinned conifer LOD library and forest-floor log must all be requested.');
+  assert.equal(postInsertionState.environmentDetails.forestModelsLoaded, 10, 'Every pinned CC0 forest asset must load locally.');
+  assert.equal(postInsertionState.environmentDetails.forestModelsFailed, 0, 'The forest must not silently drop a failed tree LOD.');
+  assert.ok(['spruce', 'pine', 'sapling'].every(species => postInsertionState.environmentDetails.forestSpeciesLoaded.includes(species)), 'The forest must load mature spruce, pine and young-tree variants.');
+  assert.ok(postInsertionState.environmentDetails.forestClusters >= 6, 'The forest must use multiple natural slope clusters, not a regular grid.');
+  assert.ok(postInsertionState.environmentDetails.forestTreeInstances >= 120, 'A meaningful first conifer stand must be present around the valley slopes.');
+  assert.ok(postInsertionState.environmentDetails.forestInstancedBatches >= 24, 'Tree geometry must be batched with InstancedMesh for mobile draw-call control.');
+  assert.ok(postInsertionState.environmentDetails.forestFloorProps >= 6, 'The forest floor must include real fallen-log details.');
+  assert.deepEqual(postInsertionState.environmentDetails.forestLodDistances, [0, 22, 58], 'Tree LOD distances must remain explicit and testable.');
+
   assert.equal(postInsertionState.environmentDetails.environmentAssetsLoaded, 7, 'Every locally vendored CC0 environment model must load successfully.');
   assert.equal(postInsertionState.environmentDetails.roofRibInstances, 0, 'Old box-structure roof ribs must be retired from the modeled control room.');
   assert.equal(postInsertionState.environmentDetails.facadeTrimInstances, 0, 'Old facade-box trim must be retired from the modeled control room.');
@@ -551,7 +567,10 @@ try {
     { file: '15-pbr-wet-surface-detail.png', title: 'Photographic wet surfaces and rain ripples', note: 'Close view of asphalt aggregate, the water normal response and expanding rain rings.', position: [-8, 2.1, -1], target: [-10, 0.12, 7], fov: 52 },
     { file: '16-operator-front-view.png', title: 'Rook and Elena — front view', note: 'Front-facing view of both locally loaded rigged operators in the actual insertion formation.', position: [squadCentre.x, 1.55, squadCentre.z - 3.7], target: [squadCentre.x, 0.82, squadCentre.z], fov: 72 },
     { file: '17-rook-skin-and-kit-closeup.png', title: 'Rook — face, camouflage and carried kit', note: 'Clean portrait with a relaxed lowered-arm pose, full helmet framing and no rifle/name badge.', portraitActor: 'ROOK', ...rookPortrait },
-    { file: '18-elena-skin-and-kit-closeup.png', title: 'Elena — face, camouflage and medical kit', note: 'Clean portrait with a relaxed lowered-arm pose, full helmet framing and no rifle/name badge.', portraitActor: 'ELENA', ...elenaPortrait }
+    { file: '18-elena-skin-and-kit-closeup.png', title: 'Elena — face, camouflage and medical kit', note: 'Clean portrait with a relaxed lowered-arm pose, full helmet framing and no rifle/name badge.', portraitActor: 'ELENA', ...elenaPortrait },
+    { file: '19-himalayan-forest-valley-overview.png', title: 'Himalayan forest — valley depth', note: 'Conifer stands across the lower mountain shoulders while the mission valley remains open.', position: [0, 14, 90], target: [0, 16, -38], fov: 66 },
+    { file: '20-himalayan-forest-west-edge-closeup.png', title: 'Himalayan forest — west slope close-up', note: 'Near and middle-distance trees at a playable forest edge.', position: [-43, 12, 18], target: [-73, 11, 31], fov: 58 },
+    { file: '21-himalayan-forest-north-transition.png', title: 'Himalayan forest — valley-to-slope transition', note: 'Sparse lower valley scrub transitioning into conifers on the rising mountain slope.', position: [3, 6, 42], target: [12, 13, -66], fov: 62 }
   ];
   const reviewDir = join(artifacts, 'iron-veil-8.2-visual-review');
   await mkdir(reviewDir, { recursive: true });
