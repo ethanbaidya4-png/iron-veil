@@ -8,6 +8,7 @@ on:
       - feature/8.1.2-character-animation
       - feature/8.1.3-character-completion
       - feature/8.1.4-controls-and-world-realism
+      - feature/8.1.5-stabilisation
   pull_request:
   workflow_dispatch:
 jobs:
@@ -35,10 +36,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run mission browser smoke test
         run: npm run test:browser
-      - name: Upload insertion test screenshot
+      - name: Upload mission-flow browser screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: iron-veil-8-1-4-browser-smoke
-          path: iron_veil_8/artifacts/iron-veil-8.1.4-browser-*.png
+          name: iron-veil-8-1-5-browser-smoke
+          path: iron_veil_8/artifacts/iron-veil-8.1.5-*.png
           if-no-files-found: ignore

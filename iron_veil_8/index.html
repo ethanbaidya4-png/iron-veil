@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090f16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>IRON VEIL 8.1.4 — First Contact</title>
+  <title>IRON VEIL 8.1.5 — First Contact</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <style>
     :root { color-scheme: dark; --cyan:#70e8e5; --gold:#e8bc68; --red:#ff5b5b; --panel:rgba(8,15,22,.78); }
@@ -205,7 +205,7 @@
   <div class="vignette"></div>
   <div id="damage-flash"></div>
   <div class="topbar">
-    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1.4</div></div></div>
+    <div class="brand"><div class="brand-mark"><i></i></div><div><div class="brand-name">IRON VEIL</div><div class="brand-sub">TACTICAL RESPONSE UNIT · BUILD 8.1.5</div></div></div>
     <div class="mission"><div class="eyebrow">OPERATION // 07</div><div class="mission-name">DUST DISTRICT <span class="mode-chip">CO-OP READY</span></div></div>
     <div class="top-stats">
       <div class="stat"><b id="kills">00</b><small>ELIM</small></div>
@@ -244,7 +244,7 @@
   <div class="toast" id="toast">RELOADING</div>
   <div class="overlay" id="start-screen">
     <div class="panel">
-      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1.4</div>
+      <div class="panel-kicker">OPERATION ASCENSION / BUILD 8.1.5</div>
       <h1>IRON <span>VEIL</span></h1>
       <div class="panel-sub">CINEMATIC MILITARY FPS · STORY CAMPAIGN PROTOTYPE</div>
       <div class="campaign-card">
@@ -652,7 +652,7 @@
 
     const campaign={active:false,lastMission:false,stage:0,lines:[],lineIndex:0,afterDialogue:null};
     let squadSupportShots=0;
-    const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:0,z:24,r:4.6,label:'CALL EXTRACTION'}};
+    const campaignTargets={1:{x:-1,z:-10,r:3.8,label:'RESTORE POWER'},2:{x:9,z:-.15,r:3.8,label:'RECOVER RECORD'},4:{x:0,z:15,r:3.5,label:'COLLECT DOG TAGS'},5:{x:5.5,z:12.5,r:4.6,label:'CALL EXTRACTION'}};
     const missionEnvironment=createMissionEnvironment({
       THREE, scene, player, camera,
       onThunder:()=>{tone(48,.75,'sawtooth',.022,-18);tone(34,.95,'triangle',.012,-10);},
@@ -692,7 +692,7 @@
     function campaignContinue(){if(document.getElementById('campaign-dialogue').classList.contains('hide'))return;campaign.lineIndex++;if(campaign.lineIndex<campaign.lines.length){campaignRenderLine();return;}document.getElementById('campaign-dialogue').classList.add('hide');player.paused=false;const done=campaign.afterDialogue;campaign.afterDialogue=null;if(done)done();if(matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.();}
     function campaignDistance(p){return Math.hypot(player.x-p.x,player.z-p.z);}
     function campaignUpdate(){if(!campaign.active||!player.active||player.paused){document.getElementById('campaign-interact').classList.add('hide');return;}if(campaign.stage===0&&campaignDistance({x:-12,z:-18})<5.2){campaign.stage=1;campaignTalk([{speaker:'ROOK',text:'Relay station is ahead. Place is quieter than I expected.'},{speaker:'ELENA',text:'Quiet is not the same as safe. Stay close.'},{speaker:'ALEX',text:'We check the signal room, recover the record, and leave.'}],()=>campaignObjective('RESTORE POWER TO THE SIGNAL ROOM'));return;}if(campaign.stage===3){const n=enemies.filter(e=>e.alive).length;campaignObjective('NEUTRALIZE HOSTILES · '+n+' REMAINING');document.getElementById('campaign-interact').classList.add('hide');return;}const t=campaignTargets[campaign.stage];const b=document.getElementById('campaign-interact');if(!t){b.classList.add('hide');return;}const near=campaignDistance(t)<t.r;b.classList.toggle('hide',!near);if(near)b.textContent=t.label+' · E';}
-    function campaignInteract(){if(!campaign.active||!player.active||player.paused)return;const t=campaignTargets[campaign.stage];if(!t||campaignDistance(t)>t.r)return;if(campaign.stage===1)campaignTalk([{speaker:'ELENA',text:'Backup power is dead. I can bridge the relay. Give me a moment.'},{speaker:'ROOK',text:'You hear that? Sounds like our quiet assignment.'}],()=>{campaign.stage=2;campaignObjective('RECOVER THE DAMAGED TRANSMISSION RECORD');});else if(campaign.stage===2)campaignTalk([{speaker:'ALEX',text:'This transmission has our route and arrival time.'},{speaker:'ELENA',text:'Someone knew exactly where we would be.'},{speaker:'ROOK',text:'Alex... movement outside. Multiple contacts.'}],()=>{campaign.stage=3;for(const p of [[-17,-5],[15,-3],[-9,7],[15,13]])makeEnemy(p[0],p[1]);campaignObjective('NEUTRALIZE HOSTILES · 4 REMAINING');});else if(campaign.stage===4)campaignTalk([{speaker:'ELENA',text:'Alex. I found them.'},{speaker:'ALEX',text:'...Keep them safe. We move together.'}],()=>{campaign.stage=5;campaignObjective('REACH THE EXTRACTION POINT');});else if(campaign.stage===5)campaignTalk([{speaker:'RADIO',text:'Extraction is inbound. Command is logging this as an operational failure.'},{speaker:'ELENA',text:'They knew our route. They knew we were coming.'},{speaker:'ALEX',text:'Then the report is a lie. We are taking the record with us.'}],()=>endGame(true,'The transmission record is secured. The operation was compromised, and Rook is missing. The official report will call this an operational failure.'));}
+    function campaignInteract(){if(!campaign.active||!player.active||player.paused)return;const t=campaignTargets[campaign.stage];if(!t||campaignDistance(t)>t.r)return;if(campaign.stage===1)campaignTalk([{speaker:'ELENA',text:'Backup power is dead. I can bridge the relay. Give me a moment.'},{speaker:'ROOK',text:'You hear that? Sounds like our quiet assignment.'}],()=>{campaign.stage=2;campaignObjective('RECOVER THE DAMAGED TRANSMISSION RECORD');});else if(campaign.stage===2)campaignTalk([{speaker:'ALEX',text:'This transmission has our route and arrival time.'},{speaker:'ELENA',text:'Someone knew exactly where we would be.'},{speaker:'ROOK',text:'Alex... movement outside. Multiple contacts.'}],()=>{campaign.stage=3;for(const p of [[-17,-5],[15,-3],[-9,7],[15,13]])makeEnemy(p[0],p[1]);campaignObjective('NEUTRALIZE HOSTILES · 4 REMAINING');});else if(campaign.stage===4){if(!missionEnvironment.collectRookDogTags())return;showToast('ROOK’S DOG TAGS RECOVERED');campaignTalk([{speaker:'ELENA',text:'Alex. I found them.'},{speaker:'ALEX',text:'...Keep them safe. We move together.'}],()=>{campaign.stage=5;campaignObjective('REACH THE EXTRACTION POINT');});}else if(campaign.stage===5)campaignTalk([{speaker:'RADIO',text:'Extraction is inbound. Command is logging this as an operational failure.'},{speaker:'ELENA',text:'They knew our route. They knew we were coming.'},{speaker:'ALEX',text:'Then the report is a lie. We are taking the record with us.'}],()=>endGame(true,'The transmission record is secured. The operation was compromised, and Rook is missing. The official report will call this an operational failure.'));}
     function campaignCombatCheck(){if(!campaign.active||campaign.stage!==3||enemies.some(e=>e.alive))return;campaign.stage=4;campaignTalk([{speaker:'ROOK',text:'The service door is jammed. I can hold it from this side.'},{speaker:'ALEX',text:'Negative, Rook. Fall back. That is an order.'},{speaker:'ROOK',text:'Get Elena out. I am right behind you.'},{speaker:'ELENA',text:'Alex, move! The structure is coming down!'},{speaker:'ALEX',text:'ROOK!'}],()=>{missionEnvironment.markRookLost();campaignObjective('FIND ROOK AND RECOVER HIS DOG TAGS');});}
     function startCampaignMission(){
       if(netSocket&&netSocket.readyState===WebSocket.OPEN)netSocket.close();
@@ -1010,12 +1010,34 @@
     window.__IRON_VEIL_DEBUG__={
       startCampaign:startCampaignMission,
       continueDialogue:campaignContinue,
-      startSmokeAmbush:()=>{
-        if(!browserSmokeTest)return false;
-        const target=campaignTargets[2];
-        player.x=target.x;player.z=target.z;player.health=100;campaign.stage=2;campaignInteract();
-        player.x=3;player.z=3;camera.position.set(player.x,1.7,player.z);
+      smokeReachRelay:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==0)return false;
+        player.active=true;player.paused=false;player.ended=false;
+        player.x=-12;player.z=-18;camera.position.set(player.x,1.7,player.z);
+        campaignUpdate();
+        return campaign.stage===1;
+      },
+      smokePlaceAtTarget:(expectedStage)=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==expectedStage||!campaignTargets[expectedStage])return false;
+        const target=campaignTargets[expectedStage];
+        player.active=true;player.paused=false;player.ended=false;
+        player.x=target.x;player.z=expectedStage===4?target.z-2.6:target.z;
+        if(expectedStage===4){player.yaw=Math.PI;player.pitch=-0.42;}
+        camera.position.set(player.x,1.7,player.z);
+        camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+        campaignUpdate();
         return true;
+      },
+      smokePressInteractKey:()=>{
+        if(!browserSmokeTest)return false;
+        window.dispatchEvent(new KeyboardEvent('keydown',{key:'e',code:'KeyE',bubbles:true,cancelable:true}));
+        window.dispatchEvent(new KeyboardEvent('keyup',{key:'e',code:'KeyE',bubbles:true,cancelable:true}));
+        return true;
+      },
+      smokeDefeatAllEnemies:()=>{
+        if(!browserSmokeTest||!campaign.active||campaign.stage!==3)return false;
+        for(const enemy of [...enemies])if(enemy.alive)defeatEnemy(enemy,'SQUAD SUPPORT');
+        return enemies.every(enemy=>!enemy.alive);
       },
       testAimHold:()=>{
         desktopLocked=true;
@@ -1043,11 +1065,14 @@
         return {mouseHeld,ammoBefore:before.ammo,ammoAfter:player.ammo,zBefore:before.z,zAfter:player.z};
       },
       getState:()=>({
-        active:player.active,paused:player.paused,campaignActive:campaign.active,campaignStage:campaign.stage,
+        active:player.active,paused:player.paused,ended:player.ended,campaignActive:campaign.active,campaignStage:campaign.stage,
+        objective:campaign.objective,debriefVisible:!document.getElementById('end-screen').classList.contains('hide'),
+        rookDogTagsVisible:missionEnvironment.rookDogTagsVisible,rookDogTagsCollected:missionEnvironment.rookDogTagsCollected,
         insertionActive:missionEnvironment.arrivalActive,insertionProgress:missionEnvironment.arrivalProgress,
         helicopterVisible:missionEnvironment.helicopterVisible,helicopterPosition:missionEnvironment.helicopterPosition,
         dialogueVisible:!document.getElementById('campaign-dialogue').classList.contains('hide'),
         dialogueLine:campaign.lineIndex,dialogueLineCount:campaign.lines.length,
+        interactPromptVisible:!document.getElementById('campaign-interact').classList.contains('hide'),
         pointerLocked:document.pointerLockElement===canvas,ads:player.ads,cameraFov:Number(camera.fov.toFixed(2)),
         ammo:player.ammo,x:Number(player.x.toFixed(2)),z:Number(player.z.toFixed(2)),fireHeld,
         aliveEnemies:enemies.filter(enemy=>enemy.alive).length,squadSupportShots,

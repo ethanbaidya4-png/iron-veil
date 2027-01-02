@@ -1,6 +1,6 @@
 'use strict';
 
-// IRON VEIL 8.1.4 — authenticated, persistent-account 5v5 prototype match server.
+// IRON VEIL 8.1.5 — authenticated, persistent-account 5v5 prototype match server.
 // Public-host prototype: use HTTPS/WSS, a persistent DATA_DIR volume and operational security.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/health') {
     const activeRooms = [...rooms.values()].map(r => ({ code: r.code, players: r.players.size, status: r.status, mode: r.mode, map: r.map, ranked: r.ranked }));
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, version: '8.1.4-prototype', capacity: MAX_PLAYERS, accounts: Object.keys(db.accounts).length, rooms: activeRooms }));
+    res.end(JSON.stringify({ ok: true, version: '8.1.5-prototype', capacity: MAX_PLAYERS, accounts: Object.keys(db.accounts).length, rooms: activeRooms }));
     return;
   }
   let requested;
@@ -548,6 +548,6 @@ setInterval(() => {
 }, 100);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`IRON VEIL 8.1.4 server listening on http://0.0.0.0:${PORT}`);
+  console.log(`IRON VEIL 8.1.5 server listening on http://0.0.0.0:${PORT}`);
   console.log(`Authenticated accounts: ${Object.keys(db.accounts).length}; authoritative 5v5 casual + ranked queues enabled.`);
 });
