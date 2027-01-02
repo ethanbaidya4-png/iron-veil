@@ -66,6 +66,14 @@ try {
   assert.equal(state.surfaceDetails.clinicBayOutlines, 4, 'Clinic ambulance apron outline is incomplete.');
   assert.equal(state.surfaceDetails.powerGateHazards, 12, 'Both power-yard gates need hazard hatching.');
   assert.equal(state.surfaceDetails.parkingBayGuides, 6, 'Three parking spaces need bay guides.');
+  assert.equal(state.architectureDetails.buildingsDetailed, 16, 'All 16 enclosed Level 0 buildings must receive façade details.');
+  assert.ok(state.architectureDetails.windows >= 400, 'Multi-storey, multi-side façade windows are missing.');
+  assert.ok(state.architectureDetails.windowFrameElements >= 2000, 'Window surrounds and mullions are incomplete.');
+  assert.ok(state.architectureDetails.floorBands >= 100, 'Floor-band detailing is missing.');
+  assert.equal(state.architectureDetails.balconies, 8, 'Both apartment blocks must have four upper-floor balconies each.');
+  assert.ok(state.architectureDetails.marketAwnings >= 10, 'Old Market shopfront awnings are missing.');
+  assert.ok(state.architectureDetails.roofUtilityUnits >= 20, 'Roof utility units must be present across the city.');
+  assert.equal(state.architectureDetails.visualOnly, true, 'Façade dressing must stay visual-only.');
   assert.equal(state.plazaShellPresent, false, 'Civic Plaza must remain an open public space, not a building shell.');
   assert.equal(state.plazaPavingPresent, true, 'Civic Plaza must use its dedicated pedestrian paving mesh.');
   assert.ok(state.sceneChildren >= 7, 'The city scene did not build its expected geometry groups.');
@@ -93,6 +101,17 @@ try {
       window.__CITY_BLOCKOUT_DEBUG__.setFocus(camera,target);
     }, view);
     await delay(250);
+    await page.screenshot({ path: join(artifactDir, view.file), fullPage: true });
+  }
+
+  const facadeViews = [
+    { file: 'city-01-level0-facade-market.png', camera: [-130, 13, -87], target: [-123, 4, -99] },
+    { file: 'city-01-level0-facade-apartments.png', camera: [153, 18, -82], target: [123, 5, -96] },
+    { file: 'city-01-level0-facade-clinic.png', camera: [151, 14, 30], target: [120, 4, 15] }
+  ];
+  for (const view of facadeViews) {
+    await page.evaluate(({camera,target}) => window.__CITY_BLOCKOUT_DEBUG__.setFocus(camera,target), view);
+    await delay(300);
     await page.screenshot({ path: join(artifactDir, view.file), fullPage: true });
   }
 
