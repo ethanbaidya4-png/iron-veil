@@ -266,6 +266,122 @@ try {
 
   await page.screenshot({ path: join(artifacts, 'iron-veil-8.1.5-browser-smoke.png'), fullPage: false });
 
+  // Mission 02 must unlock from the Mission 01 debrief and play through the real Kaldar city.
+  const unlockedState = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(unlockedState.campaignUnlockedMission, 2, 'Completing FIRST CONTACT must unlock Mission 02.');
+  assert.match(await page.locator('#again').textContent(), /DEAD FREQUENCY/i, 'The Mission 01 debrief must offer the next chapter.');
+  await page.locator('#again').click();
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignMissionId === 2 && state.map === 'kaldar' &&
+      state.campaignActive === true && state.dialogueVisible === true;
+  }, undefined, { timeout: 15000 });
+
+  let mission02State = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(mission02State.dialogueLineCount, 5, 'Mission 02 must open with its own cinematic briefing dialogue.');
+  assert.equal(mission02State.campaignEscort.length, 1, 'Mission 02 must deploy Elena without respawning Rook.');
+  assert.equal(mission02State.campaignEscort[0].callsign, 'ELENA', 'Elena must be the only visible campaign companion.');
+  assert.ok(mission02State.mission02SetPieces?.missionInteractables === 2,
+    'Mission 02 must build the physical market receiver and municipal archive console.');
+  assert.ok(mission02State.mission02SetPieces?.collisionProxies >= 3,
+    'Mission 02 interactable set pieces must have independent gameplay collision proxies.');
+  assert.ok(mission02State.mission02SetPieces?.hitscanSolids >= 6,
+    'Mission 02 equipment must register its hard parts as hitscan blockers.');
+  await page.screenshot({ path: join(artifacts, 'iron-veil-8.2.0-mission-02-insertion.png'), fullPage: false });
+  await finishDialogue(5);
+  assert.equal((await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState())).objective,
+    'REACH THE OLD MARKET SAFEHOUSE', 'Mission 02 must begin by sending Alex and Elena to the Old Market.');
+
+  const marketRoute = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkMission02ToStage(0));
+  assert.equal(marketRoute.ok, true, `The real Kaldar collision/navigation path must reach the Old Market: ${JSON.stringify(marketRoute)}`);
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 1 && state.dialogueVisible === true && state.dialogueLineCount === 5;
+  }, undefined, { timeout: 8000 });
+  await finishDialogue(5);
+  mission02State = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(mission02State.campaignStage, 2);
+  assert.equal(mission02State.objective, 'ACCESS THE HIDDEN MARKET RECEIVER');
+
+  const receiverRoute = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkMission02ToStage(2));
+  assert.equal(receiverRoute.ok, true, `Could not physically reach the Market receiver: ${JSON.stringify(receiverRoute)}`);
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /HIDDEN RECEIVER/i);
+  await page.keyboard.press('E');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 2 && state.dialogueVisible === true && state.dialogueLineCount === 3;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(3);
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 3 && state.aliveEnemies === 4;
+  }, undefined, { timeout: 8000 });
+
+  const marketCombat = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlayerEliminateEnemies());
+  assert.equal(marketCombat.ok, true, `The player must defeat the Market ambush with actual hitscan shots: ${JSON.stringify(marketCombat)}`);
+  assert.equal(marketCombat.results.length, 4, 'The Market ambush must contain four hostile combatants.');
+  assert.ok(marketCombat.results.every(result => result.killedByPlayer && result.shots > 0),
+    'Every Market ambush elimination must be credited to player fire.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 4 && state.dialogueVisible === true && state.dialogueLineCount === 2;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(2);
+
+  const archiveApproach = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkMission02ToStage(4));
+  assert.equal(archiveApproach.ok, true, `Kaldar routefinding must reach the Municipal archive: ${JSON.stringify(archiveApproach)}`);
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 5 && state.dialogueVisible === true && state.dialogueLineCount === 3;
+  }, undefined, { timeout: 8000 });
+  await finishDialogue(3);
+  const archiveRoute = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkMission02ToStage(5));
+  assert.equal(archiveRoute.ok, true, `Could not reach the Municipal archive uplink: ${JSON.stringify(archiveRoute)}`);
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /DECRYPT THE ARCHIVE/i);
+  await page.keyboard.press('E');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 5 && state.dialogueVisible === true && state.dialogueLineCount === 4;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(4);
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 6 && state.aliveEnemies === 4;
+  }, undefined, { timeout: 8000 });
+
+  const archiveCombat = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokePlayerEliminateEnemies());
+  assert.equal(archiveCombat.ok, true, `The player must survive and clear the archive assault with actual shots: ${JSON.stringify(archiveCombat)}`);
+  assert.equal(archiveCombat.results.length, 4, 'The Municipal archive assault must contain four hostile combatants.');
+  assert.ok(archiveCombat.results.every(result => result.killedByPlayer && result.shots > 0),
+    'Every archive assault elimination must be credited to player fire.');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 7 && state.dialogueVisible === true && state.dialogueLineCount === 3;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(3);
+  mission02State = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(mission02State.objective, 'RETURN TO THE SOUTH EXTRACTION POINT');
+  const extractionRoute02 = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.smokeWalkMission02ToStage(7));
+  assert.equal(extractionRoute02.ok, true, `The player must navigate back to the south extraction point: ${JSON.stringify(extractionRoute02)}`);
+  await page.waitForFunction(() => !document.getElementById('campaign-interact').classList.contains('hide'), undefined, { timeout: 5000 });
+  assert.match(await page.locator('#campaign-interact').textContent(), /CALL EXTRACTION/i);
+  await page.keyboard.press('E');
+  await page.waitForFunction(() => {
+    const state = window.__IRON_VEIL_DEBUG__?.getState();
+    return state?.campaignStage === 7 && state.dialogueVisible === true && state.dialogueLineCount === 5;
+  }, undefined, { timeout: 5000 });
+  await finishDialogue(5);
+  await page.locator('#end-screen:not(.hide)').waitFor({ state: 'visible', timeout: 5000 });
+  const mission02Debrief = await page.locator('#end-copy').textContent();
+  assert.match(mission02Debrief || '', /insertion route/i, 'Mission 02 must reveal that the insertion route was leaked.');
+  assert.match(mission02Debrief || '', /Rook/i, 'Mission 02 must carry the Rook signal cliffhanger into its debrief.');
+  mission02State = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
+  assert.equal(mission02State.campaignCompletedMission, 2, 'Mission 02 completion must persist campaign progress.');
+  assert.equal(mission02State.campaignLastResult, 'victory');
+  await page.screenshot({ path: join(artifacts, 'iron-veil-8.2.0-mission-02-debrief.png'), fullPage: false });
+
   // Run a separate phone-sized browser session to exercise the real touch handlers.
   mobilePage = await browser.newPage({
     viewport: { width: 390, height: 844 },
