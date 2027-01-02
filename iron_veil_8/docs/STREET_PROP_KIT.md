@@ -45,7 +45,7 @@ npx playwright install chromium
 npm run test:props
 ```
 
-The gallery supports click/keyboard focus for each catalogue entry. Its individual inspection panel reports displayed dimensions, mesh count, triangle count and material count; the smoke test visits all eight imported assets, verifies those metrics and checks the live renderer counters. It saves an overview and a close-up barrier capture under `artifacts/kaldar-street-prop-*.png`.
+The gallery supports click/keyboard focus for each catalogue entry. Its individual inspection panel reports displayed dimensions, mesh count, triangle count and material count. Selecting a prop now sizes the camera from that model's measured 3D bounds (rather than a fixed camera offset) and resizes its review plinth to the measured footprint. The smoke test visits all eight imported assets, checks that each full projected bounding box remains visible and occupies a useful share of the viewport, verifies the inspector metrics and checks the live renderer counters. It saves an overview and one dedicated close-up per imported prop under `artifacts/kaldar-street-prop-*.png`.
 
 These measurements are review evidence, not automatic visual approval. Material quality, damage-detail suitability and device performance remain explicitly pending until reviewed.
 
