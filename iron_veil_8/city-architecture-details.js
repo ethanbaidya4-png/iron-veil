@@ -192,7 +192,7 @@ export function addKaldarArchitectureDetails(THREE, target, buildings) {
             push('metal', rx, balconyY + 0.18, balconyZ, 0.055, 0.055, 0.9);
           }
           counts.balconies++;
-          counts.balconyRailElements += 9;
+          counts.balconyRailElements += 11;
         }
       }
     }
