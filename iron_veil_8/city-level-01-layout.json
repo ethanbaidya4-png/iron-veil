@@ -1,7 +1,7 @@
 {
   "mapId": "CITY-01-KALDAR",
-  "version": "0.2-level0-detail-pass-2",
-  "status": "level-0-ground-greybox-under-review",
+  "version": "0.3-compact-streetscape-playtest",
+  "status": "level-0-compact-building-pass-under-review",
   "units": "metres",
   "orientation": {
     "north": "-Z",
@@ -249,14 +249,14 @@
       "district": "D01",
       "name": "Market arcade",
       "centre": [
-        -123,
+        -116.5,
         -111
       ],
       "footprint": [
-        40,
-        24
+        30,
+        18.7
       ],
-      "height": 9,
+      "height": 7.6,
       "floors": 2
     },
     {
@@ -264,14 +264,14 @@
       "district": "D01",
       "name": "Shop row",
       "centre": [
-        -64,
+        -68,
         -111
       ],
       "footprint": [
-        36,
-        18
+        27,
+        14
       ],
-      "height": 7,
+      "height": 6.2,
       "floors": 2
     },
     {
@@ -283,10 +283,10 @@
         -82
       ],
       "footprint": [
-        10,
-        8
+        7.5,
+        6.2
       ],
-      "height": 3.5,
+      "height": 3.2,
       "floors": 1
     },
     {
@@ -294,14 +294,14 @@
       "district": "D02",
       "name": "Municipal HQ",
       "centre": [
-        29,
+        23.8,
         -112
       ],
       "footprint": [
-        32,
-        28
+        24,
+        21.8
       ],
-      "height": 11,
+      "height": 9.8,
       "floors": 2
     },
     {
@@ -309,14 +309,14 @@
       "district": "D02",
       "name": "Records annex",
       "centre": [
-        -25,
+        -21,
         -112
       ],
       "footprint": [
-        26,
-        18
+        19.5,
+        14
       ],
-      "height": 7,
+      "height": 6.2,
       "floors": 2
     },
     {
@@ -328,10 +328,10 @@
         -111
       ],
       "footprint": [
-        27,
-        28
+        20.3,
+        21.8
       ],
-      "height": 10,
+      "height": 9.8,
       "floors": 3
     },
     {
@@ -339,14 +339,14 @@
       "district": "D03",
       "name": "Apartment east",
       "centre": [
-        123,
+        115.5,
         -111
       ],
       "footprint": [
-        38,
-        30
+        28.5,
+        23.4
       ],
-      "height": 12,
+      "height": 10.8,
       "floors": 3
     },
     {
@@ -354,14 +354,14 @@
       "district": "D04",
       "name": "Terminal hall",
       "centre": [
-        -120,
+        -116,
         0
       ],
       "footprint": [
-        38,
-        24
+        28.5,
+        18.7
       ],
-      "height": 7,
+      "height": 6.2,
       "floors": 1
     },
     {
@@ -369,14 +369,14 @@
       "district": "D04",
       "name": "Loading canopy",
       "centre": [
-        -66,
+        -73,
         0
       ],
       "footprint": [
-        26,
-        14
+        19.5,
+        10.9
       ],
-      "height": 5,
+      "height": 4.4,
       "floors": 1,
       "openSided": true
     },
@@ -389,10 +389,10 @@
         43
       ],
       "footprint": [
-        22,
-        16
+        16.5,
+        12.5
       ],
-      "height": 5,
+      "height": 4.4,
       "floors": 1
     },
     {
@@ -416,14 +416,14 @@
       "district": "D06",
       "name": "Clinic",
       "centre": [
-        120,
+        115.5,
         0
       ],
       "footprint": [
-        38,
-        30
+        28.5,
+        23.4
       ],
-      "height": 8.5,
+      "height": 7.6,
       "floors": 2
     },
     {
@@ -435,10 +435,10 @@
         35
       ],
       "footprint": [
-        20,
-        18
+        15,
+        14
       ],
-      "height": 4.5,
+      "height": 4,
       "floors": 1
     },
     {
@@ -446,14 +446,14 @@
       "district": "D07",
       "name": "Warehouse",
       "centre": [
-        -123,
+        -116.5,
         112
       ],
       "footprint": [
-        40,
-        30
+        30,
+        23.4
       ],
-      "height": 7,
+      "height": 6.2,
       "floors": 2
     },
     {
@@ -461,14 +461,14 @@
       "district": "D07",
       "name": "Side office",
       "centre": [
-        -61,
+        -68,
         112
       ],
       "footprint": [
-        14,
-        12
+        10.5,
+        9.4
       ],
-      "height": 4,
+      "height": 3.6,
       "floors": 1
     },
     {
@@ -476,14 +476,14 @@
       "district": "D08",
       "name": "Control cabin",
       "centre": [
-        -25,
+        -20,
         112
       ],
       "footprint": [
-        16,
-        12
+        12,
+        9.4
       ],
-      "height": 4,
+      "height": 3.6,
       "floors": 1
     },
     {
@@ -491,14 +491,14 @@
       "district": "D08",
       "name": "Switchgear footprint",
       "centre": [
-        25,
+        20.5,
         112
       ],
       "footprint": [
-        20,
-        24
+        15,
+        18.7
       ],
-      "height": 4,
+      "height": 3.6,
       "floors": 1
     },
     {
@@ -506,14 +506,14 @@
       "district": "D09",
       "name": "Parking deck",
       "centre": [
-        123,
+        115.5,
         112
       ],
       "footprint": [
-        38,
-        38
+        28.5,
+        29.6
       ],
-      "height": 6,
+      "height": 5.3,
       "floors": 1
     }
   ],

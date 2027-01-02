@@ -79,11 +79,11 @@ try {
   assert.equal(state.surfaceDetails.powerGateHazards, 12, 'Both power-yard gates need hazard hatching.');
   assert.equal(state.surfaceDetails.parkingBayGuides, 6, 'Three parking spaces need bay guides.');
   assert.equal(state.architectureDetails.buildingsDetailed, 16, 'All 16 enclosed Level 0 buildings must receive façade details.');
-  assert.ok(state.architectureDetails.windows >= 400, 'Multi-storey, multi-side façade windows are missing.');
-  assert.ok(state.architectureDetails.windowFrameElements >= 2000, 'Window surrounds and mullions are incomplete.');
+  assert.ok(state.architectureDetails.windows >= 350, 'Multi-storey, multi-side façade windows are missing.');
+  assert.ok(state.architectureDetails.windowFrameElements >= 1750, 'Window surrounds and mullions are incomplete.');
   assert.ok(state.architectureDetails.floorBands >= 100, 'Floor-band detailing is missing.');
   assert.equal(state.architectureDetails.balconies, 8, 'Both apartment blocks must have four upper-floor balconies each.');
-  assert.ok(state.architectureDetails.marketAwnings >= 10, 'Old Market shopfront awnings are missing.');
+  assert.ok(state.architectureDetails.marketAwnings >= 8, 'Old Market shopfront awnings are missing.');
   assert.ok(state.architectureDetails.roofUtilityUnits >= 20, 'Roof utility units must be present across the city.');
   assert.equal(state.architectureDetails.visualOnly, true, 'Façade dressing must stay visual-only.');
   assert.equal(state.pbr.status, 'loaded', 'The review city must load real locally vendored CC0 PBR maps.');
