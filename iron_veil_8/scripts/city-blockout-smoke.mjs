@@ -23,7 +23,10 @@ server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
 server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 
 let browser;
+let page;
 const pageErrors = [];
+const failedRequests = [];
+const consoleMessages = [];
 try {
   let ready = false;
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -39,14 +42,23 @@ try {
     headless: true,
     args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
   });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(error.message));
-  const failedRequests = [];
+  page.on('console', message => {
+    if (message.type() === 'error' || message.type() === 'warning') {
+      consoleMessages.push({type:message.type(),text:message.text()});
+    }
+  });
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'failed' }));
 
   const response = await page.goto(origin + '/city-blockout.html?smoke=1', { waitUntil: 'networkidle', timeout: 60000 });
   assert.equal(response?.status(), 200, 'City blockout page did not return HTTP 200.');
   await page.waitForFunction(() => window.__CITY_BLOCKOUT_DEBUG__?.ready === true, undefined, { timeout: 60000 });
+  await page.waitForFunction(
+    () => window.__CITY_BLOCKOUT_DEBUG__?.getSnapshot?.()?.pbr?.status !== 'loading',
+    undefined,
+    { timeout: 30000 }
+  );
   const state = await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.getSnapshot());
   assert.equal(state.mapId, 'CITY-01-KALDAR', 'The wrong city manifest was loaded.');
   assert.equal(state.districts, 9, 'Level 0 must contain all nine city districts.');
@@ -131,6 +143,10 @@ try {
   console.log('City screenshots:', 'artifacts/city-01-level0-3d-overview.png', 'artifacts/city-01-level0-topdown-plan.png');
 } catch (error) {
   console.error(error);
+  console.error('Kaldar browser page errors:',JSON.stringify(pageErrors));
+  console.error('Kaldar browser console messages:',JSON.stringify(consoleMessages));
+  console.error('Kaldar failed requests:',JSON.stringify(failedRequests));
+  if(page) await page.screenshot({path:join(artifactDir,'city-01-level0-startup-failure.png'),fullPage:true}).catch(()=>{});
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
