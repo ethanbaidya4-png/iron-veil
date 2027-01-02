@@ -124,6 +124,9 @@
     .score-value .red { color:#ff8179; }
     .mode-chip { color:#7babb0; font-size:7px; letter-spacing:.12em; margin-left:5px; }
     .panel { max-height:94svh; overflow-y:auto; scrollbar-width:thin; }
+    /* Keep the end-of-mission action above the full-screen overlay hit surface. */
+    #end-screen .panel { position:relative; z-index:1; pointer-events:auto; }
+    #end-screen #again { position:relative; z-index:2; pointer-events:auto; }
     .hide { display:none!important; }
     .campaign-card { margin:15px 0 14px; padding:15px; border:1px solid rgba(112,232,229,.38); background:linear-gradient(120deg,rgba(112,232,229,.09),rgba(255,255,255,.018)); }
     .campaign-kicker { color:var(--cyan); font-size:8px; font-weight:950; letter-spacing:.22em; }
