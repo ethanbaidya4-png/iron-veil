@@ -48,15 +48,19 @@ export function applyKaldarPlaneUvScale(geometry, width, depth, tileSize = 3.2) 
 
 export async function loadKaldarPbrMaterials(THREE, {
   asphaltMaterials = [],
-  concreteMaterials = []
+  wallMaterials = [],
+  pavementMaterials = []
 } = {}) {
   const definitions = [
-    ['Asphalt01_Color.jpg', 'color'],
-    ['Asphalt01_NormalGL.jpg', 'normal'],
-    ['Asphalt01_Roughness.jpg', 'roughness'],
-    ['Concrete_Color.jpg', 'color'],
-    ['Concrete_NormalGL.jpg', 'normal'],
-    ['Concrete_Roughness.jpg', 'roughness']
+    ['Asphalt01_Color.jpg', 'asphalt', 'color'],
+    ['Asphalt01_NormalGL.jpg', 'asphalt', 'normal'],
+    ['Asphalt01_Roughness.jpg', 'asphalt', 'roughness'],
+    ['Concrete_Color.jpg', 'wall', 'color'],
+    ['Concrete_NormalGL.jpg', 'wall', 'normal'],
+    ['Concrete_Roughness.jpg', 'wall', 'roughness'],
+    ['ConcretePavement_Color.jpg', 'pavement', 'color'],
+    ['ConcretePavement_NormalGL.jpg', 'pavement', 'normal'],
+    ['ConcretePavement_Roughness.jpg', 'pavement', 'roughness']
   ];
   const loader = new THREE.TextureLoader();
   const results = await Promise.allSettled(
@@ -71,7 +75,7 @@ export async function loadKaldarPbrMaterials(THREE, {
   }
 
   const textures = {};
-  definitions.forEach(([file, kind], index) => {
+  definitions.forEach(([file, asset, kind], index) => {
     const texture = results[index].value;
     texture.colorSpace = kind === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -80,20 +84,20 @@ export async function loadKaldarPbrMaterials(THREE, {
     texture.magFilter = THREE.LinearFilter;
     texture.anisotropy = 4;
     texture.needsUpdate = true;
-    const asset = file.startsWith('Asphalt01_') ? 'asphalt' : 'concrete';
     textures[asset] ||= {};
     textures[asset][kind] = texture;
   });
 
   const apply = (materials, maps, kind) => {
     let count = 0;
+    const normalStrength = { asphalt: 0.5, wall: 0.26, pavement: 0.24 }[kind];
     for (const material of materials) {
       if (!material) continue;
       material.map = maps.color;
       material.normalMap = maps.normal;
       material.roughnessMap = maps.roughness;
-      material.normalScale = new THREE.Vector2(kind === 'asphalt' ? 0.56 : 0.34, kind === 'asphalt' ? 0.56 : 0.34);
-      material.roughness = kind === 'asphalt' ? 0.96 : 0.92;
+      material.normalScale = new THREE.Vector2(normalStrength, normalStrength);
+      material.roughness = kind === 'asphalt' ? 0.96 : 0.94;
       material.metalness = 0;
       material.userData ||= {};
       material.userData.kaldarPbr = kind;
@@ -104,15 +108,17 @@ export async function loadKaldarPbrMaterials(THREE, {
   };
 
   const asphaltCount = apply(asphaltMaterials, textures.asphalt, 'asphalt');
-  const concreteCount = apply(concreteMaterials, textures.concrete, 'concrete');
+  const wallCount = apply(wallMaterials, textures.wall, 'wall');
+  const pavementCount = apply(pavementMaterials, textures.pavement, 'pavement');
   return {
     status: 'loaded',
-    source: 'Poly Haven CC0 1K JPEG · Asphalt 01 + Concrete',
-    assets: ['Asphalt 01', 'Concrete'],
+    source: 'Poly Haven CC0 1K JPEG · Asphalt 01 + Concrete + Concrete Pavement',
+    assets: ['Asphalt 01', 'Concrete', 'Concrete Pavement'],
     mapsLoaded: loadedTextures.length,
     textureCount: loadedTextures.length,
     asphaltMaterials: asphaltCount,
-    concreteMaterials: concreteCount,
+    wallMaterials: wallCount,
+    pavementMaterials: pavementCount,
     textures: loadedTextures,
     dispose() {
       for (const texture of loadedTextures) texture.dispose();
@@ -207,7 +213,7 @@ export function addKaldarBuildingWeathering(THREE, target, buildings) {
     color: 0xffffff,
     map: texture,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.36,
     alphaTest: 0.025,
     depthWrite: false,
     roughness: 1,
