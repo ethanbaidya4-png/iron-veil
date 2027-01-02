@@ -56,7 +56,12 @@
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
-      "evidence": "Official Poly Haven asset page identifies the asset and CC0 license."
+      "evidence": "Official Poly Haven asset page identifies the asset and CC0 license.",
+      "integration_status": "used by playable Kaldar Level 0 roads, service alleys, road-repair patches and the city review viewer; local 1K CC0 maps are vendored at build/test time",
+      "used_by": [
+        "city-game-environment.js",
+        "city-blockout.js"
+      ]
     },
     {
       "id": "polyhaven-concrete",
@@ -72,7 +77,12 @@
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
-      "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license."
+      "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license.",
+      "integration_status": "used by playable Kaldar Level 0 ground, district pads, sidewalks, curbs, concrete cover props and district-tinted building shells; local 1K CC0 maps are vendored at build/test time",
+      "used_by": [
+        "city-game-environment.js",
+        "city-blockout.js"
+      ]
     },
     {
       "id": "polyhaven-street-lamp-01",
