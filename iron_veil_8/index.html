@@ -1154,10 +1154,12 @@
       }
       campaignMission02SetPieces=addCampaignMission02SetPieces(THREE,kaldarEnvironment);
       objectiveMarkers.visible=false;
-      scene.background.setHex(0x33434a);
-      scene.fog.color.setHex(0x33434a);
-      scene.fog.density=.0038;
-      hemi.intensity=.55;sun.intensity=.34;fill.intensity=.86;
+      // Blue-hour urban lighting: preserve the chapter's cool, tense mood
+      // without crushing Kaldar's street and building detail into darkness.
+      scene.background.setHex(0x52656b);
+      scene.fog.color.setHex(0x52656b);
+      scene.fog.density=.0028;
+      hemi.intensity=.72;sun.intensity=.48;fill.intensity=1.0;
       document.querySelector('.mission .eyebrow').textContent='OPERATION ASCENSION // CHAPTER 02';
       document.querySelector('.mission-name').innerHTML='THE DEAD FREQUENCY <span class="mode-chip">CAMPAIGN</span>';
       resetGame();
