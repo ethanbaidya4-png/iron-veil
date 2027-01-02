@@ -58,38 +58,38 @@ const labelGroup = new THREE.Group();
 root.add(districtGroup, roadGroup, sidewalkGroup, routeGroup, buildingGroup, propGroup, coverGroup, objectiveGroup, labelGroup);
 
 const materials = {
-  ground: new THREE.MeshStandardMaterial({ color: 0x7c8278, roughness: 0.98 }),
+  ground: new THREE.MeshStandardMaterial({ color: 0xe1ddd1, roughness: 0.98 }),
   district: [
-    new THREE.MeshStandardMaterial({ color: 0x626a5f, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x5f6b6d, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x697069, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x57645e, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x77776b, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x78857a, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x68675f, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x53655a, roughness: 1 }),
-    new THREE.MeshStandardMaterial({ color: 0x646f6c, roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: 0xd8d1c1, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xc9d0cf, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xd0d0c5, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xc0c9c2, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xe0dac8, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xe5e3d9, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xd2c4af, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xc0cbb7, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xcbd2cd, roughness: 1 })
   ],
-  road: new THREE.MeshStandardMaterial({ color: 0x333d42, roughness: 0.95 }),
-  sidewalk: new THREE.MeshStandardMaterial({ color: 0x8d928a, roughness: 1 }),
-  alley: new THREE.MeshStandardMaterial({ color: 0x4a5556, roughness: 1 }),
+  road: new THREE.MeshStandardMaterial({ color: 0xd0d3d0, roughness: 0.95 }),
+  sidewalk: new THREE.MeshStandardMaterial({ color: 0xe1ddd1, roughness: 1 }),
+  alley: new THREE.MeshStandardMaterial({ color: 0xd6d9d3, roughness: 1 }),
   building: [
-    new THREE.MeshStandardMaterial({ color: 0x9b826c, roughness: 0.94 }),
-    new THREE.MeshStandardMaterial({ color: 0x7c8784, roughness: 0.95 }),
-    new THREE.MeshStandardMaterial({ color: 0x8f8b7d, roughness: 0.96 }),
-    new THREE.MeshStandardMaterial({ color: 0x71807c, roughness: 0.95 }),
-    new THREE.MeshStandardMaterial({ color: 0x9a9a8a, roughness: 0.96 }),
-    new THREE.MeshStandardMaterial({ color: 0xa4afa6, roughness: 0.94 }),
-    new THREE.MeshStandardMaterial({ color: 0x817e73, roughness: 0.96 }),
-    new THREE.MeshStandardMaterial({ color: 0x66766f, roughness: 0.96 }),
-    new THREE.MeshStandardMaterial({ color: 0x818986, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: 0xd9c1a4, roughness: 0.94 }),
+    new THREE.MeshStandardMaterial({ color: 0xc6d0d1, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: 0xc9c9bd, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0xb7c1b8, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: 0xd9d3c1, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0xe3e3d8, roughness: 0.94 }),
+    new THREE.MeshStandardMaterial({ color: 0xcbb79d, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0xb9c4ad, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0xc6d0ca, roughness: 0.95 })
   ],
   roof: new THREE.MeshStandardMaterial({ color: 0x505b5e, roughness: 0.88 }),
   signBacking: new THREE.MeshStandardMaterial({ color: 0x26343a, metalness: 0.32, roughness: 0.72 }),
   lineYellow: new THREE.MeshStandardMaterial({ color: 0xe1bd56, roughness: 0.86 }),
   lineWhite: new THREE.MeshStandardMaterial({ color: 0xd5d9d1, roughness: 0.88 }),
-  curb: new THREE.MeshStandardMaterial({ color: 0x9b9d92, roughness: 0.96 }),
-  roadRepair: new THREE.MeshStandardMaterial({ color: 0x242d31, roughness: 1 }),
+  curb: new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.96 }),
+  roadRepair: new THREE.MeshStandardMaterial({ color: 0xb7bdb9, roughness: 1 }),
   window: new THREE.MeshStandardMaterial({ color: 0x233b47, roughness: 0.34, metalness: 0.18 }),
   door: new THREE.MeshStandardMaterial({ color: 0x303a3a, roughness: 0.88 }),
   cover: new THREE.MeshStandardMaterial({ color: 0x59645f, roughness: 1 }),
@@ -97,7 +97,7 @@ const materials = {
     wood: new THREE.MeshStandardMaterial({ color: 0x805b3f, roughness: 0.96 }),
     timber: new THREE.MeshStandardMaterial({ color: 0x9b7650, roughness: 0.94 }),
     canvas: new THREE.MeshStandardMaterial({ color: 0x9b765b, roughness: 0.98 }),
-    concrete: new THREE.MeshStandardMaterial({ color: 0x747b78, roughness: 0.96 }),
+    concrete: new THREE.MeshStandardMaterial({ color: 0xd0ccc1, roughness: 0.96 }),
     painted: new THREE.MeshStandardMaterial({ color: 0x64736f, roughness: 0.88 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x46545a, metalness: 0.48, roughness: 0.56 }),
     darkMetal: new THREE.MeshStandardMaterial({ color: 0x283237, metalness: 0.55, roughness: 0.48 }),
@@ -114,13 +114,23 @@ const materials = {
   objective: new THREE.MeshStandardMaterial({ color: 0xf0c66d, emissive: 0x704a16, emissiveIntensity: 0.35, roughness: 0.38 }),
   campaign: new THREE.MeshStandardMaterial({ color: 0x67d4cf, emissive: 0x155a59, emissiveIntensity: 0.5, roughness: 0.32 })
 };
+const setTileSize = (material, size) => {
+  material.userData ||= {};
+  material.userData.kaldarTileSize = size;
+};
+[materials.road,materials.alley,materials.roadRepair].forEach(material=>setTileSize(material,2.1));
+materials.building.forEach(material=>setTileSize(material,4.0));
+[materials.ground,...materials.district,materials.sidewalk,materials.props.concrete,materials.curb]
+  .forEach(material=>setTileSize(material,1.8));
+
 const signTextures = new Set();
 const pbrState = {
   status: 'loading',
-  source: 'Poly Haven CC0 1K JPEG · Asphalt 01 + Concrete',
+  source: 'Poly Haven CC0 1K JPEG · Asphalt 01 + Concrete + Concrete Pavement',
   mapsLoaded: 0,
   asphaltMaterials: 0,
-  concreteMaterials: 0,
+  wallMaterials: 0,
+  pavementMaterials: 0,
   error: null
 };
 let pbrResources = null;
@@ -132,7 +142,7 @@ const routeMaterials = Object.fromEntries(Object.entries(routeColors).map(([key,
 
 function addBox(group, width, height, depth, x, y, z, material, name = '') {
   const geometry = new THREE.BoxGeometry(width,height,depth);
-  applyKaldarBoxUvScale(geometry,width,height,depth,3.2);
+  applyKaldarBoxUvScale(geometry,width,height,depth,material?.userData?.kaldarTileSize || 3.2);
   const mesh = new THREE.Mesh(geometry,material);
   mesh.position.set(x, y, z);
   if (name) mesh.name = name;
@@ -211,8 +221,9 @@ function addDistricts(data) {
     const { xMin, xMax, zMin, zMax } = district.bounds;
     const w = xMax - xMin, d = zMax - zMin;
     const districtIndex = Math.max(0,Number(district.id.slice(1))-1);
-    const tileGeometry = applyKaldarPlaneUvScale(new THREE.PlaneGeometry(w,d),w,d,3.2);
-    const tile = new THREE.Mesh(tileGeometry,materials.district[districtIndex] || materials.district[index % materials.district.length]);
+    const districtMaterial = materials.district[districtIndex] || materials.district[index % materials.district.length];
+    const tileGeometry = applyKaldarPlaneUvScale(new THREE.PlaneGeometry(w,d),w,d,districtMaterial.userData.kaldarTileSize);
+    const tile = new THREE.Mesh(tileGeometry,districtMaterial);
     tile.rotation.x = -Math.PI / 2;
     tile.position.set((xMin + xMax) / 2, -0.13 + index * 0.0001, (zMin + zMax) / 2);
     tile.name = 'DISTRICT_' + district.id;
@@ -547,7 +558,7 @@ function addObjectives(data) {
   }
 }
 function makeGrid() {
-  const groundGeometry = applyKaldarPlaneUvScale(new THREE.PlaneGeometry(320,320),320,320,3.2);
+  const groundGeometry = applyKaldarPlaneUvScale(new THREE.PlaneGeometry(320,320),320,320,materials.ground.userData.kaldarTileSize);
   const ground = new THREE.Mesh(groundGeometry,materials.ground);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.25;
@@ -593,9 +604,9 @@ async function start() {
   // Keep the city review interactive while local 1K PBR images decode.
   const pbrLoad = loadKaldarPbrMaterials(THREE, {
     asphaltMaterials: [materials.road,materials.alley,materials.roadRepair],
-    concreteMaterials: [
-      materials.ground, ...materials.district, materials.sidewalk, ...materials.building,
-      materials.props.concrete, materials.curb
+    wallMaterials: materials.building,
+    pavementMaterials: [
+      materials.ground, ...materials.district, materials.sidewalk, materials.props.concrete, materials.curb
     ]
   }).then(result => {
     pbrResources = result;
@@ -604,7 +615,8 @@ async function start() {
       source:result.source,
       mapsLoaded:result.mapsLoaded,
       asphaltMaterials:result.asphaltMaterials,
-      concreteMaterials:result.concreteMaterials
+      wallMaterials:result.wallMaterials,
+      pavementMaterials:result.pavementMaterials
     });
   }).catch(error => {
     pbrState.status='fallback';
