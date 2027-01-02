@@ -10,7 +10,7 @@
 - The gallery generated 8 individual close-up PNGs and verified selected model, inspector selection and camera focus.
 - All 8 projected bounds were visible and centered. Measured height coverage ranged from 0.432 to 0.631 of the viewport.
 - Browser errors: 0.
-- Combined imported-model budget: 126,281 triangles, 21 meshes and 10 material slots.
+- Combined imported-model budget: 126,281 triangles, 22 meshes and 11 material slots.
 - Whole review-scene renderer snapshot: 149 draw calls, 255,596 triangles, 74 geometries and 31 textures. This is a gallery-scene measurement, **not** a gameplay or Android benchmark.
 
 ## Per-asset visual review
