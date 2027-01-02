@@ -590,26 +590,27 @@ async function start() {
     throw new Error('City layout manifest has an invalid structure.');
   }
 
-  try {
-    pbrResources = await loadKaldarPbrMaterials(THREE, {
-      asphaltMaterials: [materials.road,materials.alley,materials.roadRepair],
-      concreteMaterials: [
-        materials.ground, ...materials.district, materials.sidewalk, ...materials.building,
-        materials.props.concrete, materials.curb
-      ]
-    });
+  // Keep the city review interactive while local 1K PBR images decode.
+  const pbrLoad = loadKaldarPbrMaterials(THREE, {
+    asphaltMaterials: [materials.road,materials.alley,materials.roadRepair],
+    concreteMaterials: [
+      materials.ground, ...materials.district, materials.sidewalk, ...materials.building,
+      materials.props.concrete, materials.curb
+    ]
+  }).then(result => {
+    pbrResources = result;
     Object.assign(pbrState,{
-      status:pbrResources.status,
-      source:pbrResources.source,
-      mapsLoaded:pbrResources.mapsLoaded,
-      asphaltMaterials:pbrResources.asphaltMaterials,
-      concreteMaterials:pbrResources.concreteMaterials
+      status:result.status,
+      source:result.source,
+      mapsLoaded:result.mapsLoaded,
+      asphaltMaterials:result.asphaltMaterials,
+      concreteMaterials:result.concreteMaterials
     });
-  } catch(error) {
+  }).catch(error => {
     pbrState.status='fallback';
     pbrState.error=error.message;
     console.error('Kaldar review PBR maps unavailable; keeping calibrated fallback.',error);
-  }
+  });
 
   makeGrid();
   addDistricts(data);
