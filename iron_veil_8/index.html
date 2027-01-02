@@ -933,7 +933,9 @@
       // the original north/east points landed behind the arcade and kiosk,
       // leaving three enemies completely occluded from the receiver approach.
       const marketPoints=[[-145,-91],[-132,-91],[-110,-91],[-96,-91]];
-      const archivePoints=[[8,-90],[51,-90],[7,-118],[52,-120],[8,-102],[52,-104]];
+      // Stage the archive assault across the open north-side street, not behind
+      // the Municipal HQ footprint where the original west/east points were occluded.
+      const archivePoints=[[8,-90],[51,-90],[0,-90],[58,-90]];
       const bases=wave===1?marketPoints:archivePoints;
       let count=0;
       for(const [index,base] of bases.entries()){
