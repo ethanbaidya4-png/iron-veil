@@ -1,6 +1,7 @@
 import { addCitySurfaceDetails } from './city-surface-details.js';
 import { addKaldarArchitectureDetails } from './city-architecture-details.js';
 import { applyKaldarBoxUvScale, applyKaldarPlaneUvScale, loadKaldarPbrMaterials, addKaldarBuildingWeathering } from './city-pbr-materials.js';
+import { addKaldarMarketStreetscape } from './city-market-streetscape.js';
 
 // Kaldar City Level 0 environment builder.
 // This module is deliberately independent from Mission 01: it returns its own
@@ -219,6 +220,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
 
   const architectureDetails = addKaldarArchitectureDetails(THREE, group, layout.buildings);
   const weatheringDetails = addKaldarBuildingWeathering(THREE, group, layout.buildings);
+  const marketStreetscape = addKaldarMarketStreetscape(THREE, group, layout.buildings);
 
   // Load locally vendored CC0 maps after the synchronous scene build. Existing
   // collision rectangles and hitscan solids are never replaced by material meshes.
@@ -437,6 +439,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
       collidableProps: layout.props.filter(prop=>prop.collider).length,
       surfaceDetails,
       architectureDetails,
+      marketStreetscape,
       weatheringDetails: { ...weatheringDetails, texture: undefined },
       pbr: pbrState,
       objectives: layout.objectives.length,
