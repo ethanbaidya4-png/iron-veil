@@ -40,6 +40,18 @@ Mission 01 remains the entry chapter. A successful Mission 01 debrief unlocks Mi
 
 This implementation does not yet add checkpoint saving, a mission-select screen for replaying every chapter, or online campaign co-op.
 
+## Kaldar building-scale playtest adjustment
+
+The first Mission 02 human playthrough reported that the surrounding buildings felt too wide and too far from the street-level action. The current review pass responds by:
+
+- Reducing enclosed building frontage widths to a maximum of 30 m (roughly 22–25% narrower than the previous largest shells).
+- Reducing building depths by approximately 20–22% and lowering the oversized shells to a more modest Level 0 profile.
+- Pulling selected façades closer to their street-side frontages while preserving the 300 m city boundary, road widths, objective coordinates and mission route.
+- Keeping the same 18 building entries, 14 street segments, 90 ground props, and the existing objective/prop spacing.
+- Revalidating every building against districts, roads, sidewalks, objectives and ground props before upload; the revised layout has no footprint overlaps.
+
+This is a first scale/layout correction for another human review, not a final art sign-off.
+
 ## Automated acceptance checks
 
 The campaign browser smoke test is intended to verify:
