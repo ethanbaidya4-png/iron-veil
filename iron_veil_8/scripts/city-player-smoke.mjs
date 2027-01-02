@@ -94,12 +94,14 @@ try {
     'Architecture dressing must not register as collision or hitscan cover.');
   assert.equal(before.kaldar?.pbr?.status, 'loaded',
     'The actual playable Kaldar environment must load its CC0 PBR maps.');
-  assert.equal(before.kaldar?.pbr?.mapsLoaded, 6,
-    'The live city must load all Asphalt 01 and Concrete color/normal/roughness maps.');
+  assert.equal(before.kaldar?.pbr?.mapsLoaded, 9,
+    'The live city must load Asphalt 01, wall Concrete and Concrete Pavement color/normal/roughness maps.');
   assert.ok(before.kaldar?.pbr?.asphaltMaterials >= 3,
     'Playable roads, alleys and repair patches must use asphalt PBR.');
-  assert.ok(before.kaldar?.pbr?.concreteMaterials >= 20,
-    'Playable buildings and pedestrian surfaces must use district-tinted concrete PBR.');
+  assert.ok(before.kaldar?.pbr?.wallMaterials >= 9,
+    'Playable building shells must use the separate board-formed concrete PBR set.');
+  assert.ok(before.kaldar?.pbr?.pavementMaterials >= 13,
+    'Playable ground, sidewalks, props and curbs must use concrete pavement PBR.');
   assert.equal(before.kaldar?.weatheringDetails?.buildingsWeathered, 16,
     'All 16 enclosed playable buildings must have weathering.');
   assert.equal(before.kaldar?.weatheringDetails?.facadeSides, 64,
