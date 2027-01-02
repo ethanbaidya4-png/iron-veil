@@ -61,10 +61,10 @@ export function addKaldarMarketStreetscape(THREE, target, buildings) {
 
       const seed = buildingIndex * 7 + column;
       if (seed % 4 === 0) {
-        push(warmWindows, x + offset, windowY, paneZ + 0.058,
+        push(warmWindows, x + offset, windowY, paneZ + 0.071,
           windowWidth * 0.68, windowHeight * 0.68, 0.018);
       } else if (seed % 4 === 2) {
-        push(coolWindows, x + offset, windowY, paneZ + 0.058,
+        push(coolWindows, x + offset, windowY, paneZ + 0.071,
           windowWidth * 0.68, windowHeight * 0.68, 0.018);
       }
 
@@ -74,7 +74,7 @@ export function addKaldarMarketStreetscape(THREE, target, buildings) {
         const stripeX = x + offset - awningWidth / 2 + (stripe + 0.5) * stripeWidth;
         const stripeBatch = stripe % 2 === 0 ? stripeWarm : stripeCream;
         const valanceBatch = stripe % 2 === 0 ? valanceWarm : valanceCream;
-        push(stripeBatch, stripeX, awningY + 0.067, paneZ + 0.48,
+        push(stripeBatch, stripeX, awningY + 0.072, paneZ + 0.48,
           stripeWidth - 0.012, 0.014, 0.79);
         push(valanceBatch, stripeX, awningY - 0.018, paneZ + 0.48 + 0.402,
           stripeWidth - 0.012, 0.12, 0.034);
