@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { addCitySurfaceDetails } from './city-surface-details.js';
 import { addKaldarArchitectureDetails } from './city-architecture-details.js';
-import { addKaldarBoxUvScale, applyKaldarPlaneUvScale, loadKaldarPbrMaterials, addKaldarBuildingWeathering } from './city-pbr-materials.js';
+import { applyKaldarBoxUvScale, applyKaldarPlaneUvScale, loadKaldarPbrMaterials, addKaldarBuildingWeathering } from './city-pbr-materials.js';
 
 const canvas = document.getElementById('city-canvas');
 const loading = document.getElementById('loading');
@@ -132,7 +132,7 @@ const routeMaterials = Object.fromEntries(Object.entries(routeColors).map(([key,
 
 function addBox(group, width, height, depth, x, y, z, material, name = '') {
   const geometry = new THREE.BoxGeometry(width,height,depth);
-  addKaldarBoxUvScale(geometry,width,height,depth,3.2);
+  applyKaldarBoxUvScale(geometry,width,height,depth,3.2);
   const mesh = new THREE.Mesh(geometry,material);
   mesh.position.set(x, y, z);
   if (name) mesh.name = name;
