@@ -213,3 +213,16 @@ A new browser smoke test deploys the actual game controller into Kaldar, checks 
 **Roadside tuning:** eight parked civilian vehicles now sit outside road and sidewalk footprints: four at the north/south Civic Plaza approaches and two each along the Market Street and Residential Street verges. The road widths and centreline coordinates are unchanged. The geometry validator and actual controller traversal test are rerun after these placements. The ray audit separately reports open centreline views and flank rays blocked within 60 m; the central landmark sightline is not described as eliminated.
 
 The player gallery upload includes the six eye-height route views plus insertion/traversal captures. Long centreline views remain intentional at this stage; further balance may require a future street-corner/architecture pass, not obstacles in the carriageways.
+
+
+## 14. Detail Pass 3 — shared architectural façade dressing
+
+**Status:** implemented as a shared visual-only layer on the architecture-detail feature branch; pending browser captures and human visual approval.
+
+- All 16 enclosed Level 0 building shells receive multi-side window layouts, repeated window surrounds/mullions, horizontal floor bands, corner pilasters and front-corner rainwater downpipes.
+- Both Old Market shopfronts receive cloth awnings; the apartment blocks receive eight shallow upper-floor balcony silhouettes; rooftops receive small HVAC/ventilation clusters.
+- The detail layer is shared by the playable game environment and the isolated city review viewer, so screenshots and gameplay use the same façade geometry.
+- Repeated dressing uses instanced meshes to limit draw calls. The current target is seven static instance batches rather than thousands of separate mesh draw calls.
+- All façade meshes are visual-only. Existing building footprint colliders, solid shell meshes, player boundaries, road widths and prop cover assignments remain unchanged.
+- Automated browser checks validate detail counts and create market, apartment and clinic close-up captures. Player traversal, hitscan and Mission 01 regressions remain required before the pass can be considered validated.
+- This is an architectural readability pass, not final photorealistic art. Scanned/CC0 PBR surface materials, weathering, decals, interior lighting and district-specific art direction remain later work.
