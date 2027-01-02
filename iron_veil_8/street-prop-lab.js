@@ -184,8 +184,11 @@ async function loadAuthoredModels() {
       else if (node.material) node.material.needsUpdate = true;
     });
     slot.add(model);
-    model.updateMatrixWorld(true);
+    // Box3.setFromObject needs fresh ancestor matrices as well as model-local matrices.
+    // Updating only the model leaves its slot's world transform stale during async loading.
+    world.updateMatrixWorld(true);
     const fittedBounds = new THREE.Box3().setFromObject(model);
+    slots[i].modelRoot = model;
     const meshStats = countTriangles(model);
     const materialMap = new Map();
     model.traverse(node => {
@@ -328,7 +331,10 @@ function renderInspector(index) {
 }
 
 function getSlotFocusBounds(slot) {
-  if (slot.focusBounds) return slot.focusBounds.clone();
+  // Refresh the scene ancestry first. This makes every returned Box3 world-space,
+  // including slots that were populated before the first render frame.
+  world.updateMatrixWorld(true);
+  if (slot.modelRoot) return new THREE.Box3().setFromObject(slot.modelRoot);
   const bounds = new THREE.Box3();
   for (const child of slot.holder.children) {
     if (child === slot.plinth || child === slot.inset) continue;
@@ -349,8 +355,10 @@ function measureProjectedBounds(bounds) {
     new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.min.z),
     new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
   ];
+  camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
   const projected = corners.map(point => point.project(camera));
+  const projectedCenter = bounds.getCenter(new THREE.Vector3()).project(camera);
   const minX = Math.min(...projected.map(point => point.x));
   const maxX = Math.max(...projected.map(point => point.x));
   const minY = Math.min(...projected.map(point => point.y));
@@ -360,6 +368,10 @@ function measureProjectedBounds(bounds) {
   return {
     widthFraction: Number(((maxX - minX) / 2).toFixed(3)),
     heightFraction: Number(((maxY - minY) / 2).toFixed(3)),
+    centerX: Number(projectedCenter.x.toFixed(3)),
+    centerY: Number(projectedCenter.y.toFixed(3)),
+    boundsCenterX: Number(((minX + maxX) / 2).toFixed(3)),
+    boundsCenterY: Number(((minY + maxY) / 2).toFixed(3)),
     visible: minX >= -1 && maxX <= 1 && minY >= -1 && maxY <= 1 && minZ >= -1 && maxZ <= 1
   };
 }
@@ -377,13 +389,14 @@ function focusSlot(index) {
   const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov) * 0.5;
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
   const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov);
-  const distance = Math.max(0.8, radius / Math.sin(limitingHalfFov) * 1.24);
+  const distance = Math.max(0.8, radius / Math.sin(limitingHalfFov) * 1.35);
   const viewDirection = new THREE.Vector3(0.82, 0.58, 1).normalize();
   controls.target.copy(center);
   camera.position.copy(center).addScaledVector(viewDirection, distance);
   controls.minDistance = Math.max(0.28, distance * 0.45);
   controls.maxDistance = Math.max(16, distance * 4.5);
   controls.update();
+  camera.updateMatrixWorld(true);
   renderInspector(index);
 }
 
@@ -417,6 +430,7 @@ try {
 
 function snapshot() {
   const filterState = applyFilter(activeFilter);
+  world.updateMatrixWorld(true);
   return {
     ready: allReady,
     expectedImportedAssets: modelSpecs.length,
