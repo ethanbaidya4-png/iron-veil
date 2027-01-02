@@ -929,7 +929,10 @@
     }
     function spawnCampaignMission02Wave(wave){
       campaign.mission02Wave=wave;
-      const marketPoints=[[-145,-91],[-104,-79],[-145,-116],[-97,-111],[-130,-69],[-103,-99]];
+      // Keep the first ambush arc in the open lane south of the market stalls;
+      // the original north/east points landed behind the arcade and kiosk,
+      // leaving three enemies completely occluded from the receiver approach.
+      const marketPoints=[[-145,-91],[-132,-91],[-110,-91],[-96,-91]];
       const archivePoints=[[8,-90],[51,-90],[7,-118],[52,-120],[8,-102],[52,-104]];
       const bases=wave===1?marketPoints:archivePoints;
       let count=0;
