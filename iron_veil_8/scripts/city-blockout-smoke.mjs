@@ -74,6 +74,13 @@ try {
   assert.ok(state.architectureDetails.marketAwnings >= 10, 'Old Market shopfront awnings are missing.');
   assert.ok(state.architectureDetails.roofUtilityUnits >= 20, 'Roof utility units must be present across the city.');
   assert.equal(state.architectureDetails.visualOnly, true, 'Façade dressing must stay visual-only.');
+  assert.equal(state.pbr.status, 'loaded', 'The review city must load real locally vendored CC0 PBR maps.');
+  assert.equal(state.pbr.mapsLoaded, 6, 'Asphalt and concrete each need color, normal and roughness maps.');
+  assert.ok(state.pbr.asphaltMaterials >= 3, 'Road, alley and road-repair materials must use asphalt PBR.');
+  assert.ok(state.pbr.concreteMaterials >= 20, 'Ground, sidewalks, props and district-tinted building materials must use concrete PBR.');
+  assert.equal(state.weatheringDetails.buildingsWeathered, 16, 'All enclosed buildings must receive weathering overlays.');
+  assert.equal(state.weatheringDetails.facadeSides, 64, 'Every enclosed building facade must receive a weathering layer.');
+  assert.equal(state.weatheringDetails.visualOnly, true, 'Weathering must remain decorative and non-collidable.');
   assert.equal(state.plazaShellPresent, false, 'Civic Plaza must remain an open public space, not a building shell.');
   assert.equal(state.plazaPavingPresent, true, 'Civic Plaza must use its dedicated pedestrian paving mesh.');
   assert.ok(state.sceneChildren >= 7, 'The city scene did not build its expected geometry groups.');
@@ -114,6 +121,10 @@ try {
     await delay(300);
     await page.screenshot({ path: join(artifactDir, view.file), fullPage: true });
   }
+
+  await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.setFocus([-180,60,-25],[-92,0,-70]));
+  await delay(300);
+  await page.screenshot({ path: join(artifactDir, 'city-01-level0-pbr-road-surface.png'), fullPage: true });
 
   assert.deepEqual(pageErrors, [], 'The city page raised browser runtime errors after the view change.');
   console.log('City Level 0 browser smoke passed:', JSON.stringify(state));
