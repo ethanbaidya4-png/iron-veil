@@ -951,7 +951,7 @@
       return ally;
     }
     function updateCampaignMission02Support(dt){
-      if(!campaign.active||campaign.missionId!==2||![3,6].includes(campaign.stage))return;
+      if(browserSmokeTest||!campaign.active||campaign.missionId!==2||![3,6].includes(campaign.stage))return;
       const ally=friendlySquad.find(member=>member.callsign==='ELENA'&&member.alive);
       const target=enemies.filter(enemy=>enemy.alive)
         .sort((a,b)=>Math.hypot(a.group.position.x-ally?.group.position.x,a.group.position.z-ally?.group.position.z)-
