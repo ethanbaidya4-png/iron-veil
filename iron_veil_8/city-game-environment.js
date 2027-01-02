@@ -214,7 +214,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
     asphaltMaterials: [materials.road,materials.alley,materials.roadRepair],
     concreteMaterials: [
       materials.ground, ...materials.district, materials.sidewalk, ...materials.building,
-      materials.concrete, materials.curb, materials.props.concrete
+      materials.concrete, materials.curb
     ]
   }).then(result => {
     if (disposed) {
