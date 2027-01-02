@@ -140,7 +140,7 @@ function makeSlot(index, title, group, category, credit) {
   inset.position.y = 0.095;
   holder.add(inset);
   world.add(holder);
-  slots.push({ holder, category, title });
+  slots.push({ holder, category, title, plinth, inset });
   makeCard(title, group, category, credit);
   return holder;
 }
@@ -184,6 +184,8 @@ async function loadAuthoredModels() {
       else if (node.material) node.material.needsUpdate = true;
     });
     slot.add(model);
+    model.updateMatrixWorld(true);
+    const fittedBounds = new THREE.Box3().setFromObject(model);
     const meshStats = countTriangles(model);
     const materialMap = new Map();
     model.traverse(node => {
@@ -197,6 +199,13 @@ async function loadAuthoredModels() {
       y: Number((size.y * scale).toFixed(3)),
       z: Number((size.z * scale).toFixed(3))
     };
+    const stageWidth = THREE.MathUtils.clamp(dimensionsM.x + 0.82, 2.2, 4.3);
+    const stageDepth = THREE.MathUtils.clamp(dimensionsM.z + 0.82, 2.2, 4.3);
+    slots[i].plinth.geometry.dispose();
+    slots[i].plinth.geometry = new THREE.BoxGeometry(stageWidth, 0.22, stageDepth);
+    slots[i].inset.geometry.dispose();
+    slots[i].inset.geometry = new THREE.BoxGeometry(stageWidth - 0.18, 0.045, stageDepth - 0.18);
+    slots[i].focusBounds = fittedBounds.clone();
     const reviewData = {
       id: spec.id,
       title: spec.title,
@@ -318,16 +327,62 @@ function renderInspector(index) {
     : 'AUTHORED REVIEW GROUP · VISUAL, DAMAGE-DETAIL AND DEVICE-PERFORMANCE APPROVAL: PENDING';
 }
 
+function getSlotFocusBounds(slot) {
+  if (slot.focusBounds) return slot.focusBounds.clone();
+  const bounds = new THREE.Box3();
+  for (const child of slot.holder.children) {
+    if (child === slot.plinth || child === slot.inset) continue;
+    bounds.expandByObject(child);
+  }
+  return bounds.isEmpty() ? new THREE.Box3().setFromObject(slot.holder) : bounds;
+}
+
+function measureProjectedBounds(bounds) {
+  if (!bounds || bounds.isEmpty()) return null;
+  const corners = [
+    new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
+    new THREE.Vector3(bounds.min.x, bounds.min.y, bounds.max.z),
+    new THREE.Vector3(bounds.min.x, bounds.max.y, bounds.min.z),
+    new THREE.Vector3(bounds.min.x, bounds.max.y, bounds.max.z),
+    new THREE.Vector3(bounds.max.x, bounds.min.y, bounds.min.z),
+    new THREE.Vector3(bounds.max.x, bounds.min.y, bounds.max.z),
+    new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.min.z),
+    new THREE.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
+  ];
+  camera.updateMatrixWorld(true);
+  const projected = corners.map(point => point.project(camera));
+  const minX = Math.min(...projected.map(point => point.x));
+  const maxX = Math.max(...projected.map(point => point.x));
+  const minY = Math.min(...projected.map(point => point.y));
+  const maxY = Math.max(...projected.map(point => point.y));
+  const minZ = Math.min(...projected.map(point => point.z));
+  const maxZ = Math.max(...projected.map(point => point.z));
+  return {
+    widthFraction: Number(((maxX - minX) / 2).toFixed(3)),
+    heightFraction: Number(((maxY - minY) / 2).toFixed(3)),
+    visible: minX >= -1 && maxX <= 1 && minY >= -1 && maxY <= 1 && minZ >= -1 && maxZ <= 1
+  };
+}
+
 function focusSlot(index) {
   const slot = slots[index];
   if (!slot) return;
   if (!slot.holder.visible) applyFilter('all');
   focusedSlot = index;
-  const point = slot.holder.position;
-  controls.target.set(point.x, 0.82, point.z);
-  camera.position.set(point.x + 5.8, 4.7, point.z + 6.8);
-  controls.minDistance = 3.2;
-  controls.maxDistance = 18;
+  const bounds = getSlotFocusBounds(slot);
+  slot.currentFocusBounds = bounds;
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 0.18);
+  const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov) * 0.5;
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
+  const limitingHalfFov = Math.min(verticalHalfFov, horizontalHalfFov);
+  const distance = Math.max(0.8, radius / Math.sin(limitingHalfFov) * 1.24);
+  const viewDirection = new THREE.Vector3(0.82, 0.58, 1).normalize();
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(viewDirection, distance);
+  controls.minDistance = Math.max(0.28, distance * 0.45);
+  controls.maxDistance = Math.max(16, distance * 4.5);
   controls.update();
   renderInspector(index);
 }
@@ -376,6 +431,8 @@ function snapshot() {
     focusedTitle: focusedSlot === null ? null : slots[focusedSlot]?.title || null,
     focusedModel: focusedSlot === null ? null : slots[focusedSlot]?.reviewData || null,
     focusedPosition: focusedSlot === null ? null : slots[focusedSlot]?.holder.position.toArray() || null,
+    focusedCenter: focusedSlot === null ? null : slots[focusedSlot]?.currentFocusBounds?.getCenter(new THREE.Vector3()).toArray() || null,
+    focusedProjection: focusedSlot === null ? null : measureProjectedBounds(slots[focusedSlot]?.currentFocusBounds),
     cameraTarget: controls.target.toArray(),
     render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures },
     filterState
