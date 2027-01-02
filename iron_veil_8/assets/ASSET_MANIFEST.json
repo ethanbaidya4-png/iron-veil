@@ -56,7 +56,12 @@
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
-      "evidence": "Official Poly Haven asset page identifies the asset and CC0 license."
+      "evidence": "Official Poly Haven asset page identifies the asset and CC0 license.",
+      "integration_status": "used by playable Kaldar Level 0 roads, service alleys, road-repair patches and the city review viewer; local 1K CC0 maps are vendored at build/test time",
+      "used_by": [
+        "city-game-environment.js",
+        "city-blockout.js"
+      ]
     },
     {
       "id": "polyhaven-concrete",
@@ -72,7 +77,33 @@
       ],
       "license": "CC0-1.0",
       "attribution": "No attribution required under CC0.",
-      "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license."
+      "evidence": "Official Poly Haven asset page identifies the weathered concrete panel asset and CC0 license.",
+      "integration_status": "used on enclosed Kaldar Level 0 building shell façades as board-formed architectural concrete; not used for broad ground or sidewalk surfaces",
+      "used_by": [
+        "city-game-environment.js",
+        "city-blockout.js"
+      ]
+    },
+    {
+      "id": "polyhaven-concrete-pavement",
+      "category": "pbr-surface-texture",
+      "name": "Concrete Pavement",
+      "creator": "Charlotte Baglioni",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "resolution": "1K JPG",
+      "local_files": [
+        "assets/surfaces/ConcretePavement_Color.jpg",
+        "assets/surfaces/ConcretePavement_NormalGL.jpg",
+        "assets/surfaces/ConcretePavement_Roughness.jpg"
+      ],
+      "license": "CC0-1.0",
+      "attribution": "No attribution required under CC0.",
+      "evidence": "Official Poly Haven Concrete Pavement asset page identifies the asset, author, 1K scale, physical width and CC0 license.",
+      "integration_status": "used by playable Kaldar Level 0 ground, district pads, sidewalks, curb surfaces and concrete cover props; locally vendored 1K PBR maps",
+      "used_by": [
+        "city-game-environment.js",
+        "city-blockout.js"
+      ]
     },
     {
       "id": "polyhaven-street-lamp-01",

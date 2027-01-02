@@ -90,7 +90,16 @@ const surfaceAssets = [
       { name: 'NormalGL', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_nor_gl_1k.jpg' },
       { name: 'Roughness', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete/concrete_rough_1k.jpg' }
     ]
-  }
+  },
+  {
+    id: 'ConcretePavement',
+    source: 'https://polyhaven.com/a/concrete_pavement',
+    maps: [
+      { name: 'Color', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_diff_1k.jpg' },
+      { name: 'NormalGL', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_nor_gl_1k.jpg' },
+      { name: 'Roughness', url: 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement/concrete_pavement_rough_1k.jpg' }
+    ]
+  },
 ];
 
 async function fetchBytes(url, label) {

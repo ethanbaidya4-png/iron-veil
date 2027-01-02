@@ -23,7 +23,10 @@ server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
 server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 
 let browser;
+let page;
 const pageErrors = [];
+const failedRequests = [];
+const consoleMessages = [];
 try {
   let ready = false;
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -39,14 +42,23 @@ try {
     headless: true,
     args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
   });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   page.on('pageerror', error => pageErrors.push(error.message));
-  const failedRequests = [];
+  page.on('console', message => {
+    if (message.type() === 'error' || message.type() === 'warning') {
+      consoleMessages.push({type:message.type(),text:message.text()});
+    }
+  });
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'failed' }));
 
   const response = await page.goto(origin + '/city-blockout.html?smoke=1', { waitUntil: 'networkidle', timeout: 60000 });
   assert.equal(response?.status(), 200, 'City blockout page did not return HTTP 200.');
   await page.waitForFunction(() => window.__CITY_BLOCKOUT_DEBUG__?.ready === true, undefined, { timeout: 60000 });
+  await page.waitForFunction(
+    () => window.__CITY_BLOCKOUT_DEBUG__?.getSnapshot?.()?.pbr?.status !== 'loading',
+    undefined,
+    { timeout: 30000 }
+  );
   const state = await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.getSnapshot());
   assert.equal(state.mapId, 'CITY-01-KALDAR', 'The wrong city manifest was loaded.');
   assert.equal(state.districts, 9, 'Level 0 must contain all nine city districts.');
@@ -66,6 +78,22 @@ try {
   assert.equal(state.surfaceDetails.clinicBayOutlines, 4, 'Clinic ambulance apron outline is incomplete.');
   assert.equal(state.surfaceDetails.powerGateHazards, 12, 'Both power-yard gates need hazard hatching.');
   assert.equal(state.surfaceDetails.parkingBayGuides, 6, 'Three parking spaces need bay guides.');
+  assert.equal(state.architectureDetails.buildingsDetailed, 16, 'All 16 enclosed Level 0 buildings must receive façade details.');
+  assert.ok(state.architectureDetails.windows >= 400, 'Multi-storey, multi-side façade windows are missing.');
+  assert.ok(state.architectureDetails.windowFrameElements >= 2000, 'Window surrounds and mullions are incomplete.');
+  assert.ok(state.architectureDetails.floorBands >= 100, 'Floor-band detailing is missing.');
+  assert.equal(state.architectureDetails.balconies, 8, 'Both apartment blocks must have four upper-floor balconies each.');
+  assert.ok(state.architectureDetails.marketAwnings >= 10, 'Old Market shopfront awnings are missing.');
+  assert.ok(state.architectureDetails.roofUtilityUnits >= 20, 'Roof utility units must be present across the city.');
+  assert.equal(state.architectureDetails.visualOnly, true, 'Façade dressing must stay visual-only.');
+  assert.equal(state.pbr.status, 'loaded', 'The review city must load real locally vendored CC0 PBR maps.');
+  assert.equal(state.pbr.mapsLoaded, 9, 'Asphalt, wall concrete and concrete pavement each need color, normal and roughness maps.');
+  assert.ok(state.pbr.asphaltMaterials >= 3, 'Road, alley and road-repair materials must use asphalt PBR.');
+  assert.ok(state.pbr.wallMaterials >= 9, 'All nine district-tinted building materials must use board-formed concrete PBR.');
+  assert.ok(state.pbr.pavementMaterials >= 13, 'Ground, district pads, sidewalks, props and curbs must use concrete pavement PBR.');
+  assert.equal(state.weatheringDetails.buildingsWeathered, 16, 'All enclosed buildings must receive weathering overlays.');
+  assert.equal(state.weatheringDetails.facadeSides, 64, 'Every enclosed building facade must receive a weathering layer.');
+  assert.equal(state.weatheringDetails.visualOnly, true, 'Weathering must remain decorative and non-collidable.');
   assert.equal(state.plazaShellPresent, false, 'Civic Plaza must remain an open public space, not a building shell.');
   assert.equal(state.plazaPavingPresent, true, 'Civic Plaza must use its dedicated pedestrian paving mesh.');
   assert.ok(state.sceneChildren >= 7, 'The city scene did not build its expected geometry groups.');
@@ -96,11 +124,30 @@ try {
     await page.screenshot({ path: join(artifactDir, view.file), fullPage: true });
   }
 
+  const facadeViews = [
+    { file: 'city-01-level0-facade-market.png', camera: [-130, 13, -87], target: [-123, 4, -99] },
+    { file: 'city-01-level0-facade-apartments.png', camera: [153, 18, -82], target: [123, 5, -96] },
+    { file: 'city-01-level0-facade-clinic.png', camera: [151, 14, 30], target: [120, 4, 15] }
+  ];
+  for (const view of facadeViews) {
+    await page.evaluate(({camera,target}) => window.__CITY_BLOCKOUT_DEBUG__.setFocus(camera,target), view);
+    await delay(300);
+    await page.screenshot({ path: join(artifactDir, view.file), fullPage: true });
+  }
+
+  await page.evaluate(() => window.__CITY_BLOCKOUT_DEBUG__.setFocus([-180,60,-25],[-92,0,-70]));
+  await delay(300);
+  await page.screenshot({ path: join(artifactDir, 'city-01-level0-pbr-road-surface.png'), fullPage: true });
+
   assert.deepEqual(pageErrors, [], 'The city page raised browser runtime errors after the view change.');
   console.log('City Level 0 browser smoke passed:', JSON.stringify(state));
   console.log('City screenshots:', 'artifacts/city-01-level0-3d-overview.png', 'artifacts/city-01-level0-topdown-plan.png');
 } catch (error) {
   console.error(error);
+  console.error('Kaldar browser page errors:',JSON.stringify(pageErrors));
+  console.error('Kaldar browser console messages:',JSON.stringify(consoleMessages));
+  console.error('Kaldar failed requests:',JSON.stringify(failedRequests));
+  if(page) await page.screenshot({path:join(artifactDir,'city-01-level0-startup-failure.png'),fullPage:true}).catch(()=>{});
   process.exitCode = 1;
 } finally {
   if (browser) await browser.close();

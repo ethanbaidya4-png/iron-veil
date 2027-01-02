@@ -213,3 +213,31 @@ A new browser smoke test deploys the actual game controller into Kaldar, checks 
 **Roadside tuning:** eight parked civilian vehicles now sit outside road and sidewalk footprints: four at the north/south Civic Plaza approaches and two each along the Market Street and Residential Street verges. The road widths and centreline coordinates are unchanged. The geometry validator and actual controller traversal test are rerun after these placements. The ray audit separately reports open centreline views and flank rays blocked within 60 m; the central landmark sightline is not described as eliminated.
 
 The player gallery upload includes the six eye-height route views plus insertion/traversal captures. Long centreline views remain intentional at this stage; further balance may require a future street-corner/architecture pass, not obstacles in the carriageways.
+
+
+## 14. Detail Pass 3 — shared architectural façade dressing
+
+**Status:** implemented as a shared visual-only layer on the architecture-detail feature branch; pending browser captures and human visual approval.
+
+- All 16 enclosed Level 0 building shells receive multi-side window layouts, repeated window surrounds/mullions, horizontal floor bands, corner pilasters and front-corner rainwater downpipes.
+- Both Old Market shopfronts receive cloth awnings; the apartment blocks receive eight shallow upper-floor balcony silhouettes; rooftops receive small HVAC/ventilation clusters.
+- The detail layer is shared by the playable game environment and the isolated city review viewer, so screenshots and gameplay use the same façade geometry.
+- Repeated dressing uses instanced meshes to limit draw calls. The current target is seven static instance batches rather than thousands of separate mesh draw calls.
+- All façade meshes are visual-only. Existing building footprint colliders, solid shell meshes, player boundaries, road widths and prop cover assignments remain unchanged.
+- Automated browser checks validate detail counts and create market, apartment and clinic close-up captures. Player traversal, hitscan and Mission 01 regressions remain required before the pass can be considered validated.
+- This is an architectural readability pass, not final photorealistic art. Scanned/CC0 PBR surface materials, weathering, decals, interior lighting and district-specific art direction remain later work.
+
+
+## 15. Detail Pass 4 — surface-specific CC0 PBR and district weathering
+
+**Status:** integrated into the playable Kaldar environment and the Level 0 review viewer; automated browser tests validate texture loading and coverage.
+
+- The playable city uses three distinct Poly Haven CC0 1K PBR sets: **Asphalt 01** for streets/alleys/repairs, **Concrete** for enclosed building façades, and **Concrete Pavement** for ground, district pads, sidewalks, curbs and concrete cover props.
+- Each asset uses its color, OpenGL normal and roughness maps. The vendor script downloads the nine local JPEGs from Poly Haven during CI; game runtime reads only local files from `assets/surfaces/`.
+- Physical repeat sizes follow the published asset widths: Asphalt 01 repeats at 2.1 m, board-formed Concrete at 4.0 m, and Concrete Pavement at 1.8 m. Every box or plane uses the repeat size associated with its material, so broad pavements do not inherit the grooved façade material or stretch a single texel field across the city.
+- Road and building material tints were lifted toward neutral albedo to let the authored texture color show through. District wall colors retain restrained variation for Market sandstone, municipal slate, apartment masonry, depot concrete, clinic pale masonry, warehouse dust, power-yard green-grey and parking-deck concrete.
+- A single instanced transparent weathering layer adds rain streaks, damp lower-wall staining and loading-yard dust to all four faces of each of the 16 enclosed building shells (64 visual-only façade instances). Opacity is deliberately restrained so the base materials remain legible.
+- Weathering is not added to player collision boxes or hitscan solids. Existing building shells, prop cover, road widths, walkable routes and the ±150 m Kaldar boundary are unchanged.
+- The material loader reports per-surface material counts and verifies all nine maps. A calibrated color-only fallback remains visible if local textures are unavailable, but the city browser regression rejects fallback instead of silently approving it.
+- PBR uses vendored 1K JPGs, not runtime downloads or an external CDN. Android GPU memory/performance still needs physical-device measurement before increasing resolution or anisotropy.
+

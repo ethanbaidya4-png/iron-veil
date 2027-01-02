@@ -70,6 +70,11 @@ try {
     const state = window.__IRON_VEIL_DEBUG__?.getState?.();
     return state?.map === 'kaldar' && state.active === true && state.kaldar?.props === 90;
   }, undefined, { timeout: 30000 });
+  await page.waitForFunction(() =>
+    window.__IRON_VEIL_DEBUG__?.getState?.()?.kaldar?.pbr?.status === 'loaded',
+    undefined,
+    { timeout: 30000 }
+  );
 
   const before = await page.evaluate(() => window.__IRON_VEIL_DEBUG__.getState());
   assert.equal(before.map, 'kaldar', 'The live controller did not select Kaldar.');
@@ -79,6 +84,30 @@ try {
   assert.equal(before.kaldar?.buildings, 18, 'Kaldar must load all 18 building shells.');
   assert.equal(before.kaldar?.props, 90, 'Kaldar must load all 90 placed Level 0 props.');
   assert.equal(before.kaldar?.collidableProps, 89, '89 props must supply collision rectangles.');
+  assert.equal(before.kaldar?.architectureDetails?.buildingsDetailed, 16,
+    'The live Kaldar environment must use the 16-building façade-detail pass.');
+  assert.ok(before.kaldar?.architectureDetails?.windows >= 400,
+    'The live Kaldar scene is missing the multi-side façade window layer.');
+  assert.equal(before.kaldar?.architectureDetails?.balconies, 8,
+    'The playable apartment blocks must use the reviewed balcony detailing.');
+  assert.equal(before.kaldar?.architectureDetails?.visualOnly, true,
+    'Architecture dressing must not register as collision or hitscan cover.');
+  assert.equal(before.kaldar?.pbr?.status, 'loaded',
+    'The actual playable Kaldar environment must load its CC0 PBR maps.');
+  assert.equal(before.kaldar?.pbr?.mapsLoaded, 9,
+    'The live city must load Asphalt 01, wall Concrete and Concrete Pavement color/normal/roughness maps.');
+  assert.ok(before.kaldar?.pbr?.asphaltMaterials >= 3,
+    'Playable roads, alleys and repair patches must use asphalt PBR.');
+  assert.ok(before.kaldar?.pbr?.wallMaterials >= 9,
+    'Playable building shells must use the separate board-formed concrete PBR set.');
+  assert.ok(before.kaldar?.pbr?.pavementMaterials >= 13,
+    'Playable ground, sidewalks, props and curbs must use concrete pavement PBR.');
+  assert.equal(before.kaldar?.weatheringDetails?.buildingsWeathered, 16,
+    'All 16 enclosed playable buildings must have weathering.');
+  assert.equal(before.kaldar?.weatheringDetails?.facadeSides, 64,
+    'All four facade sides of each enclosed building must be dressed.');
+  assert.equal(before.kaldar?.weatheringDetails?.visualOnly, true,
+    'Weathering decals must remain visual-only.');
   assert.equal(before.kaldar?.surfaceDetails?.crosswalks, 6, 'Live Kaldar needs six marked main-route crossings.');
   assert.equal(before.kaldar?.surfaceDetails?.clinicBayOutlines, 4, 'Live clinic bay markings are missing.');
   assert.equal(before.kaldar?.surfaceDetails?.powerGateHazards, 12, 'Live power-yard gate markings are missing.');
