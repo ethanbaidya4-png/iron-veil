@@ -79,6 +79,14 @@ try {
   assert.equal(before.kaldar?.buildings, 18, 'Kaldar must load all 18 building shells.');
   assert.equal(before.kaldar?.props, 90, 'Kaldar must load all 90 placed Level 0 props.');
   assert.equal(before.kaldar?.collidableProps, 89, '89 props must supply collision rectangles.');
+  assert.equal(before.kaldar?.architectureDetails?.buildingsDetailed, 16,
+    'The live Kaldar environment must use the 16-building façade-detail pass.');
+  assert.ok(before.kaldar?.architectureDetails?.windows >= 400,
+    'The live Kaldar scene is missing the multi-side façade window layer.');
+  assert.equal(before.kaldar?.architectureDetails?.balconies, 8,
+    'The playable apartment blocks must use the reviewed balcony detailing.');
+  assert.equal(before.kaldar?.architectureDetails?.visualOnly, true,
+    'Architecture dressing must not register as collision or hitscan cover.');
   assert.equal(before.kaldar?.surfaceDetails?.crosswalks, 6, 'Live Kaldar needs six marked main-route crossings.');
   assert.equal(before.kaldar?.surfaceDetails?.clinicBayOutlines, 4, 'Live clinic bay markings are missing.');
   assert.equal(before.kaldar?.surfaceDetails?.powerGateHazards, 12, 'Live power-yard gate markings are missing.');
