@@ -1375,6 +1375,17 @@
     }
     function findKaldarNavPath(start,goal){
       const cell=2;
+      // Grid nodes need a little more room than the live capsule's minimum clearance.
+      // This prevents A* from selecting corners the continuously moving player cannot traverse.
+      const navClearance=.62;
+      const navBlockers=activeCollisionBoxes();
+      const canNavigate=(x,z)=>{
+        if(Math.abs(x)>149.52||Math.abs(z)>149.52)return false;
+        for(const blocker of navBlockers){
+          if(Math.abs(x-blocker.x)<blocker.hx+navClearance&&Math.abs(z-blocker.z)<blocker.hz+navClearance)return false;
+        }
+        return true;
+      };
       const toNode=point=>({x:Math.round(point.x/cell),z:Math.round(point.z/cell)});
       const resolveNode=point=>{
         const origin=toNode(point);
@@ -1383,7 +1394,7 @@
           for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
             if(radius&&Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
             const x=(origin.x+dx)*cell,z=(origin.z+dz)*cell;
-            if(!canMove(x,z))continue;
+            if(!canNavigate(x,z))continue;
             const distance=(x-point.x)**2+(z-point.z)**2;
             if(distance<bestDistance){bestDistance=distance;best={x:origin.x+dx,z:origin.z+dz};}
           }
@@ -1432,8 +1443,8 @@
           const nx=current.x+dx,nz=current.z+dz,nkey=key(nx,nz);
           if(nx<minX||nx>maxX||nz<minZ||nz>maxZ||closed.has(nkey))continue;
           const wx=nx*cell,wz=nz*cell;
-          if(!canMove(wx,wz))continue;
-          if(dx&&dz&&(!canMove((current.x+dx)*cell,current.z*cell)||!canMove(current.x*cell,(current.z+dz)*cell)))continue;
+          if(!canNavigate(wx,wz))continue;
+          if(dx&&dz&&(!canNavigate((current.x+dx)*cell,current.z*cell)||!canNavigate(current.x*cell,(current.z+dz)*cell)))continue;
           const nextCost=current.g+stepCost;
           if(nextCost>=(costs.get(nkey)??Infinity))continue;
           costs.set(nkey,nextCost);cameFrom.set(nkey,currentKey);
