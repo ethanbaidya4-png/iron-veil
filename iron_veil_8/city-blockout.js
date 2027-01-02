@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { addCitySurfaceDetails } from './city-surface-details.js';
+import { addKaldarArchitectureDetails } from './city-architecture-details.js';
 
 const canvas = document.getElementById('city-canvas');
 const loading = document.getElementById('loading');
@@ -229,12 +230,6 @@ function addBuilding(building, index) {
     const doorWidth = Math.min(2.3, width * 0.12);
     addBox(buildingGroup, doorWidth, Math.min(3.1, height * 0.48), 0.22, x, Math.min(1.55, height * 0.22),
       z + depth / 2 + 0.12, materials.door, building.id + '_ENTRY');
-    const windowCount = Math.max(2, Math.min(7, Math.floor(width / 7)));
-    for (let i = 0; i < windowCount; i++) {
-      const windowX = x - width * 0.38 + i * (width * 0.76 / Math.max(1, windowCount - 1));
-      addBox(buildingGroup, 2.2, 1.15, 0.12, windowX, Math.min(height - 1.7, 3.1), z + depth / 2 + 0.08,
-        materials.window, building.id + '_WINDOW');
-    }
   }
   const signLabels={'MKT-01':'KALDAR MARKET','MKT-02':'GENERAL STORE','HQ-01':'MUNICIPAL HQ','DEP-01':'BUS TERMINAL','CLI-01':'KALDAR CLINIC','WH-01':'WAREHOUSE 04','PWR-01':'POWER CONTROL','PK-01':'PUBLIC PARKING'};
   if(signLabels[building.id])addFacadeSign(building,signLabels[building.id]);
@@ -573,6 +568,7 @@ async function start() {
   data.streets.forEach(addRoadAndSidewalks);
   const surfaceDetails=addCitySurfaceDetails(THREE,roadGroup,data,{surfaceY:.095,lineYellow:materials.lineYellow,lineWhite:materials.lineWhite,curb:materials.curb,roadRepair:materials.roadRepair,hazard:materials.props.safety});
   data.buildings.forEach(addBuilding);
+  const architectureDetails = addKaldarArchitectureDetails(THREE, buildingGroup, data.buildings);
   addGroundProps(data);
   addPlaza();
   addObjectives(data);
@@ -614,6 +610,7 @@ async function start() {
         coverProps: data.props.filter(item => item.coverClass !== 'none').length,
         colliderProps: data.props.filter(item => item.collider).length,
         surfaceDetails,
+        architectureDetails,
         propMeshCount: propGroup.children.length,
         propNames: data.props.map(item => item.name),
         propDistricts: [...new Set(data.props.map(item => item.district))].sort(),
