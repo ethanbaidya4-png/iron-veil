@@ -44,7 +44,7 @@ for (const entry of manifest.entries) {
   }
 }
 
-for (const requiredId of ['three-runtime', 'polyhaven-asphalt-01', 'polyhaven-concrete', 'polyhaven-street-lamp-01']) {
+for (const requiredId of ['three-runtime', 'polyhaven-asphalt-01', 'polyhaven-concrete', 'polyhaven-concrete-pavement', 'polyhaven-street-lamp-01']) {
   assert.ok(ids.has(requiredId), 'Missing required asset provenance entry: ' + requiredId);
 }
 
