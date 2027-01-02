@@ -87,9 +87,10 @@ try {
   assert.ok(state.architectureDetails.roofUtilityUnits >= 20, 'Roof utility units must be present across the city.');
   assert.equal(state.architectureDetails.visualOnly, true, 'Façade dressing must stay visual-only.');
   assert.equal(state.pbr.status, 'loaded', 'The review city must load real locally vendored CC0 PBR maps.');
-  assert.equal(state.pbr.mapsLoaded, 6, 'Asphalt and concrete each need color, normal and roughness maps.');
+  assert.equal(state.pbr.mapsLoaded, 9, 'Asphalt, wall concrete and concrete pavement each need color, normal and roughness maps.');
   assert.ok(state.pbr.asphaltMaterials >= 3, 'Road, alley and road-repair materials must use asphalt PBR.');
-  assert.ok(state.pbr.concreteMaterials >= 20, 'Ground, sidewalks, props and district-tinted building materials must use concrete PBR.');
+  assert.ok(state.pbr.wallMaterials >= 9, 'All nine district-tinted building materials must use board-formed concrete PBR.');
+  assert.ok(state.pbr.pavementMaterials >= 13, 'Ground, district pads, sidewalks, props and curbs must use concrete pavement PBR.');
   assert.equal(state.weatheringDetails.buildingsWeathered, 16, 'All enclosed buildings must receive weathering overlays.');
   assert.equal(state.weatheringDetails.facadeSides, 64, 'Every enclosed building facade must receive a weathering layer.');
   assert.equal(state.weatheringDetails.visualOnly, true, 'Weathering must remain decorative and non-collidable.');
