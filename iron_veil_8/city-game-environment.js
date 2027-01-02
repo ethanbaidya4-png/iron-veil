@@ -1,4 +1,5 @@
 import { addCitySurfaceDetails } from './city-surface-details.js';
+import { addKaldarArchitectureDetails } from './city-architecture-details.js';
 
 // Kaldar City Level 0 environment builder.
 // This module is deliberately independent from Mission 01: it returns its own
@@ -172,16 +173,12 @@ export function createKaldarEnvironment(THREE, scene, layout) {
       addBox(w+.7,.7,d+.7,x,h+.25,z,materials.roof,building.id+'_ROOF');
       addBox(Math.min(2.3,w*.12),Math.min(3.1,h*.48),.22,x,Math.min(1.55,h*.22),z+d/2+.12,
         materials.door,building.id+'_ENTRY');
-      const count=Math.max(2,Math.min(7,Math.floor(w/7)));
-      for(let i=0;i<count;i++){
-        const wx=x-w*.38+i*(w*.76/Math.max(1,count-1));
-        addBox(2.2,1.15,.12,wx,Math.min(h-1.7,3.1),z+d/2+.08,
-          materials.glass,building.id+'_WINDOW_'+i);
-      }
     }
     const signLabels={'MKT-01':'KALDAR MARKET','MKT-02':'GENERAL STORE','HQ-01':'MUNICIPAL HQ','DEP-01':'BUS TERMINAL','CLI-01':'KALDAR CLINIC','WH-01':'WAREHOUSE 04','PWR-01':'POWER CONTROL','PK-01':'PUBLIC PARKING'};
     if(signLabels[building.id])addFacadeSign(building,signLabels[building.id]);
   });
+
+  const architectureDetails = addKaldarArchitectureDetails(THREE, group, layout.buildings);
 
   function addVehicle(prop,kind) {
     const [x,z]=prop.position,[w,d]=prop.size,h=prop.height;
@@ -373,6 +370,7 @@ export function createKaldarEnvironment(THREE, scene, layout) {
       props: layout.props.length,
       collidableProps: layout.props.filter(prop=>prop.collider).length,
       surfaceDetails,
+      architectureDetails,
       objectives: layout.objectives.length,
       bounds: layout.bounds
     },
