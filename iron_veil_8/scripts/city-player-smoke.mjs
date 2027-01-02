@@ -92,6 +92,28 @@ try {
     'The playable apartment blocks must use the reviewed balcony detailing.');
   assert.equal(before.kaldar?.architectureDetails?.visualOnly, true,
     'Architecture dressing must not register as collision or hitscan cover.');
+  assert.equal(before.kaldar?.marketStreetscape?.visualOnly, true,
+    'Old Market awnings and window finishes must remain visual-only.');
+  assert.equal(before.kaldar?.marketStreetscape?.marketBuildings, 3,
+    'The Old Market finish must dress all three D01 market buildings.');
+  assert.ok(before.kaldar?.marketStreetscape?.awningBays >= 12,
+    'The market shopfronts are missing their striped awning bays.');
+  assert.ok(before.kaldar?.marketStreetscape?.awningStripeInstances >= 84,
+    'The Old Market awning textile is not sufficiently segmented.');
+  assert.ok(before.kaldar?.marketStreetscape?.awningValanceInstances >= 84,
+    'The awning front valances are missing.');
+  assert.ok(before.kaldar?.marketStreetscape?.warmWindowPanels +
+    before.kaldar?.marketStreetscape?.coolWindowPanels >= 4,
+    'The market shopfronts need a small number of illuminated window infills.');
+  assert.equal(before.kaldar?.marketStreetscape?.shopLightStrips,
+    before.kaldar?.marketStreetscape?.awningBays,
+    'Each market awning bay must receive one continuous practical shop-light strip.');
+  assert.ok(before.kaldar?.marketStreetscape?.instanceBatches <= 7,
+    'The Old Market finish must stay within its instancing batch budget.');
+  assert.equal(before.kaldar?.marketStreetscape?.colliderCount, 0,
+    'Visual market dressing must not create player collision rectangles.');
+  assert.equal(before.kaldar?.marketStreetscape?.hitscanSolidCount, 0,
+    'Visual market dressing must not create hitscan blockers.');
   assert.equal(before.kaldar?.pbr?.status, 'loaded',
     'The actual playable Kaldar environment must load its CC0 PBR maps.');
   assert.equal(before.kaldar?.pbr?.mapsLoaded, 9,
@@ -116,6 +138,24 @@ try {
     path: join(artifactDir, 'city-01-player-kaldar-insertion.png'),
     fullPage: false
   });
+
+  const marketStreetscapePose = await page.evaluate(() =>
+    window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({
+      x: -92, z: -91, direction: 'west', showWeapon: false
+    })
+  );
+  assert.equal(marketStreetscapePose.ok, true,
+    'Could not position the player-eye camera for the Old Market environment review.');
+  await delay(220);
+  await page.screenshot({
+    path: join(artifactDir, 'city-01-player-market-streetscape.png'),
+    fullPage: false
+  });
+  await page.evaluate(() =>
+    window.__IRON_VEIL_DEBUG__.setKaldarReviewPose({
+      x: 0, z: 144, direction: 'north', showWeapon: true
+    })
+  );
 
   await page.keyboard.down('w');
   let keyboardAudit;
@@ -300,6 +340,7 @@ try {
     solidMeshCount: audit.solidMeshCount
   }));
   console.log('Player screenshots:', 'artifacts/city-01-player-kaldar-insertion.png',
+    'artifacts/city-01-player-market-streetscape.png',
     'artifacts/city-01-player-kaldar-traversal-complete.png');
 } catch (error) {
   console.error(error);
