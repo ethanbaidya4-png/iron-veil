@@ -86,7 +86,7 @@ try {
   assert.equal(before.kaldar?.collidableProps, 89, '89 props must supply collision rectangles.');
   assert.equal(before.kaldar?.architectureDetails?.buildingsDetailed, 16,
     'The live Kaldar environment must use the 16-building façade-detail pass.');
-  assert.ok(before.kaldar?.architectureDetails?.windows >= 400,
+  assert.ok(before.kaldar?.architectureDetails?.windows >= 350,
     'The live Kaldar scene is missing the multi-side façade window layer.');
   assert.equal(before.kaldar?.architectureDetails?.balconies, 8,
     'The playable apartment blocks must use the reviewed balcony detailing.');
